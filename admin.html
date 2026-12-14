@@ -1,7 +1,101 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111111"><title>69 BABO ADMIN</title><link rel="manifest" href="/manifest.webmanifest"><style>
 *{box-sizing:border-box}body{margin:0;background:#101014;color:#fff;font:15px system-ui,Arial}.top{padding:22px 5%;background:#1a1a22;border-bottom:1px solid #ffffff18;display:flex;justify-content:space-between;align-items:center}.top b{font-size:22px}.top a{color:#ff70a4;text-decoration:none}.wrap{max-width:1050px;margin:auto;padding:30px 18px}.muted{color:#aaa}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.card{background:#1d1d26;border:1px solid #ffffff12;border-radius:15px;padding:20px}.value{font-size:26px;font-weight:800;margin-top:8px;color:#ff70a4}.table{width:100%;border-collapse:collapse}.table td{padding:12px 5px;border-bottom:1px solid #ffffff15}.warning{margin-top:22px;padding:15px;border:1px solid #a66b2c;border-radius:12px;color:#ffd29a;line-height:1.5}h1{font-size:28px}
-</style></head><body><header class="top"><b>69 BABO <span style="color:#ff70a4">ADMIN</span></b><a href="/">← Ver site</a></header><main class="wrap"><h1>Painel administrativo</h1><p class="muted">Visão geral do projeto e regras financeiras configuradas.</p>
+</style></head><body><header class="top"><b>69 BABO <span style="color:#ff70a4">ADMIN</span></b><a href="/">← Ver site</a></header><main class="wrap" id="loginPanel">
+<h1>Acesso administrativo</h1>
+<p class="muted">Entre com o e-mail e a senha da conta administradora cadastrada no Supabase.</p>
+<section class="card" style="max-width:460px">
+<form id="loginForm">
+<label for="email">E-mail</label>
+<input id="email" type="email" autocomplete="username" required style="display:block;width:100%;padding:13px;margin:7px 0 16px;border-radius:9px;border:1px solid #555;background:#111;color:#fff">
+<label for="password">Senha</label>
+<input id="password" type="password" autocomplete="current-password" required style="display:block;width:100%;padding:13px;margin:7px 0 16px;border-radius:9px;border:1px solid #555;background:#111;color:#fff">
+<button id="loginButton" type="submit" style="width:100%;padding:13px;border:0;border-radius:9px;background:#ff70a4;color:#160b10;font-weight:700">Entrar</button>
+<p id="loginMessage" class="muted" role="status" aria-live="polite"></p>
+</form></section></main>
+<main class="wrap" id="adminContent" hidden><h1>Painel administrativo</h1><p class="muted">Visão geral do projeto e regras financeiras configuradas.</p>
 <section class="grid"><article class="card">Comissão da plataforma<div class="value">60%</div></article><article class="card">Participação do criador<div class="value">40%</div></article><article class="card">Saque mínimo<div class="value">R$ 50,00</div></article><article class="card">Modalidade de saque<div class="value">Manual</div></article></section>
 <h2 style="margin-top:32px">Pacotes de moedas</h2><section class="card"><table class="table"><tr><td>100 moedas</td><td align="right">R$ 11,00</td></tr><tr><td>500 moedas</td><td align="right">R$ 16,00</td></tr><tr><td>1.000 moedas</td><td align="right">R$ 32,00</td></tr><tr><td>5.000 moedas</td><td align="right">R$ 145,00</td></tr><tr><td>10.000 moedas</td><td align="right">R$ 280,00</td></tr></table></section>
-<div class="warning"><strong>Protótipo demonstrativo:</strong> esta tela ainda não possui login administrativo nem consulta ao banco de dados. Não use como painel real nem insira dados de clientes. A autenticação e as permissões serão implementadas com Supabase.</div></main></body></html>
+<div class="warning"><strong>Protótipo demonstrativo:</strong> esta tela ainda não possui login administrativo nem consulta ao banco de dados. Não use como painel real nem insira dados de clientes. A autenticação e as permissões serão implementadas com Supabase.</div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://kbaesuwpsrbnijtfepfz.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ';
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const loginPanel = document.getElementById('loginPanel');
+  const adminContent = document.getElementById('adminContent');
+  const form = document.getElementById('loginForm');
+  const message = document.getElementById('loginMessage');
+  const button = document.getElementById('loginButton');
+
+  function showMessage(text, isError = false) {
+    message.textContent = text;
+    message.style.color = isError ? '#ff9b9b' : '#aaa';
+  }
+
+  async function verifyAdmin() {
+    const { data: { user }, error: userError } = await client.auth.getUser();
+    if (userError || !user) {
+      loginPanel.hidden = false;
+      adminContent.hidden = true;
+      return;
+    }
+    const { data, error } = await client
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (error) {
+      loginPanel.hidden = false;
+      adminContent.hidden = true;
+      showMessage('Não foi possível verificar a permissão. Confira a tabela user_roles e as políticas RLS no Supabase.', true);
+      return;
+    }
+    if (!data || data.role !== 'admin') {
+      await client.auth.signOut();
+      loginPanel.hidden = false;
+      adminContent.hidden = true;
+      showMessage('Esta conta não tem permissão de administrador.', true);
+      return;
+    }
+    loginPanel.hidden = true;
+    adminContent.hidden = false;
+    const header = document.querySelector('.top');
+    if (!document.getElementById('logoutButton')) {
+      const logout = document.createElement('button');
+      logout.id = 'logoutButton';
+      logout.textContent = 'Sair';
+      logout.style.cssText = 'padding:9px 14px;border:1px solid #ff70a4;border-radius:8px;background:transparent;color:#ff70a4';
+      logout.addEventListener('click', async () => {
+        await client.auth.signOut();
+        location.reload();
+      });
+      header.appendChild(logout);
+    }
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    button.textContent = 'Verificando...';
+    showMessage('');
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const { error } = await client.auth.signInWithPassword({ email, password });
+    document.getElementById('password').value = '';
+    if (error) {
+      showMessage('Não foi possível entrar. Confira o e-mail e a senha e tente novamente.', true);
+    } else {
+      await verifyAdmin();
+    }
+    button.disabled = false;
+    button.textContent = 'Entrar';
+  });
+
+  client.auth.onAuthStateChange((_event, _session) => {
+    setTimeout(() => verifyAdmin(), 0);
+  });
+  verifyAdmin();
+})();
+</script></body></html>
