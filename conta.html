@@ -84,9 +84,11 @@
           ? 'Conta criada. Você já pode entrar.'
           : 'Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.';
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        message.textContent = 'Acesso realizado. Sua conta está conectada.';
+        if (!data.session) throw new Error('Login confirmado, mas a sessão não foi encontrada. Tente novamente.');
+        message.textContent = 'Acesso realizado! Abrindo sua área...';
+        window.location.assign('/area.html');
       }
     } catch (error) {
       message.textContent = error && error.message ? error.message : 'Não foi possível concluir. Tente novamente.';
