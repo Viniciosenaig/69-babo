@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111111"><title>Minha área | 69 BABO</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top right,#3b1429 0,transparent 38%),#101014;color:#fff;font:16px system-ui,Arial}.top{padding:20px 5%;border-bottom:1px solid #ffffff18}.top a{color:#fff;text-decoration:none;font-size:23px;font-weight:900}.top span{color:#f04483}.wrap{max-width:760px;margin:40px auto;padding:20px}.card{background:#1b1b22;border:1px solid #ffffff18;border-radius:18px;padding:24px;margin-bottom:16px}h1{margin-top:0}.muted{color:#aaa;line-height:1.6}.actions{display:flex;gap:10px;flex-wrap:wrap}a,button{display:inline-block;padding:12px 16px;border:0;border-radius:10px;background:#f04483;color:#fff;text-decoration:none;font-weight:700;font-size:15px}button.secondary{background:#333}#status{color:#ffb4ce}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top right,#3b1429 0,transparent 38%),#101014;color:#fff;font:16px system-ui,Arial}.top{padding:20px 5%;border-bottom:1px solid #ffffff18}.top a{color:#fff;text-decoration:none;font-size:23px;font-weight:900}.top span{color:#f04483}.wrap{max-width:850px;margin:32px auto;padding:20px}.card{background:#1b1b22;border:1px solid #ffffff18;border-radius:18px;padding:24px;margin-bottom:16px}h1,h2{margin-top:0}.muted{color:#aaa;line-height:1.6}.actions{display:flex;gap:10px;flex-wrap:wrap}a,button{display:inline-block;padding:12px 16px;border:0;border-radius:10px;background:#f04483;color:#fff;text-decoration:none;font-weight:700;font-size:15px}button.secondary{background:#333}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.tile{background:#24242d;border:1px solid #ffffff12;border-radius:13px;padding:16px}.tile strong{display:block;margin-bottom:7px}.tile p{color:#aaa;font-size:14px;line-height:1.5;margin:0}.tag{font-size:12px;color:#ff9cbd}#status{color:#ffb4ce}
 </style>
 </head>
 <body>
@@ -12,19 +12,25 @@
 <main class="wrap">
 <section class="card">
 <h1>Minha área</h1>
-<p class="muted">Login confirmado. Esta é a área inicial da sua conta no 69 BABO.</p>
-<p id="email" class="muted">Carregando conta...</p>
+<p class="muted">Sua conta é única: você pode acompanhar e comprar conteúdos de outras pessoas e também publicar seus próprios conteúdos para ganhar moedas e presentes. Não é necessário criar outra conta nem escolher um tipo de perfil.</p>
+<p id="email" class="muted">Verificando sua conta...</p>
 <p id="status" role="status" aria-live="polite"></p>
 <div class="actions"><a href="/">Voltar ao início</a><button class="secondary" id="logout">Sair da conta</button></div>
 </section>
 <section class="card">
-<h2>Quero ser criador</h2>
-<p class="muted">Envie uma solicitação para criar seu perfil. A aprovação será feita pela administração.</p>
-<div class="actions"><a href="/solicitar-criador.html">Solicitar perfil de criador</a></div>
+<h2>Seu espaço de criador</h2>
+<p class="muted">As ferramentas de publicação, ganhos e transmissões serão disponibilizadas nesta mesma conta. Os ganhos serão registrados quando você receber moedas por conteúdos ou presentes nas lives.</p>
+<div class="grid">
+<div class="tile"><strong>Meu perfil</strong><p>Personalizar foto, apresentação e informações públicas.</p><span class="tag">Em desenvolvimento</span></div>
+<div class="tile"><strong>Publicar fotos e vídeos</strong><p>Disponibilizar conteúdo gratuito ou exclusivo.</p><span class="tag">Em desenvolvimento</span></div>
+<div class="tile"><strong>Moedas e presentes</strong><p>Acompanhar o que recebeu de outros usuários.</p><span class="tag">Em desenvolvimento</span></div>
+<div class="tile"><strong>Meus ganhos e saques</strong><p>Consultar saldo e solicitar saque conforme as regras da plataforma.</p><span class="tag">Em desenvolvimento</span></div>
+<div class="tile"><strong>69 BABO LIVE</strong><p>Fazer lives gratuitas ou pagas e receber presentes.</p><span class="tag">Em desenvolvimento</span></div>
+</div>
 </section>
 <section class="card">
-<h2>Próximas funções</h2>
-<p class="muted">Perfil, cadastro de criador, publicações, moedas e transmissões ao vivo ainda estão em desenvolvimento. Nenhuma compra ou publicação está ativa nesta versão.</p>
+<h2>Segurança e liberação</h2>
+<p class="muted">Para publicar conteúdo adulto, monetizar e realizar lives, será necessário concluir a verificação de idade e identidade e cumprir as regras da plataforma. A declaração de idade no cadastro, sozinha, não libera esses recursos.</p>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
