@@ -1,0 +1,12 @@
+{
+  "name": "69 BABO",
+  "short_name": "69 BABO",
+  "description": "Plataforma para criadores maiores de 18 anos",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101014",
+  "theme_color": "#111111",
+  "icons": [{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
