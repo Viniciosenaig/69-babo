@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111111"><title>Solicitar perfil de criador | 69 BABO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top right,#3b1429 0,transparent 38%),#101014;color:#fff;font:16px system-ui,Arial}.top{padding:20px 5%;border-bottom:1px solid #ffffff18}.top a{color:#fff;text-decoration:none;font-size:23px;font-weight:900}.top span{color:#f04483}.wrap{max-width:650px;margin:36px auto;padding:20px}.card{background:#1b1b22;border:1px solid #ffffff18;border-radius:18px;padding:24px}h1{margin-top:0}p{color:#aaa;line-height:1.6}label{display:block;margin:15px 0 6px}input,textarea{width:100%;padding:13px;border:1px solid #555;border-radius:9px;background:#111;color:#fff;font:inherit}textarea{min-height:110px;resize:vertical}.check{display:flex;gap:10px;align-items:flex-start;font-size:14px}.check input{width:auto;margin-top:4px}button,a.btn{display:inline-block;padding:13px 16px;border:0;border-radius:10px;background:#f04483;color:#fff;text-decoration:none;font-weight:800;font-size:15px;margin-top:18px}button:disabled{opacity:.6}#message{min-height:24px;color:#ffb4ce;font-size:14px}.notice{font-size:13px;color:#e9c7d4}
+</style></head><body><header class="top"><a href="/">69 <span>BABO</span></a></header>
+<main class="wrap"><section class="card"><h1>Solicitar perfil de criador</h1><p>Preencha seus dados para enviar uma solicitação. A equipe administrativa deverá analisar e aprovar o perfil antes de liberar qualquer publicação.</p>
+<form id="creatorForm">
+<label for="fullName">Nome completo</label><input id="fullName" maxlength="120" autocomplete="name" required>
+<label for="stageName">Nome artístico</label><input id="stageName" maxlength="60" required>
+<label for="bio">Apresentação</label><textarea id="bio" maxlength="500" placeholder="Conte um pouco sobre seu perfil (até 500 caracteres)." required></textarea>
+<label class="check"><input id="adult" type="checkbox" required><span>Declaro que tenho 18 anos ou mais. Sei que esta declaração não substitui a verificação documental de idade e identidade.</span></label>
+<button id="send" type="submit">Enviar solicitação</button><p id="message" role="status" aria-live="polite"></p>
+</form><p class="notice">Não envie documentos ou imagens nesta etapa. A solicitação ficará pendente de análise. O envio não libera monetização, lives ou publicação de conteúdo.</p><a class="btn" href="/area.html">Voltar à minha área</a>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+(async()=>{
+ const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
+ const message=document.getElementById('message'),form=document.getElementById('creatorForm'),send=document.getElementById('send');
+ const {data:{user},error}=await client.auth.getUser();
+ if(error||!user){window.location.replace('/conta.html');return;}
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();send.disabled=true;message.textContent='Enviando solicitação...';
+  const {error:insertError}=await client.from('creator_applications').insert({
+   user_id:user.id,
+   full_name:document.getElementById('fullName').value.trim(),
+   stage_name:document.getElementById('stageName').value.trim(),
+   bio:document.getElementById('bio').value.trim(),
+   status:'pending'
+  });
+  if(insertError){
+   message.textContent=insertError.code==='42P01'||insertError.code==='PGRST205'?'A estrutura do cadastro ainda precisa ser criada no Supabase. Siga o SQL enviado nas instruções.':'Não foi possível enviar. Confira se a tabela foi criada no Supabase e tente novamente.';
+  }else{
+   form.reset();message.textContent='Solicitação enviada! Ela ficará pendente até a análise administrativa.';
+  }
+  send.disabled=false;
+ });
+})();
+</script></body></html>
