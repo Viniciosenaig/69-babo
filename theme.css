@@ -1,0 +1,19 @@
+/* 69 BABO — identidade visual social/live */
+:root{color-scheme:dark;--babo-bg:#09090f;--babo-panel:#17151f;--babo-pink:#f04483;--babo-pink2:#ff78aa;--babo-line:#f0448344}
+html{background:var(--babo-bg);scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 82% 0%,#70234455,transparent 36%),radial-gradient(ellipse at 8% 52%,#35204d44,transparent 38%),linear-gradient(145deg,#08080e,#111019 58%,#09090f)!important;color:#fff}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.12;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:40px 40px;mask-image:linear-gradient(to bottom,#000,transparent 90%)}
+header,.top{background:#0b0a12dd!important;backdrop-filter:blur(18px);border-bottom:1px solid var(--babo-line)!important}
+.brand,.top a,.top b{letter-spacing:1.7px;text-shadow:0 0 22px #f0448355}
+.card,.tile{background:linear-gradient(145deg,#292331ed,#17151ff5)!important;border:1px solid #f0448338!important;box-shadow:0 18px 48px #0007,inset 0 1px #ffffff12;backdrop-filter:blur(14px)}
+.card{border-radius:20px!important}
+.tile{border-radius:16px!important}
+.btn,button,.actions a{background:linear-gradient(115deg,#e93479,#ff6ba2)!important;color:#fff!important;border:1px solid #ff9abd66!important;box-shadow:0 8px 26px #f0448340;transition:transform .2s,box-shadow .2s}
+.btn:hover,button:hover,.actions a:hover{transform:translateY(-2px);box-shadow:0 12px 34px #f0448366}
+button.secondary{background:#ffffff0c!important;border:1px solid #ffffff30!important;box-shadow:none}
+input,textarea,select{background:#0c0b12!important;color:#fff!important;border:1px solid #ffffff2b!important;border-radius:11px!important}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#f04483!important;box-shadow:0 0 0 3px #f0448325}
+h1,h2,h3{letter-spacing:-.035em}
+a{transition:color .2s}
+::selection{background:#f04483;color:#fff}
+@media(max-width:600px){body{padding-bottom:env(safe-area-inset-bottom)}.card{border-radius:18px!important}.btn,button,.actions a{min-height:44px}}
