@@ -28,7 +28,8 @@
    status:'pending'
   });
   if(insertError){
-   message.textContent=insertError.code==='42P01'||insertError.code==='PGRST205'?'A estrutura do cadastro ainda precisa ser criada no Supabase. Siga o SQL enviado nas instruções.':'Não foi possível enviar. Confira se a tabela foi criada no Supabase e tente novamente.';
+   const parts=[insertError.code,insertError.message,insertError.hint].filter(Boolean);
+   message.textContent='Erro do Supabase: '+parts.join(' — ');
   }else{
    form.reset();message.textContent='Solicitação enviada! Ela ficará pendente até a análise administrativa.';
   }
