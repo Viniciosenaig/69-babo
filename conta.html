@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Minha conta | 69 BABO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top right,#3b1429 0,transparent 38%),#101014;color:#fff;font:16px system-ui,Arial}.top{padding:20px 5%;border-bottom:1px solid #ffffff18}.top a{color:#fff;text-decoration:none;font-size:23px;font-weight:900}.top span{color:#f04483}.wrap{max-width:520px;margin:40px auto;padding:20px}.card{background:#1b1b22;border:1px solid #ffffff18;border-radius:18px;padding:24px}h1{margin-top:0}.muted{color:#aaa;line-height:1.5}label{display:block;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid #555;border-radius:9px;background:#111;color:#fff;font:inherit}.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#ddd}.check input{width:auto;margin-top:4px}button{width:100%;padding:13px;border:0;border-radius:10px;background:#f04483;color:white;font-weight:800;font-size:16px;margin-top:16px}button.secondary{background:#333}button:disabled{opacity:.6}.switch{display:flex;gap:8px;margin-bottom:20px}.switch button{margin:0}.switch button[aria-pressed=true]{background:#f04483}.switch button[aria-pressed=false]{background:#333}#message{min-height:24px;color:#ffb4ce;font-size:14px;line-height:1.5}.foot{font-size:12px;color:#999;margin-top:18px;line-height:1.5}
+</style>
+</head>
+<body>
+<header class="top"><a href="/">69 <span>BABO</span></a></header>
+<main class="wrap">
+<section class="card">
+<h1>Minha conta</h1>
+<p class="muted">Entre ou crie sua conta no 69 BABO. Esta etapa cria somente o acesso; ainda não libera publicação de conteúdo nem recursos financeiros.</p>
+<div class="switch">
+<button type="button" id="loginTab" aria-pressed="true">Entrar</button>
+<button type="button" id="signupTab" aria-pressed="false">Criar conta</button>
+</div>
+<form id="accountForm">
+<label for="email">E-mail</label>
+<input id="email" type="email" autocomplete="email" required>
+<label for="password">Senha</label>
+<input id="password" type="password" autocomplete="current-password" minlength="8" required>
+<div id="ageBox" hidden>
+<label class="check"><input id="ageConfirm" type="checkbox"><span>Confirmo que tenho 18 anos ou mais e aceito os termos da plataforma.</span></label>
+</div>
+<button id="submitButton" type="submit">Entrar</button>
+<p id="message" role="status" aria-live="polite"></p>
+</form>
+<p class="foot">A declaração de idade não substitui a verificação de idade e identidade que será necessária antes de liberar recursos para criadores ou conteúdo adulto.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const supabase = window.supabase.createClient(
+    'https://kbaesuwpsrbnijtfepfz.supabase.co',
+    'sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ'
+  );
+  const form = document.getElementById('accountForm');
+  const loginTab = document.getElementById('loginTab');
+  const signupTab = document.getElementById('signupTab');
+  const ageBox = document.getElementById('ageBox');
+  const ageConfirm = document.getElementById('ageConfirm');
+  const submitButton = document.getElementById('submitButton');
+  const message = document.getElementById('message');
+  let mode = 'login';
+
+  function setMode(next) {
+    mode = next;
+    loginTab.setAttribute('aria-pressed', String(mode === 'login'));
+    signupTab.setAttribute('aria-pressed', String(mode === 'signup'));
+    ageBox.hidden = mode !== 'signup';
+    ageConfirm.required = mode === 'signup';
+    submitButton.textContent = mode === 'login' ? 'Entrar' : 'Criar minha conta';
+    document.getElementById('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    message.textContent = '';
+  }
+  loginTab.addEventListener('click', () => setMode('login'));
+  signupTab.addEventListener('click', () => setMode('signup'));
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    submitButton.disabled = true;
+    message.textContent = 'Aguarde...';
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    try {
+      if (mode === 'signup') {
+        if (!ageConfirm.checked) {
+          message.textContent = 'Confirme que você tem 18 anos ou mais para continuar.';
+          return;
+        }
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin + '/' }
+        });
+        if (error) throw error;
+        message.textContent = data.session
+          ? 'Conta criada. Você já pode entrar.'
+          : 'Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.';
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        message.textContent = 'Acesso realizado. Sua conta está conectada.';
+      }
+    } catch (error) {
+      message.textContent = error && error.message ? error.message : 'Não foi possível concluir. Tente novamente.';
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
