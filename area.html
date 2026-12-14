@@ -1,52 +1,88 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111111"><title>Minha área | 69 BABO</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12"><title>Minha área | 69 BABO</title>
+<link rel="stylesheet" href="/theme.css?v=2">
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top right,#3b1429 0,transparent 38%),#101014;color:#fff;font:16px system-ui,Arial}.top{padding:20px 5%;border-bottom:1px solid #ffffff18}.top a{color:#fff;text-decoration:none;font-size:23px;font-weight:900}.top span{color:#f04483}.wrap{max-width:850px;margin:32px auto;padding:20px}.card{background:#1b1b22;border:1px solid #ffffff18;border-radius:18px;padding:24px;margin-bottom:16px}h1,h2{margin-top:0}.muted{color:#aaa;line-height:1.6}.actions{display:flex;gap:10px;flex-wrap:wrap}a,button{display:inline-block;padding:12px 16px;border:0;border-radius:10px;background:#f04483;color:#fff;text-decoration:none;font-weight:700;font-size:15px}button.secondary{background:#333}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.tile{background:#24242d;border:1px solid #ffffff12;border-radius:13px;padding:16px}.tile strong{display:block;margin-bottom:7px}.tile p{color:#aaa;font-size:14px;line-height:1.5;margin:0}.tag{font-size:12px;color:#ff9cbd}#status{color:#ffb4ce}
-body{background:radial-gradient(ellipse at 85% 0%,#551b3a66,transparent 35%),radial-gradient(ellipse at 5% 55%,#25143b55,transparent 38%),linear-gradient(135deg,#09090e,#111019 60%,#0b0b11);overflow-x:hidden}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(to bottom,black,transparent 90%)}.top{position:sticky;top:0;z-index:4;backdrop-filter:blur(18px);background:#0c0b12d9;border-bottom:1px solid #f0448333}.top a{letter-spacing:2px;text-shadow:0 0 22px #f0448366}.wrap{position:relative;z-index:1;max-width:1050px;margin:28px auto}.card{position:relative;overflow:hidden;background:linear-gradient(145deg,#292331df,#17151ff2);border:1px solid #f0448330;box-shadow:0 18px 48px #0006,inset 0 1px #ffffff12;backdrop-filter:blur(12px);border-radius:20px}.card:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#f04483,transparent);opacity:.8}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em}h2{letter-spacing:-.025em}.actions a,button{background:linear-gradient(115deg,#e93479,#ff6ba2);box-shadow:0 8px 24px #f0448330;border:1px solid #ff9abd55;transition:transform .2s}.actions a:hover,button:hover{transform:translateY(-2px)}button.secondary{background:#ffffff0c;border:1px solid #ffffff2b;box-shadow:none}.tile{position:relative;overflow:hidden;background:linear-gradient(145deg,#302638,#1a1822);border:1px solid #f0448333;border-radius:16px;min-height:132px;box-shadow:inset 0 1px #ffffff12}.tile:after{content:"";position:absolute;width:90px;height:90px;right:-45px;bottom:-50px;border-radius:50%;background:#f0448322;filter:blur(4px)}.tile strong{color:#fff;font-size:16px}.tag{display:inline-block;margin-top:12px;padding:5px 9px;border:1px solid #f0448344;border-radius:99px;background:#f0448315}@media(max-width:600px){.top{padding:15px 18px}.wrap{margin:14px auto;padding:14px}.card{padding:19px}.grid{grid-template-columns:1fr 1fr}.tile{min-height:145px}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;padding-bottom:28px}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:15px max(18px,calc((100% - 1100px)/2));background:#0c0b12e8;backdrop-filter:blur(18px);border-bottom:1px solid #f0448333}
+.logo{font-size:23px;font-weight:950;letter-spacing:2px;color:#fff;text-decoration:none}.logo span{color:#f04483}.top-actions{display:flex;gap:9px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:11px;background:linear-gradient(115deg,#e93479,#ff6ba2);border:1px solid #ff9abd66;color:white;text-decoration:none;font-weight:800;font-size:13px}
+.btn.secondary{background:#ffffff0c;border:1px solid #ffffff28;box-shadow:none}
+.wrap{max-width:1100px;margin:25px auto;padding:0 18px;position:relative;z-index:1}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:12px 0 20px}.eyebrow{font-size:11px;color:#ff91b8;font-weight:900;letter-spacing:2px}.welcome h1{font-size:clamp(28px,5vw,40px);letter-spacing:-.04em;margin:5px 0}.muted{color:#aaa5b3;line-height:1.55;margin:0}
+.profile{display:flex;align-items:center;gap:14px;padding:20px}.avatar{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,#e93479,#4a2148);font-size:25px;font-weight:900;box-shadow:0 8px 25px #f0448335}.profile-info{min-width:0;flex:1}.profile-info strong{display:block;font-size:17px}.profile-info p{font-size:12px;overflow-wrap:anywhere;margin-top:4px}.verified{display:inline-block;color:#ff9abc;border:1px solid #f0448355;background:#f0448315;border-radius:99px;padding:4px 8px;font-size:10px;margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}.tile{padding:18px;min-height:150px;display:flex;flex-direction:column;align-items:flex-start;gap:9px}.tile-icon{width:40px;height:40px;border-radius:13px;background:#f044831b;border:1px solid #f0448344;display:grid;place-items:center;color:#ff9abc;font-size:21px}.tile strong{font-size:15px}.tile p{font-size:12px;color:#aaa5b3;line-height:1.45;margin:0}.tag{margin-top:auto;font-size:10px;color:#ff9abc;border:1px solid #f0448344;background:#f0448312;border-radius:99px;padding:5px 8px}
+.panel{padding:20px;margin:16px 0}.panel h2{font-size:18px;margin:0 0 12px}.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.rule{background:#ffffff08;border:1px solid #ffffff16;border-radius:13px;padding:13px}.rule strong{display:block;color:#ff9abc;font-size:20px}.rule span{font-size:11px;color:#b8b1bd}
+.packages{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.package{padding:12px 8px;text-align:center;border:1px solid #f0448333;background:#f044830d;border-radius:13px}.package strong{display:block;font-size:14px}.package span{display:block;color:#ff9abc;font-size:12px;margin-top:4px}
+.notice{padding:13px 15px;border:1px dashed #f0448355;border-radius:13px;background:#f044830a;color:#c9bdc8;font-size:12px;line-height:1.55}
+.bottom{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:20px 0}
+#status{font-size:12px;color:#ffb4ce;min-height:18px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rules{grid-template-columns:1fr 1fr}.packages{grid-template-columns:repeat(3,1fr)}.welcome{align-items:flex-start;flex-direction:column}.top{padding:13px 15px}}
+@media(max-width:390px){.grid{gap:9px}.tile{padding:14px;min-height:155px}.packages{grid-template-columns:repeat(2,1fr)}}
 </style>
-<link rel="stylesheet" href="/theme.css?v=1">
 </head>
 <body>
-<header class="top"><a href="/">69 <span>BABO</span></a></header>
+<header class="top"><a class="logo" href="/">69 <span>BABO</span></a><div class="top-actions"><a class="btn secondary" href="/">Início</a><button class="btn" id="logout" type="button">Sair</button></div></header>
 <main class="wrap">
-<section class="card">
-<h1>Minha área</h1>
-<p class="muted">Sua conta é única: você pode acompanhar e comprar conteúdos de outras pessoas e também publicar seus próprios conteúdos para ganhar moedas e presentes. Não é necessário criar outra conta nem escolher um tipo de perfil.</p>
-<p id="email" class="muted">Verificando sua conta...</p>
-<p id="status" role="status" aria-live="polite"></p>
-<div class="actions"><a href="/">Voltar ao início</a><button class="secondary" id="logout">Sair da conta</button></div>
+<section class="welcome"><div><div class="eyebrow">SEU PAINEL PESSOAL</div><h1>Minha área</h1><p class="muted">Uma conta. Dois lados da experiência: curtir e criar.</p></div></section>
+<section class="card profile">
+<div class="avatar" id="avatar">69</div>
+<div class="profile-info"><strong id="displayName">Minha conta 69 BABO</strong><p class="muted" id="email">Verificando sua sessão...</p><span class="verified">CONTA CONECTADA · RECURSOS EM CONFIGURAÇÃO</span></div>
 </section>
-<section class="card">
-<h2>Seu espaço de criador</h2>
-<p class="muted">As ferramentas de publicação, ganhos e transmissões serão disponibilizadas nesta mesma conta. Os ganhos serão registrados quando você receber moedas por conteúdos ou presentes nas lives.</p>
+<section class="section">
+<div style="display:flex;justify-content:space-between;align-items:center;margin:22px 2px 10px"><h2 style="margin:0;font-size:19px">Seu espaço</h2><span class="eyebrow">MENU PRINCIPAL</span></div>
 <div class="grid">
-<div class="tile"><strong>Meu perfil</strong><p>Personalizar foto, apresentação e informações públicas.</p><span class="tag">Em desenvolvimento</span></div>
-<div class="tile"><strong>Publicar fotos e vídeos</strong><p>Disponibilizar conteúdo gratuito ou exclusivo.</p><span class="tag">Em desenvolvimento</span></div>
-<div class="tile"><strong>Moedas e presentes</strong><p>Acompanhar o que recebeu de outros usuários.</p><span class="tag">Em desenvolvimento</span></div>
-<div class="tile"><strong>Meus ganhos e saques</strong><p>Consultar saldo e solicitar saque conforme as regras da plataforma.</p><span class="tag">Em desenvolvimento</span></div>
-<div class="tile"><strong>69 BABO LIVE</strong><p>Fazer lives gratuitas ou pagas e receber presentes.</p><span class="tag">Em desenvolvimento</span></div>
+<article class="card tile"><div class="tile-icon">♙</div><strong>Meu perfil</strong><p>Organize sua apresentação e identidade pública.</p><span class="tag">Em desenvolvimento</span></article>
+<article class="card tile"><div class="tile-icon">▣</div><strong>Publicar conteúdo</strong><p>Prepare fotos e vídeos para sua página.</p><span class="tag">Em desenvolvimento</span></article>
+<article class="card tile"><div class="tile-icon">◈</div><strong>Carteira de moedas</strong><p>Consulte moedas, compras e presentes recebidos.</p><span class="tag">Em desenvolvimento</span></article>
+<article class="card tile"><div class="tile-icon">▤</div><strong>Mensagens</strong><p>Converse com outros membros da comunidade.</p><span class="tag">Em desenvolvimento</span></article>
+<article class="card tile"><div class="tile-icon">◉</div><strong>69 BABO LIVE</strong><p>Prepare lives gratuitas ou pagas e receba presentes.</p><span class="tag">Em desenvolvimento</span></article>
+<article class="card tile"><div class="tile-icon">＄</div><strong>Ganhos e saques</strong><p>Acompanhe saldo disponível e solicitações.</p><span class="tag">Em desenvolvimento</span></article>
 </div>
 </section>
-<section class="card">
-<h2>Segurança e liberação</h2>
-<p class="muted">Para publicar conteúdo adulto, monetizar e realizar lives, será necessário concluir a verificação de idade e identidade e cumprir as regras da plataforma. A declaração de idade no cadastro, sozinha, não libera esses recursos.</p>
+<section class="card panel">
+<h2>Regras financeiras previstas</h2>
+<div class="rules">
+<div class="rule"><strong>40%</strong><span>Parte do criador</span></div>
+<div class="rule"><strong>60%</strong><span>Parte da plataforma</span></div>
+<div class="rule"><strong>R$ 50</strong><span>Saque mínimo previsto</span></div>
+</div>
+<p class="muted" style="font-size:12px;margin-top:12px">As taxas da operadora de transferência ficam por conta do criador. Os saques serão manuais. Valores e saldo só serão calculados após a integração financeira.</p>
 </section>
+<section class="card panel">
+<h2>Pacotes de moedas planejados</h2>
+<div class="packages">
+<div class="package"><strong>100 moedas</strong><span>R$ 11,00</span></div>
+<div class="package"><strong>500 moedas</strong><span>R$ 16,00</span></div>
+<div class="package"><strong>1.000 moedas</strong><span>R$ 32,00</span></div>
+<div class="package"><strong>5.000 moedas</strong><span>R$ 145,00</span></div>
+<div class="package"><strong>10.000 moedas</strong><span>R$ 280,00</span></div>
+</div>
+<p class="muted" style="font-size:11px;margin-top:12px">Preços definidos para o projeto; a compra ainda não está habilitada.</p>
+</section>
+<section class="notice">SEGURANÇA +18: a confirmação no cadastro não libera automaticamente conteúdo adulto, monetização ou lives. Antes dessas funções, será necessária verificação adequada de idade e identidade, além das regras e controles de segurança da plataforma.</section>
+<p id="status" role="status" aria-live="polite"></p>
+<div class="bottom"><a class="btn secondary" href="/">Voltar ao início</a><a class="btn" href="/admin.html">Painel administrativo</a></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async()=>{
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
  const email=document.getElementById('email'),status=document.getElementById('status');
- const {data,error}=await client.auth.getUser();
- if(error||!data.user){window.location.replace('/conta.html');return;}
- email.textContent='Conectado como: '+data.user.email;
+ try{
+  const {data,error}=await client.auth.getUser();
+  if(error||!data.user){window.location.replace('/conta.html');return;}
+  email.textContent=data.user.email||'E-mail não informado';
+  const label=(data.user.email||'').split('@')[0];
+  if(label){document.getElementById('displayName').textContent=label;document.getElementById('avatar').textContent=label.slice(0,1).toUpperCase();}
+ }catch(e){status.textContent='Não foi possível verificar a sessão. Atualize a página.';}
  document.getElementById('logout').addEventListener('click',async()=>{
-   const {error}=await client.auth.signOut();
-   if(error){status.textContent='Não foi possível sair: '+error.message;return;}
-   window.location.replace('/conta.html');
+  const button=document.getElementById('logout');button.disabled=true;status.textContent='Saindo da conta...';
+  const {error}=await client.auth.signOut();
+  if(error){status.textContent='Não foi possível sair: '+error.message;button.disabled=false;return;}
+  window.location.replace('/conta.html');
  });
 })();
 </script>
