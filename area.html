@@ -16,7 +16,7 @@
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}.tile{padding:18px;min-height:150px;display:flex;flex-direction:column;align-items:flex-start;gap:9px}.tile-icon{width:40px;height:40px;border-radius:13px;background:#f044831b;border:1px solid #f0448344;display:grid;place-items:center;color:#ff9abc;font-size:21px}.tile strong{font-size:15px}.tile p{font-size:12px;color:#aaa5b3;line-height:1.45;margin:0}.tag{margin-top:auto;font-size:10px;color:#ff9abc;border:1px solid #f0448344;background:#f0448312;border-radius:99px;padding:5px 8px}
 .panel{padding:20px;margin:16px 0}.panel h2{font-size:18px;margin:0 0 12px}.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.rule{background:#ffffff08;border:1px solid #ffffff16;border-radius:13px;padding:13px}.rule strong{display:block;color:#ff9abc;font-size:20px}.rule span{font-size:11px;color:#b8b1bd}
 .packages{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.package{padding:12px 8px;text-align:center;border:1px solid #f0448333;background:#f044830d;border-radius:13px}.package strong{display:block;font-size:14px}.package span{display:block;color:#ff9abc;font-size:12px;margin-top:4px}
-.notice{padding:13px 15px;border:1px dashed #f0448355;border-radius:13px;background:#f044830a;color:#c9bdc8;font-size:12px;line-height:1.55}
+label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textarea{display:block;width:100%;padding:12px 13px;background:#0c0b12;color:#fff;border:1px solid #ffffff28;border-radius:11px;font:inherit}input:focus,textarea:focus{outline:none;border-color:#f04483;box-shadow:0 0 0 3px #f0448322}textarea{resize:vertical}.notice{padding:13px 15px;border:1px dashed #f0448355;border-radius:13px;background:#f044830a;color:#c9bdc8;font-size:12px;line-height:1.55}
 .bottom{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:20px 0}
 #status{font-size:12px;color:#ffb4ce;min-height:18px}
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rules{grid-template-columns:1fr 1fr}.packages{grid-template-columns:repeat(3,1fr)}.welcome{align-items:flex-start;flex-direction:column}.top{padding:13px 15px}}
@@ -30,6 +30,21 @@
 <section class="card profile">
 <div class="avatar" id="avatar">69</div>
 <div class="profile-info"><strong id="displayName">Minha conta 69 BABO</strong><p class="muted" id="email">Verificando sua sessão...</p><span class="verified">CONTA CONECTADA · RECURSOS EM CONFIGURAÇÃO</span></div>
+</section>
+<section class="card panel" id="profileEditor">
+<h2>Editar meu perfil</h2>
+<p class="muted" style="font-size:12px;margin-bottom:14px">Essas informações serão usadas na sua apresentação dentro do 69 BABO. Não coloque telefone, endereço ou dados pessoais na biografia.</p>
+<form id="profileForm">
+<label for="profileName">Nome público</label>
+<input id="profileName" maxlength="40" required placeholder="Como as pessoas vão ver você">
+<label for="profileUsername">Nome de usuário</label>
+<input id="profileUsername" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" placeholder="ex: meu_perfil">
+<small class="muted">Use de 3 a 24 letras, números ou underline (_).</small>
+<label for="profileBio">Sobre mim</label>
+<textarea id="profileBio" maxlength="280" rows="3" placeholder="Escreva uma apresentação curta (até 280 caracteres)"></textarea>
+<button class="btn" id="saveProfile" type="submit" style="margin-top:13px;cursor:pointer">Salvar perfil</button>
+<p id="profileMessage" role="status" aria-live="polite" class="muted" style="font-size:12px;margin-top:10px"></p>
+</form>
 </section>
 <section class="section">
 <div style="display:flex;justify-content:space-between;align-items:center;margin:22px 2px 10px"><h2 style="margin:0;font-size:19px">Seu espaço</h2><span class="eyebrow">MENU PRINCIPAL</span></div>
@@ -75,9 +90,40 @@
   const {data,error}=await client.auth.getUser();
   if(error||!data.user){window.location.replace('/conta.html');return;}
   email.textContent=data.user.email||'E-mail não informado';
-  const label=(data.user.email||'').split('@')[0];
-  if(label){document.getElementById('displayName').textContent=label;document.getElementById('avatar').textContent=label.slice(0,1).toUpperCase();}
+  const defaultLabel=(data.user.email||'').split('@')[0]||'Novo membro';
+  document.getElementById('profileName').value=defaultLabel.slice(0,40);
+  document.getElementById('displayName').textContent=defaultLabel;
+  document.getElementById('avatar').textContent=defaultLabel.slice(0,1).toUpperCase();
+  const {data:profile,error:profileError}=await client.from('profiles').select('username,display_name,bio').eq('user_id',data.user.id).maybeSingle();
+  if(profileError){
+    document.getElementById('profileMessage').textContent=profileError.message.includes('profiles')?'A tabela de perfis ainda não foi criada. Execute o arquivo supabase-perfil.sql no SQL Editor do Supabase.':'Não foi possível carregar o perfil: '+profileError.message;
+  }else if(profile){
+    document.getElementById('profileName').value=profile.display_name||defaultLabel;
+    document.getElementById('profileUsername').value=profile.username||'';
+    document.getElementById('profileBio').value=profile.bio||'';
+    document.getElementById('displayName').textContent=profile.display_name||defaultLabel;
+    document.getElementById('avatar').textContent=(profile.display_name||defaultLabel).slice(0,1).toUpperCase();
+  }
  }catch(e){status.textContent='Não foi possível verificar a sessão. Atualize a página.';}
+ document.getElementById('profileForm').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const save=document.getElementById('saveProfile'),msg=document.getElementById('profileMessage');
+  const display_name=document.getElementById('profileName').value.trim();
+  const rawUsername=document.getElementById('profileUsername').value.trim();
+  const username=rawUsername?rawUsername.toLowerCase():null;
+  const bio=document.getElementById('profileBio').value.trim();
+  if(display_name.length<1||display_name.length>40){msg.textContent='O nome público deve ter entre 1 e 40 caracteres.';return;}
+  if(username&&!/^[a-z0-9_]{3,24}$/.test(username)){msg.textContent='O nome de usuário deve ter de 3 a 24 letras, números ou underline.';return;}
+  save.disabled=true;msg.textContent='Salvando...';
+  const {error:saveError}=await client.from('profiles').upsert({user_id:(await client.auth.getUser()).data.user.id,display_name,username,bio},{onConflict:'user_id'});
+  if(saveError){msg.textContent=saveError.code==='23505'?'Esse nome de usuário já está em uso. Escolha outro.':'Não foi possível salvar: '+saveError.message;}
+  else{
+    msg.textContent='Perfil salvo com sucesso.';
+    document.getElementById('displayName').textContent=display_name;
+    document.getElementById('avatar').textContent=display_name.slice(0,1).toUpperCase();
+  }
+  save.disabled=false;
+ });
  document.getElementById('logout').addEventListener('click',async()=>{
   const button=document.getElementById('logout');button.disabled=true;status.textContent='Saindo da conta...';
   const {error}=await client.auth.signOut();
