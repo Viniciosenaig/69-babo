@@ -1,24 +1,85 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111111"><meta name="description" content="69 BABO — plataforma para criadores maiores de 18 anos.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12"><meta name="description" content="69 BABO — comunidade de criadores adultos.">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
-<title>69 BABO</title>
+<link rel="stylesheet" href="/theme.css?v=2">
+<title>69 BABO | Início</title>
 <style>
-:root{color-scheme:dark;--bg:#101014;--panel:#1b1b22;--pink:#f04483;--muted:#aaaab5}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#3b1429 0,transparent 35%),var(--bg);color:#fff;font:16px system-ui,Arial}header{display:flex;justify-content:space-between;align-items:center;padding:18px max(5%,calc((100% - 1100px)/2));border-bottom:1px solid #ffffff18}.brand{font-size:25px;font-weight:900;letter-spacing:1px}.brand span{color:var(--pink)}a{color:inherit;text-decoration:none}.btn{display:inline-block;background:var(--pink);color:white;padding:12px 18px;border-radius:12px;font-weight:700;border:0}.wrap{max-width:1100px;margin:auto;padding:48px 20px}.hero{padding:54px 0 38px}.eyebrow{color:#ff78a8;font-weight:700;letter-spacing:2px;font-size:12px}.hero h1{font-size:clamp(36px,7vw,66px);line-height:1.03;margin:12px 0}.hero p{color:var(--muted);max-width:620px;line-height:1.7}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:28px}.card{background:linear-gradient(145deg,#24242d,#17171d);border:1px solid #ffffff12;padding:22px;border-radius:18px}.card h2{margin:8px 0}.card p{color:var(--muted);line-height:1.5}.coin{font-size:26px}.note{margin-top:32px;color:#b9b9c3;font-size:13px;line-height:1.6}footer{border-top:1px solid #ffffff18;padding:24px;text-align:center;color:#999;font-size:13px}
-body{background:radial-gradient(ellipse at 82% 8%,#551b3a66,transparent 34%),radial-gradient(ellipse at 12% 48%,#25143b55,transparent 35%),linear-gradient(135deg,#09090e,#111019 55%,#0b0b11);overflow-x:hidden}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 85%)}header{position:sticky;top:0;z-index:5;backdrop-filter:blur(18px);background:#0c0b12c9;border-bottom:1px solid #f0448333}.brand{letter-spacing:2px;text-shadow:0 0 24px #f0448377}.btn{background:linear-gradient(115deg,#e93479,#ff6ba2);box-shadow:0 8px 28px #f0448340;border:1px solid #ff9abd66;transition:transform .2s,box-shadow .2s}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 34px #f0448366}.wrap{position:relative;z-index:1;max-width:1160px}.hero{padding:76px 0 58px;position:relative}.hero:after{content:"69";position:absolute;right:4%;top:32px;font-size:clamp(150px,27vw,330px);font-weight:1000;line-height:1;color:#f0448309;letter-spacing:-.1em;z-index:-1}.eyebrow{display:inline-flex;align-items:center;gap:10px;padding:8px 13px;border:1px solid #f0448355;border-radius:99px;background:#f0448312;box-shadow:inset 0 0 18px #f0448310}.eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#ff78a8;box-shadow:0 0 12px #ff78a8}.hero h1{letter-spacing:-.055em;text-shadow:0 8px 45px #000}.hero p{font-size:17px;max-width:650px}.grid{gap:18px}.card{position:relative;overflow:hidden;background:linear-gradient(145deg,#292331dd,#17151fef);border:1px solid #f044832b;box-shadow:0 18px 48px #0005,inset 0 1px #ffffff12;backdrop-filter:blur(12px);transition:transform .22s,border-color .22s,box-shadow .22s}.card:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#f04483,transparent);opacity:.75}.card:hover{transform:translateY(-5px);border-color:#f0448380;box-shadow:0 22px 55px #0008,0 0 26px #f0448318}.coin{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#f0448318;border:1px solid #f0448355;color:#ff80ad;text-shadow:0 0 18px #f04483;font-size:28px}.card h2{letter-spacing:-.02em}.note{padding:16px 18px;border:1px solid #ffffff18;border-radius:14px;background:#ffffff08}footer{background:#09090ecc}@media(max-width:600px){header{padding:14px 16px}.hero{padding:55px 0 40px}.hero:after{right:0;top:90px}.wrap{padding:30px 18px}}
-</style><link rel="stylesheet" href="/theme.css?v=1">
+*{box-sizing:border-box}body{margin:0;color:#fff;font:15px system-ui,Arial,sans-serif;padding-bottom:84px}
+.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1120px)/2));position:sticky;top:0;z-index:10}
+.logo{font-size:24px;font-weight:950;letter-spacing:2px}.logo span{color:#f04483}.top-actions{display:flex;align-items:center;gap:10px}
+.icon-btn{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff20;color:#fff;font-size:19px}
+.primary{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;font-weight:800}
+.shell{max-width:1120px;margin:auto;padding:22px 18px 40px;position:relative;z-index:1}
+.welcome{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:8px 0 22px}.eyebrow{color:#ff8bb5;font-size:11px;font-weight:900;letter-spacing:2px}.welcome h1{font-size:clamp(27px,5vw,38px);margin:5px 0 4px}.muted{color:#aaa5b3;line-height:1.5;margin:0}
+.section{margin:26px 0}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.section-head h2{font-size:19px;margin:0}.see{color:#ff82ad;font-size:13px;font-weight:700}
+.stories{display:flex;gap:13px;overflow-x:auto;padding:3px 1px 12px;scrollbar-width:none}.stories::-webkit-scrollbar{display:none}.story{flex:0 0 76px;text-align:center;font-size:11px;color:#d8d3dc}.story-ring{width:66px;height:66px;margin:0 auto 7px;padding:3px;border-radius:50%;background:linear-gradient(135deg,#ff8bb5,#e72d79,#7b3cff)}.story-face{height:100%;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#342337,#17151f);border:2px solid #100d15;font-size:22px;font-weight:900;color:#ff9abe}
+.filter-row{display:flex;gap:8px;overflow:auto;padding:2px 0 8px;scrollbar-width:none}.filter{white-space:nowrap;border:1px solid #ffffff20;background:#ffffff09;color:#d8d3dc;padding:9px 14px;border-radius:99px;font-size:12px}.filter.active{background:#f0448324;border-color:#f0448388;color:#ff9abc}
+.live-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.live-card{min-height:178px;position:relative;overflow:hidden;border-radius:18px;border:1px solid #f0448340;background:radial-gradient(circle at 70% 30%,#9a2a6266,transparent 38%),linear-gradient(145deg,#302034,#111019);padding:14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 14px 35px #0006}.live-card:after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:#f0448322;filter:blur(20px);right:-45px;top:25px}.live-top,.live-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px}.live-tag{font-size:10px;font-weight:900;letter-spacing:1px;background:#e92c72;color:white;border-radius:6px;padding:5px 7px}.live-state{font-size:10px;color:#d6cbd4}.live-title{position:relative;z-index:1;font-size:15px;font-weight:850;line-height:1.2}.live-sub{font-size:11px;color:#c9b9c7}.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#53233f;border:1px solid #ff85b5;color:#ffd4e4;font-size:12px;font-weight:900;flex:none}
+.feed-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}.feed-card{padding:17px;margin-bottom:14px}.feed-author{display:flex;align-items:center;gap:10px}.feed-author strong{display:block;font-size:13px}.feed-author small{color:#aaa;font-size:11px}.feed-preview{height:230px;border-radius:14px;margin:14px 0;background:radial-gradient(ellipse at 50% 30%,#74304f,#26182c 50%,#111019);display:grid;place-items:center;border:1px solid #ffffff14;text-align:center;color:#f7c0d5}.feed-preview span{display:block;font-size:34px;margin-bottom:6px}.feed-actions{display:flex;gap:8px;flex-wrap:wrap}.feed-actions button{background:#ffffff0b!important;border:1px solid #ffffff20!important;box-shadow:none!important;padding:9px 12px;border-radius:10px;font-size:12px;color:#eee}.side-card{padding:17px;margin-bottom:14px}.side-card h3{margin:0 0 12px;font-size:15px}.quick-link{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff12;color:#e8e1ea;font-size:13px}.quick-link:last-child{border:0}.quick-icon{width:34px;height:34px;border-radius:11px;background:#f044831c;border:1px solid #f0448344;display:grid;place-items:center;color:#ff91b8}
+.demo-note{font-size:11px;color:#c8b8c4;border:1px dashed #f0448355;border-radius:12px;padding:11px 13px;background:#f044830a;line-height:1.5}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;justify-content:space-around;gap:4px;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#0b0a12ed;backdrop-filter:blur(18px);border-top:1px solid #f0448340}
+.bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#a9a2af;font-size:10px;padding:5px 2px}.bottom-nav a b{font-size:20px;font-weight:500}.bottom-nav a.active{color:#ff80ad}.bottom-nav a.active b{text-shadow:0 0 15px #f04483}
+@media(max-width:760px){.feed-layout{grid-template-columns:1fr}.sidebar{display:none}.live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.live-card{min-height:160px}.shell{padding-top:15px}.welcome{align-items:center}.welcome .primary{font-size:12px;padding:10px}}
+@media(max-width:390px){.live-grid{gap:9px}.live-card{padding:11px;min-height:150px}.live-title{font-size:13px}.topbar{padding:0 13px}}
+</style>
 </head>
-<body><header><a class="brand" href="/">69 <span>BABO</span></a><nav style="display:flex;gap:10px;align-items:center"><a class="btn" href="/conta.html">Entrar / Criar conta</a><a href="/admin.html" style="color:#ff78a8;font-size:13px">Admin</a></nav></header>
-<main class="wrap"><section class="hero"><div class="eyebrow">PLATAFORMA DE CRIADORES</div><h1>Seu espaço.<br><span style="color:#f04483">Seu conteúdo.</span></h1><p>Uma plataforma para conectar criadores adultos e seus fãs, com perfis, conteúdo exclusivo, assinaturas, moedas e transmissões ao vivo.</p><a class="btn" href="#recursos">Conheça a plataforma</a></section>
-<section id="recursos"><div class="grid">
-<article class="card"><div class="coin">♡</div><h2>Perfis de criadores</h2><p>Espaço para apresentar o perfil e organizar conteúdo exclusivo.</p></article>
-<article class="card"><div class="coin">▣</div><h2>Conteúdo exclusivo</h2><p>Fotos e vídeos disponíveis por assinatura ou compra individual.</p></article>
-<article class="card"><div class="coin">◉</div><h2>69 BABO LIVE</h2><p>Área planejada para lives gratuitas e transmissões pagas.</p></article>
-<article class="card"><div class="coin">◈</div><h2>Moedas</h2><p>Pacotes de moedas para compras e recursos dentro da plataforma.</p></article>
-</div></section>
-<p class="note">Acesso exclusivo para maiores de 18 anos. Este é um protótipo visual: cadastro, pagamentos, compras, lives e publicação de mídia ainda não estão ativos.</p></main>
-<footer>69 BABO © 2026 · Todos os direitos reservados · +18</footer>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}</script>
+<body>
+<header class="topbar">
+<a class="logo" href="/">69 <span>BABO</span></a>
+<div class="top-actions"><a class="icon-btn" href="/conta.html" aria-label="Buscar">⌕</a><a class="icon-btn" href="/conta.html" aria-label="Notificações">♧</a><a class="primary" href="/conta.html">Entrar</a></div>
+</header>
+<main class="shell">
+<section class="welcome">
+<div><div class="eyebrow">BEM-VINDO AO SEU UNIVERSO</div><h1>Descubra. Conecte. Viva.</h1><p class="muted">Encontre criadores, conteúdos e transmissões.</p></div>
+<a class="primary" href="/conta.html">Criar conta</a>
+</section>
+<div class="demo-note">PRÉVIA DO APLICATIVO · Os perfis, salas e publicações abaixo são exemplos visuais. Não representam pessoas cadastradas nem lives ativas.</div>
+<section class="section">
+<div class="section-head"><h2>Novidades e criadores</h2><a class="see" href="/conta.html">Ver todos</a></div>
+<div class="stories">
+<div class="story"><div class="story-ring"><div class="story-face">+</div></div>Seu story</div>
+<div class="story"><div class="story-ring"><div class="story-face">L</div></div>Lua</div>
+<div class="story"><div class="story-ring"><div class="story-face">M</div></div>Mel</div>
+<div class="story"><div class="story-ring"><div class="story-face">N</div></div>Nina</div>
+<div class="story"><div class="story-ring"><div class="story-face">A</div></div>Alex</div>
+<div class="story"><div class="story-ring"><div class="story-face">B</div></div>Bia</div>
+</div>
+</section>
+<section class="section">
+<div class="section-head"><h2>69 BABO LIVE</h2><a class="see" href="/conta.html">Explorar lives →</a></div>
+<div class="live-grid">
+<article class="live-card"><div class="live-top"><span class="live-tag">AO VIVO · DEMO</span><span class="live-state">◉ Prévia</span></div><div><div class="live-title">Conversa descontraída</div><div class="live-bottom"><span class="live-sub">Sala demonstrativa</span><span class="avatar">L</span></div></div></article>
+<article class="live-card"><div class="live-top"><span class="live-tag">DESTAQUE</span><span class="live-state">Prévia</span></div><div><div class="live-title">Conheça a comunidade</div><div class="live-bottom"><span class="live-sub">Sala demonstrativa</span><span class="avatar">M</span></div></div></article>
+<article class="live-card"><div class="live-top"><span class="live-tag">LIVE</span><span class="live-state">Em breve</span></div><div><div class="live-title">Transmissões especiais</div><div class="live-bottom"><span class="live-sub">Recurso em construção</span><span class="avatar">N</span></div></div></article>
+</div>
+</section>
+<div class="feed-layout">
+<section>
+<div class="section-head"><h2>Feed para você</h2><span class="see">Mais recentes</span></div>
+<div class="filter-row"><button class="filter active" type="button">Para você</button><button class="filter" type="button">Seguindo</button><button class="filter" type="button">Fotos</button><button class="filter" type="button">Vídeos</button></div>
+<article class="card feed-card">
+<div class="feed-author"><span class="avatar">L</span><div><strong>Perfil de demonstração</strong><small>Exemplo de publicação · 69 BABO</small></div></div>
+<div class="feed-preview"><div><span>✦</span>Prévia de conteúdo<br><small>Publicações aparecerão aqui</small></div></div>
+<p class="muted" style="font-size:13px;margin:0 0 13px">Este espaço será usado para fotos, vídeos e publicações dos criadores.</p>
+<div class="feed-actions"><button type="button" data-login>♡ Curtir</button><button type="button" data-login>▢ Comentar</button><button type="button" data-login>◈ Presentear</button></div>
+</article>
+</section>
+<aside class="sidebar">
+<div class="card side-card"><h3>Seu 69 BABO</h3><a class="quick-link" href="/conta.html"><span class="quick-icon">◉</span>Entrar ou criar conta</a><a class="quick-link" href="/area.html"><span class="quick-icon">♙</span>Minha área</a><a class="quick-link" href="/conta.html"><span class="quick-icon">◈</span>Carteira de moedas</a><a class="quick-link" href="/conta.html"><span class="quick-icon">♡</span>Mensagens</a></div>
+<div class="card side-card"><h3>Para criadores</h3><p class="muted" style="font-size:12px">Use uma única conta para acompanhar conteúdos e, quando os recursos forem liberados, publicar e receber moedas e presentes.</p><a class="primary" style="width:100%;margin-top:12px" href="/conta.html">Acessar minha conta</a></div>
+</aside>
+</div>
+<p class="muted" style="font-size:11px;text-align:center;margin:28px 0">69 BABO · Plataforma destinada a maiores de 18 anos. Recursos de publicação, pagamentos, mensagens e transmissões ainda estão em desenvolvimento e dependerão das verificações e integrações necessárias.</p>
+</main>
+<nav class="bottom-nav" aria-label="Navegação principal">
+<a class="active" href="/"><b>⌂</b>Início</a><a href="/conta.html"><b>⌕</b>Explorar</a><a href="/conta.html"><b>◉</b>Ao vivo</a><a href="/conta.html"><b>▤</b>Mensagens</a><a href="/area.html"><b>♙</b>Perfil</a>
+</nav>
+<script>
+document.querySelectorAll('[data-login]').forEach(button=>button.addEventListener('click',()=>location.href='/conta.html'));
+document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(item=>item.classList.remove('active'));button.classList.add('active')}));
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}
+</script>
 </body></html>
