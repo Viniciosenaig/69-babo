@@ -1,33 +1,41 @@
-69 BABO
+# 69 BABO
 
-Plataforma digital para criadores de conteúdo maiores de 18 anos.
+Plataforma digital para criadores de conteúdo maiores de 18 anos. Projeto em desenvolvimento.
 
-Funcionalidades
-
+## Funcionalidades planejadas
 - Cadastro e login de usuários.
 - Perfis de criadores.
-- Publicação de fotos e vídeos exclusivos.
+- Publicação protegida de fotos e vídeos exclusivos.
 - Assinaturas e compras individuais.
 - Chamadas privadas.
-- Painel administrativo 69 BABO ADMIN.
-- Controle financeiro e gestão de saques.
+- **69 BABO LIVE:** transmissões gratuitas e pagas.
+- **69 BABO ADMIN:** painel administrativo.
+- Carteira de moedas, histórico financeiro e solicitações de saque.
 
-Gestão financeira
+## Regras financeiras definidas
+- Comissão da plataforma: **60%**.
+- Participação do criador: **40%**.
+- Saques: **manuais**, com valor mínimo de **R$ 50,00**.
+- Taxas de transferência/saque: por conta do criador.
+- Pacotes de moedas:
+  - 100 moedas = R$ 11,00
+  - 500 moedas = R$ 16,00
+  - 1.000 moedas = R$ 32,00
+  - 5.000 moedas = R$ 145,00
+  - 10.000 moedas = R$ 280,00
 
-- Comissão da plataforma: 30%.
-- Participação dos criadores: 70%.
-- Preços definidos pelo administrador.
-
-Tecnologias planejadas
-
+## Tecnologias planejadas
 - Supabase: autenticação e banco de dados.
-- Cloudflare e Render: infraestrutura, após validação das políticas.
-- PWA e APK Android.
+- Cloudflare e Render: hospedagem/infraestrutura, após validar as políticas aplicáveis.
+- PWA para instalação em Android e iPhone.
+- APK Android e eventual publicação na Play Store, sujeitos a empacotamento, análise e aprovação.
 
-Segurança
+## Segurança e conformidade
+- Acesso exclusivo a maiores de 18 anos, com verificação adequada de idade e identidade.
+- Consentimento documentado de todas as pessoas retratadas.
+- Moderação, denúncia, bloqueio e remoção de conteúdo.
+- Proteção de dados, controle de acesso e armazenamento privado de mídia.
+- Antes de ativar pagamentos, lives ou conteúdo adulto, validar por escrito as políticas dos provedores de hospedagem, pagamentos e lojas de aplicativos.
 
-- Acesso exclusivo para maiores de 18 anos.
-- Verificação de identidade e consentimento.
-- Proteção de dados e moderação de conteúdo.
-
-Status: Em desenvolvimento.
+## Estado atual
+Protótipo visual inicial. As telas atuais não processam pagamentos, não autenticam usuários e não publicam mídia. Essas funções dependem da integração segura com o backend e da aprovação dos provedores.
