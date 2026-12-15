@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12"><meta name="description" content="Explore criadores e conteúdos no 69 BABO.">
+<link rel="stylesheet" href="/theme.css?v=2">
+<title>Explorar | 69 BABO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial,sans-serif;padding-bottom:88px}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px max(18px,calc((100% - 1050px)/2));background:#0c0b12e8;backdrop-filter:blur(18px);border-bottom:1px solid #f0448333}
+.logo{font-size:23px;font-weight:950;letter-spacing:2px;color:#fff;text-decoration:none}.logo span{color:#f04483}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 15px;border-radius:11px;background:linear-gradient(115deg,#e93479,#ff6ba2);border:1px solid #ff9abd66;color:#fff;text-decoration:none;font-weight:800;font-size:13px}
+.wrap{max-width:1050px;margin:30px auto;padding:0 18px}.eyebrow{font-size:11px;color:#ff91b8;font-weight:900;letter-spacing:2px}
+h1{font-size:clamp(30px,6vw,46px);margin:7px 0}.muted{color:#aaa5b3;line-height:1.6}
+.hero{position:relative;overflow:hidden;padding:clamp(22px,5vw,42px);border:1px solid #f0448350;border-radius:22px;background:radial-gradient(circle at 85% 15%,#9d28604d,transparent 35%),linear-gradient(135deg,#292034,#111019 75%);box-shadow:0 18px 55px #0006}
+.hero:after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;right:-75px;bottom:-110px;background:#f0448330;filter:blur(25px)}
+.hero p{max-width:620px}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.btn.secondary{background:#ffffff0c;border:1px solid #ffffff28}
+.section-title{font-size:19px;margin:28px 0 13px}
+.info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.info{padding:18px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#211d2b,#14121b)}
+.info .symbol{font-size:25px;color:#ff8bb5}.info h2{font-size:15px;margin:10px 0 5px}.info p{font-size:12px;margin:0}
+.notice{margin-top:20px;padding:17px;border:1px dashed #f0448366;border-radius:15px;background:#f044830c;color:#e7d6e1;line-height:1.6;font-size:13px}
+.bottom{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;justify-content:space-around;gap:4px;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#0b0a12ed;backdrop-filter:blur(18px);border-top:1px solid #f0448340}
+.bottom a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#aaa3b0;text-decoration:none;font-size:10px;padding:5px 2px}.bottom a b{font-size:20px;font-weight:500}.bottom a.active{color:#ff80ad}
+@media(max-width:650px){.info-grid{grid-template-columns:1fr}.wrap{margin:20px auto}.top{padding:13px 15px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="/">69 <span>BABO</span></a><a class="btn secondary" href="/area">Minha área</a></header>
+<main class="wrap">
+<div class="eyebrow">DESCUBRA O UNIVERSO 69 BABO</div>
+<h1>Explorar</h1>
+<p class="muted">Encontre novos criadores e descubra conteúdos da comunidade.</p>
+<section class="hero">
+<div class="eyebrow">UMA NOVA EXPERIÊNCIA</div>
+<h2 style="font-size:clamp(22px,4vw,30px);margin:8px 0">Seu próximo conteúdo favorito começa aqui.</h2>
+<p class="muted">Estamos preparando a área pública de descoberta, com perfis, fotos, vídeos e conteúdos gratuitos ou pagos em moedas BABO.</p>
+<div class="hero-actions"><a class="btn" href="/conta.html">Entrar ou criar conta</a><a class="btn secondary" href="/publicar.html">Criar publicação</a></div>
+</section>
+<h2 class="section-title">O que você vai encontrar</h2>
+<section class="info-grid">
+<article class="info"><div class="symbol">✦</div><h2>Novos criadores</h2><p class="muted">Perfis e novidades de pessoas que fazem parte da comunidade.</p></article>
+<article class="info"><div class="symbol">▧</div><h2>Fotos e vídeos</h2><p class="muted">Conteúdos gratuitos e pagos, com acesso controlado.</p></article>
+<article class="info"><div class="symbol">◈</div><h2>Moedas BABO</h2><p class="muted">Descubra conteúdos que poderão ser desbloqueados com moedas.</p></article>
+</section>
+<div class="notice"><strong>Área em preparação.</strong><br>As publicações dos criadores permanecem privadas nesta etapa. Elas só serão exibidas aqui depois da implementação de aprovação, verificação de idade, consentimento e permissões seguras de acesso. Compras e cobranças ainda não estão ativadas.</div>
+</main>
+<nav class="bottom" aria-label="Navegação principal">
+<a href="/"><b>⌂</b>Início</a><a class="active" href="/explorar.html"><b>⌕</b>Explorar</a><a href="/conta.html"><b>◉</b>Ao vivo</a><a href="/conta.html"><b>▤</b>Mensagens</a><a href="/area"><b>♙</b>Perfil</a>
+</nav>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}</script>
+</body></html>
