@@ -11,7 +11,7 @@
 .wrap{max-width:1000px;margin:28px auto;padding:0 18px}.eyebrow{font-size:11px;color:#ff91b8;font-weight:900;letter-spacing:2px}
 h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:1.55}
 .btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 15px;border-radius:11px;background:linear-gradient(115deg,#e93479,#ff6ba2);border:1px solid #ff9abd66;color:#fff;text-decoration:none;font-weight:800;font-size:13px;cursor:pointer}
-.btn.secondary{background:#ffffff0c;border:1px solid #ffffff28}
+.btn.secondary{background:#ffffff0c;border:1px solid #ffffff28}.btn.danger{background:#35131f;border:1px solid #a83b62}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.editform{display:none;margin-top:13px;padding-top:13px;border-top:1px solid #ffffff20}.editform.open{display:block}.editform label{display:block;margin:9px 0 5px;font-size:12px;color:#e9dce7}.editform input,.editform textarea{width:100%;padding:10px;background:#0c0b12;color:#fff;border:1px solid #ffffff28;border-radius:9px;font:inherit}.editform textarea{resize:vertical}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
 #message{font-size:13px;color:#ffb4ce;min-height:20px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:15px;margin-top:16px}
@@ -39,7 +39,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:
 (async()=>{
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
  const message=document.getElementById('message'),container=document.getElementById('posts');
- const labels={private:'Privado',pending_review:'Em análise',published:'Publicado',removed:'Removido'};
+ const labels={private:'Privado',pending_review:'Em análise',published:'Publicado',removed:'Removido'};\n let currentUser=null;
  const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  async function load(){
   container.innerHTML='';message.textContent='Carregando suas publicações...';
@@ -62,7 +62,31 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:
     media=post.media_type==='video'?'<video class="media" controls preload="metadata" src="'+url+'"></video>':'<img class="media" loading="lazy" alt="Prévia privada da publicação" src="'+url+'">';
    }
    const date=post.created_at?new Date(post.created_at).toLocaleString('pt-BR'):'Data não disponível';
-   card.innerHTML=media+'<div class="postbody"><h2>'+escapeHtml(post.title)+'</h2><p class="desc">'+escapeHtml(post.description||'Sem descrição')+'</p><div class="meta"><span>'+escapeHtml(date)+'</span><strong>'+Number(post.price_coins||0).toLocaleString('pt-BR')+' moedas</strong></div><p style="margin:12px 0 0"><span class="status">'+escapeHtml(labels[post.status]||post.status)+'</span></p></div>';
+   card.innerHTML=media+'<div class="postbody"><h2>'+escapeHtml(post.title)+'</h2><p class="desc">'+escapeHtml(post.description||'Sem descrição')+'</p><div class="meta"><span>'+escapeHtml(date)+'</span><strong>'+Number(post.price_coins||0).toLocaleString('pt-BR')+' moedas</strong></div><p style="margin:12px 0 0"><span class="status">'+escapeHtml(labels[post.status]||post.status)+'</span></p><div class="actions"><button class="btn secondary edit-toggle" type="button">Editar detalhes</button><button class="btn danger delete-post" type="button">Excluir</button></div><form class="editform"><label>Título</label><input name="title" maxlength="80" required value="'+escapeHtml(post.title)+'"><label>Descrição</label><textarea name="description" maxlength="1000" rows="3">'+escapeHtml(post.description||'')+'</textarea><label>Preço em moedas BABO</label><input name="price" type="number" min="0" max="1000000" step="1" required value="'+Number(post.price_coins||0)+'"><div class="actions"><button class="btn save-edit" type="submit">Salvar alterações</button><button class="btn secondary cancel-edit" type="button">Cancelar</button></div></form></div>';
+   const editForm=card.querySelector('.editform');
+   card.querySelector('.edit-toggle').addEventListener('click',()=>editForm.classList.toggle('open'));
+   card.querySelector('.cancel-edit').addEventListener('click',()=>editForm.classList.remove('open'));
+   editForm.addEventListener('submit',async(event)=>{
+    event.preventDefault();
+    const title=editForm.elements.title.value.trim();
+    const description=editForm.elements.description.value.trim();
+    const price=Number(editForm.elements.price.value);
+    if(!title||title.length>80||description.length>1000||!Number.isInteger(price)||price<0||price>1000000){message.textContent='Confira o título, a descrição e o preço informado.';return;}
+    const save=editForm.querySelector('.save-edit');save.disabled=true;message.textContent='Salvando alterações...';
+    const {error:updateError}=await client.from('creator_posts').update({title,description,price_coins:price}).eq('id',post.id).eq('creator_id',currentUser.id);
+    save.disabled=false;
+    if(updateError){message.textContent='Não foi possível salvar: '+updateError.message;return;}
+    message.textContent='Publicação atualizada.';await load();
+   });
+   card.querySelector('.delete-post').addEventListener('click',async()=>{
+    if(!window.confirm('Excluir esta publicação permanentemente? Esta ação não pode ser desfeita.'))return;
+    const del=card.querySelector('.delete-post');del.disabled=true;message.textContent='Excluindo publicação...';
+    const {error:deleteError}=await client.from('creator_posts').delete().eq('id',post.id).eq('creator_id',currentUser.id);
+    if(deleteError){del.disabled=false;message.textContent='Não foi possível excluir: '+deleteError.message;return;}
+    const {error:storageError}=await client.storage.from(post.media_bucket).remove([post.media_path]);
+    message.textContent=storageError?'Publicação excluída, mas o arquivo não pôde ser removido do armazenamento.':'Publicação excluída.';
+    await load();
+   });
    container.appendChild(card);
   }
  }
