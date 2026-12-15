@@ -104,7 +104,8 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
 <script>
 (async()=>{
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
- const email=document.getElementById('email'),status=document.getElementById('status');\n const publicProfileLink=document.getElementById('publicProfileLink');\n function updatePublicProfileLink(username){if(username){publicProfileLink.href='/perfil.html?u='+encodeURIComponent(username);publicProfileLink.hidden=false;}else{publicProfileLink.hidden=true;}}
+ const email=document.getElementById('email'),status=document.getElementById('status');\n const publicProfileLink=document.getElementById('publicProfileLink');\n function updatePublicProfileLink(username){if(username){publicProfileLink.href=new URL('/perfil.html?u='+encodeURIComponent(username),window.location.origin).href;publicProfileLink.hidden=false;}else{publicProfileLink.hidden=true;}}
+ publicProfileLink.addEventListener('click',(event)=>{if(!publicProfileLink.href||publicProfileLink.hidden)return;event.preventDefault();window.location.assign(publicProfileLink.href);});
  try{
   const {data,error}=await client.auth.getUser();
   if(error||!data.user){window.location.replace('/conta.html');return;}
