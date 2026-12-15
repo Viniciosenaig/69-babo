@@ -43,7 +43,8 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
 <label for="profileBio">Sobre mim</label>
 <textarea id="profileBio" maxlength="280" rows="3" placeholder="Escreva uma apresentação curta (até 280 caracteres)"></textarea>
 <button class="btn" id="saveProfile" type="submit" style="margin-top:13px;cursor:pointer">Salvar perfil</button>
-<p id="profileMessage" role="status" aria-live="polite" class="muted" style="font-size:12px;margin-top:10px"></p>\n<a class="btn secondary" id="publicProfileLink" href="#" hidden style="margin-top:10px">Ver meu perfil público</a>
+<p id="profileMessage" role="status" aria-live="polite" class="muted" style="font-size:12px;margin-top:10px"></p>
+<a class="btn secondary" id="publicProfileLink" href="#" hidden style="margin-top:10px">Ver meu perfil público</a>
 </form>
 </section>
 <section class="section">
@@ -104,7 +105,9 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
 <script>
 (async()=>{
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
- const email=document.getElementById('email'),status=document.getElementById('status');\n const publicProfileLink=document.getElementById('publicProfileLink');\n function updatePublicProfileLink(username){if(username){publicProfileLink.href=new URL('/perfil.html?u='+encodeURIComponent(username),window.location.origin).href;publicProfileLink.hidden=false;}else{publicProfileLink.hidden=true;}}
+ const email=document.getElementById('email'),status=document.getElementById('status');
+ const publicProfileLink=document.getElementById('publicProfileLink');
+ function updatePublicProfileLink(username){if(username){publicProfileLink.href=new URL('/perfil.html?u='+encodeURIComponent(username),window.location.origin).href;publicProfileLink.hidden=false;}else{publicProfileLink.hidden=true;}}
  publicProfileLink.addEventListener('click',(event)=>{if(!publicProfileLink.href||publicProfileLink.hidden)return;event.preventDefault();window.location.assign(publicProfileLink.href);});
  try{
   const {data,error}=await client.auth.getUser();
@@ -120,7 +123,8 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
   }else if(profile){
     document.getElementById('profileName').value=profile.display_name||defaultLabel;
     document.getElementById('profileUsername').value=profile.username||'';
-    document.getElementById('profileBio').value=profile.bio||'';\n    updatePublicProfileLink(profile.username);
+    document.getElementById('profileBio').value=profile.bio||'';
+    updatePublicProfileLink(profile.username);
     document.getElementById('displayName').textContent=profile.display_name||defaultLabel;
     document.getElementById('avatar').textContent=(profile.display_name||defaultLabel).slice(0,1).toUpperCase();
   }
@@ -138,7 +142,8 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
   const {error:saveError}=await client.from('profiles').upsert({id:(await client.auth.getUser()).data.user.id,display_name,username,bio},{onConflict:'id'});
   if(saveError){msg.textContent=saveError.code==='23505'?'Esse nome de usuário já está em uso. Escolha outro.':'Não foi possível salvar: '+saveError.message;}
   else{
-    msg.textContent='Perfil salvo com sucesso.';\n    updatePublicProfileLink(username);
+    msg.textContent='Perfil salvo com sucesso.';
+    updatePublicProfileLink(username);
     document.getElementById('displayName').textContent=display_name;
     document.getElementById('avatar').textContent=display_name.slice(0,1).toUpperCase();
   }
