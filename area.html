@@ -51,6 +51,7 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
 <div class="grid">
 <article class="card tile"><div class="tile-icon">♙</div><strong>Meu perfil</strong><p>Organize sua apresentação e identidade pública.</p><span class="tag">Em desenvolvimento</span></article>
 <a class="card tile" id="openPublisher" href="/publicar.html" style="text-align:left;color:inherit;font:inherit;text-decoration:none;cursor:pointer;width:100%"><div class="tile-icon">▣</div><strong>Publicar conteúdo</strong><p>Enviar fotos e vídeos para sua página.</p><span class="tag">Abrir publicação</span></a>
+<a class="card tile" href="/minhas-publicacoes.html" style="text-align:left;color:inherit;font:inherit;text-decoration:none;cursor:pointer;width:100%"><div class="tile-icon">▤</div><strong>Minhas publicações</strong><p>Veja seus envios, prévias privadas, preços e status.</p><span class="tag">Abrir biblioteca</span></a>
 <article class="card tile"><div class="tile-icon">◈</div><strong>Carteira de moedas</strong><p>Consulte moedas, compras e presentes recebidos.</p><span class="tag">Em desenvolvimento</span></article>
 <article class="card tile"><div class="tile-icon">▤</div><strong>Mensagens</strong><p>Converse com outros membros da comunidade.</p><span class="tag">Em desenvolvimento</span></article>
 <article class="card tile"><div class="tile-icon">◉</div><strong>69 BABO LIVE</strong><p>Prepare lives gratuitas ou pagas e receba presentes.</p><span class="tag">Em desenvolvimento</span></article>
@@ -112,7 +113,7 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
   document.getElementById('profileName').value=defaultLabel.slice(0,40);
   document.getElementById('displayName').textContent=defaultLabel;
   document.getElementById('avatar').textContent=defaultLabel.slice(0,1).toUpperCase();
-  const {data:profile,error:profileError}=await client.from('profiles').select('username,display_name,bio').eq('user_id',data.user.id).maybeSingle();
+  const {data:profile,error:profileError}=await client.from('profiles').select('username,display_name,bio').eq('id',data.user.id).maybeSingle();
   if(profileError){
     document.getElementById('profileMessage').textContent=profileError.message.includes('profiles')?'A tabela de perfis ainda não foi criada. Execute o arquivo supabase-perfil.sql no SQL Editor do Supabase.':'Não foi possível carregar o perfil: '+profileError.message;
   }else if(profile){
@@ -133,7 +134,7 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
   if(display_name.length<1||display_name.length>40){msg.textContent='O nome público deve ter entre 1 e 40 caracteres.';return;}
   if(username&&!/^[a-z0-9_]{3,24}$/.test(username)){msg.textContent='O nome de usuário deve ter de 3 a 24 letras, números ou underline.';return;}
   save.disabled=true;msg.textContent='Salvando...';
-  const {error:saveError}=await client.from('profiles').upsert({user_id:(await client.auth.getUser()).data.user.id,display_name,username,bio},{onConflict:'user_id'});
+  const {error:saveError}=await client.from('profiles').upsert({id:(await client.auth.getUser()).data.user.id,display_name,username,bio},{onConflict:'id'});
   if(saveError){msg.textContent=saveError.code==='23505'?'Esse nome de usuário já está em uso. Escolha outro.':'Não foi possível salvar: '+saveError.message;}
   else{
     msg.textContent='Perfil salvo com sucesso.';
