@@ -39,7 +39,8 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:
 (async()=>{
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
  const message=document.getElementById('message'),container=document.getElementById('posts');
- const labels={private:'Privado',pending_review:'Em análise',published:'Publicado',removed:'Removido'};\n let currentUser=null;
+ const labels={private:'Privado',pending_review:'Em análise',published:'Publicado',removed:'Removido'};
+ let currentUser=null;
  const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  async function load(){
   container.innerHTML='';message.textContent='Carregando suas publicações...';
