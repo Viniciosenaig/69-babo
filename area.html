@@ -50,12 +50,30 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
 <div style="display:flex;justify-content:space-between;align-items:center;margin:22px 2px 10px"><h2 style="margin:0;font-size:19px">Seu espaço</h2><span class="eyebrow">MENU PRINCIPAL</span></div>
 <div class="grid">
 <article class="card tile"><div class="tile-icon">♙</div><strong>Meu perfil</strong><p>Organize sua apresentação e identidade pública.</p><span class="tag">Em desenvolvimento</span></article>
-<article class="card tile"><div class="tile-icon">▣</div><strong>Publicar conteúdo</strong><p>Prepare fotos e vídeos para sua página.</p><span class="tag">Em desenvolvimento</span></article>
+<button class="card tile" id="openPublisher" type="button" style="text-align:left;color:inherit;font:inherit;cursor:pointer;width:100%"><div class="tile-icon">▣</div><strong>Publicar conteúdo</strong><p>Enviar fotos e vídeos para sua página.</p><span class="tag">Abrir publicação</span></button>
 <article class="card tile"><div class="tile-icon">◈</div><strong>Carteira de moedas</strong><p>Consulte moedas, compras e presentes recebidos.</p><span class="tag">Em desenvolvimento</span></article>
 <article class="card tile"><div class="tile-icon">▤</div><strong>Mensagens</strong><p>Converse com outros membros da comunidade.</p><span class="tag">Em desenvolvimento</span></article>
 <article class="card tile"><div class="tile-icon">◉</div><strong>69 BABO LIVE</strong><p>Prepare lives gratuitas ou pagas e receba presentes.</p><span class="tag">Em desenvolvimento</span></article>
 <article class="card tile"><div class="tile-icon">＄</div><strong>Ganhos e saques</strong><p>Acompanhe saldo disponível e solicitações.</p><span class="tag">Em desenvolvimento</span></article>
 </div>
+</section>
+<section class="card panel" id="publisherPanel" hidden>
+<h2>Nova publicação</h2>
+<p class="muted" style="font-size:12px;margin-bottom:12px">O arquivo será enviado para armazenamento privado. Nesta etapa, a publicação ficará visível somente para você até concluirmos a liberação segura de acesso.</p>
+<form id="publishForm">
+<label for="postTitle">Título</label>
+<input id="postTitle" maxlength="80" required placeholder="Dê um título ao conteúdo">
+<label for="postDescription">Descrição</label>
+<textarea id="postDescription" maxlength="1000" rows="3" placeholder="Descreva seu conteúdo"></textarea>
+<label for="postFile">Foto ou vídeo</label>
+<input id="postFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required>
+<p class="muted" style="font-size:11px">Fotos: até 15 MB. Vídeos: até 50 MB. Formatos: JPG, PNG, WebP, MP4 ou WebM.</p>
+<label for="postPrice">Preço em moedas BABO</label>
+<input id="postPrice" type="number" min="0" max="1000000" step="1" value="0" required>
+<p class="muted" style="font-size:11px">Use 0 para conteúdo gratuito. A cobrança ainda não será ativada nesta etapa.</p>
+<button class="btn" id="publishButton" type="submit" style="margin-top:13px;cursor:pointer">Enviar conteúdo</button>
+<p id="publishMessage" role="status" aria-live="polite" class="muted" style="font-size:12px;margin-top:10px"></p>
+</form>
 </section>
 <section class="card panel">
 <h2>Regras financeiras previstas</h2>
@@ -123,6 +141,57 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
     document.getElementById('avatar').textContent=display_name.slice(0,1).toUpperCase();
   }
   save.disabled=false;
+ });
+
+ const openPublisher=document.getElementById('openPublisher');
+ const publisherPanel=document.getElementById('publisherPanel');
+ openPublisher.addEventListener('click',()=>{
+   publisherPanel.hidden=false;
+   publisherPanel.scrollIntoView({behavior:'smooth',block:'start'});
+ });
+ document.getElementById('publishForm').addEventListener('submit',async(event)=>{
+   event.preventDefault();
+   const button=document.getElementById('publishButton');
+   const msg=document.getElementById('publishMessage');
+   const file=document.getElementById('postFile').files[0];
+   const title=document.getElementById('postTitle').value.trim();
+   const description=document.getElementById('postDescription').value.trim();
+   const price=Number(document.getElementById('postPrice').value);
+   const imageTypes=['image/jpeg','image/png','image/webp'];
+   const videoTypes=['video/mp4','video/webm'];
+   if(!file){msg.textContent='Selecione uma foto ou vídeo.';return;}
+   if(!imageTypes.includes(file.type)&&!videoTypes.includes(file.type)){msg.textContent='Formato não permitido. Use JPG, PNG, WebP, MP4 ou WebM.';return;}
+   const isVideo=videoTypes.includes(file.type);
+   const maxBytes=(isVideo?50:15)*1024*1024;
+   if(file.size>maxBytes){msg.textContent='O arquivo ultrapassa o limite de '+(isVideo?'50 MB':'15 MB')+'.';return;}
+   if(!Number.isInteger(price)||price<0||price>1000000){msg.textContent='Informe um preço válido em moedas BABO.';return;}
+   button.disabled=true;msg.textContent='Enviando arquivo com segurança...';
+   let uploadedPath=null;
+   try{
+     const {data:{user},error:userError}=await client.auth.getUser();
+     if(userError||!user)throw new Error('Sua sessão expirou. Entre novamente.');
+     const bucket=isVideo?'post-videos':'post-images';
+     const extension=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+     const safeName=crypto.randomUUID()+'.'+extension;
+     uploadedPath=user.id+'/'+safeName;
+     const {error:uploadError}=await client.storage.from(bucket).upload(uploadedPath,file,{contentType:file.type,upsert:false});
+     if(uploadError)throw uploadError;
+     msg.textContent='Arquivo enviado. Registrando publicação...';
+     const {error:insertError}=await client.from('creator_posts').insert({
+       creator_id:user.id,title,description,media_bucket:bucket,media_path:uploadedPath,
+       media_type:isVideo?'video':'image',price_coins:price,status:'private'
+     });
+     if(insertError){
+       await client.storage.from(bucket).remove([uploadedPath]);
+       uploadedPath=null;
+       throw insertError;
+     }
+     msg.textContent='Conteúdo enviado e salvo como privado. A publicação ainda não está disponível para outros usuários.';
+     document.getElementById('publishForm').reset();
+     document.getElementById('postPrice').value='0';
+   }catch(error){
+     msg.textContent='Não foi possível publicar: '+(error.message||'Erro inesperado.');
+   }finally{button.disabled=false;}
  });
  document.getElementById('logout').addEventListener('click',async()=>{
   const button=document.getElementById('logout');button.disabled=true;status.textContent='Saindo da conta...';
