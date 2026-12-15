@@ -1,5 +1,5 @@
-const CACHE='69-babo-v11';
-const FILES=['/','/index.html','/conta.html','/area.html','/publicar.html','/minhas-publicacoes.html','/explorar.html','/admin.html','/theme.css','/manifest.webmanifest','/icon.svg'];
+const CACHE='69-babo-v12';
+const FILES=['/','/index.html','/conta.html','/area.html','/publicar.html','/minhas-publicacoes.html','/explorar.html','/perfil.html','/admin.html','/theme.css','/manifest.webmanifest','/icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
