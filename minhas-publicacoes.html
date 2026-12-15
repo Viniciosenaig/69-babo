@@ -46,6 +46,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:
   container.innerHTML='';message.textContent='Carregando suas publicações...';
   const {data:{user},error:userError}=await client.auth.getUser();
   if(userError||!user){window.location.replace('/conta.html');return;}
+  currentUser=user;
   const {data:posts,error}=await client.from('creator_posts').select('id,title,description,media_bucket,media_path,media_type,price_coins,status,created_at').eq('creator_id',user.id).order('created_at',{ascending:false});
   if(error){message.textContent='Não foi possível carregar a lista: '+error.message;return;}
   if(!posts||posts.length===0){
@@ -74,9 +75,10 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:
     const price=Number(editForm.elements.price.value);
     if(!title||title.length>80||description.length>1000||!Number.isInteger(price)||price<0||price>1000000){message.textContent='Confira o título, a descrição e o preço informado.';return;}
     const save=editForm.querySelector('.save-edit');save.disabled=true;message.textContent='Salvando alterações...';
-    const {error:updateError}=await client.from('creator_posts').update({title,description,price_coins:price}).eq('id',post.id).eq('creator_id',currentUser.id);
+    const {data:updatedPost,error:updateError}=await client.from('creator_posts').update({title,description,price_coins:price}).eq('id',post.id).eq('creator_id',currentUser.id).select('id').maybeSingle();
     save.disabled=false;
     if(updateError){message.textContent='Não foi possível salvar: '+updateError.message;return;}
+    if(!updatedPost){message.textContent='Nenhuma publicação foi atualizada. Atualize a lista e tente novamente.';return;}
     message.textContent='Publicação atualizada.';await load();
    });
    card.querySelector('.delete-post').addEventListener('click',async()=>{
