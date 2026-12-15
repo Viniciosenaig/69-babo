@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12"><title>Nova publicação | 69 BABO</title>
+<link rel="stylesheet" href="/theme.css?v=2">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;padding-bottom:30px}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px max(18px,calc((100% - 850px)/2));background:#0c0b12e8;backdrop-filter:blur(18px);border-bottom:1px solid #f0448333}
+.logo{font-size:23px;font-weight:950;letter-spacing:2px;color:#fff;text-decoration:none}.logo span{color:#f04483}
+.wrap{max-width:850px;margin:28px auto;padding:0 18px}.eyebrow{font-size:11px;color:#ff91b8;font-weight:900;letter-spacing:2px}
+h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:1.55}
+.panel{padding:22px;margin-top:20px}.panel h2{margin:0 0 8px;font-size:19px}
+label{display:block;margin:16px 0 7px;font-size:13px;color:#e9dce7}
+input,textarea{display:block;width:100%;padding:13px;background:#0c0b12;color:#fff;border:1px solid #ffffff28;border-radius:11px;font:inherit}
+textarea{resize:vertical}input:focus,textarea:focus{outline:none;border-color:#f04483;box-shadow:0 0 0 3px #f0448322}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 16px;border-radius:11px;background:linear-gradient(115deg,#e93479,#ff6ba2);border:1px solid #ff9abd66;color:#fff;text-decoration:none;font-weight:800;font-size:13px;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}.notice{padding:14px;border:1px dashed #f0448355;border-radius:13px;background:#f044830a;color:#c9bdc8;font-size:12px;line-height:1.55;margin-top:16px}
+#message{font-size:13px;min-height:20px;color:#ffb4ce}
+@media(max-width:600px){.top{padding:13px 15px}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="/">69 <span>BABO</span></a><a class="btn" href="/area">Minha área</a></header>
+<main class="wrap">
+<div class="eyebrow">SEU ESPAÇO DE CRIAÇÃO</div>
+<h1>Nova publicação</h1>
+<p class="muted">Compartilhe uma foto ou vídeo com sua comunidade. Você pode preparar o título, a descrição e o valor em moedas BABO.</p>
+<section class="card panel">
+<h2>Detalhes do conteúdo</h2>
+<form id="publishForm">
+<label for="postTitle">Título</label>
+<input id="postTitle" maxlength="80" required placeholder="Dê um título ao conteúdo">
+<label for="postDescription">Descrição</label>
+<textarea id="postDescription" maxlength="1000" rows="4" placeholder="Conte um pouco sobre esta publicação"></textarea>
+<label for="postFile">Foto ou vídeo</label>
+<input id="postFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required>
+<p class="muted" style="font-size:12px">Fotos: até 15 MB. Vídeos: até 50 MB. Formatos aceitos: JPG, PNG, WebP, MP4 e WebM.</p>
+<label for="postPrice">Preço em moedas BABO</label>
+<input id="postPrice" type="number" min="0" max="1000000" step="1" value="0" required>
+<p class="muted" style="font-size:12px">Use 0 para indicar conteúdo gratuito. A cobrança ainda não está ativada.</p>
+<button class="btn" id="publishButton" type="submit" style="margin-top:16px">Enviar conteúdo</button>
+<p id="message" role="status" aria-live="polite"></p>
+</form>
+<div class="notice">SEGURANÇA: o arquivo será armazenado em espaço privado e ficará visível somente para você nesta etapa. Não compartilhe conteúdo íntimo de outra pessoa sem autorização. A publicação para outros usuários só será liberada após os controles de idade, consentimento e acesso.</div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+ const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
+ const form=document.getElementById('publishForm');
+ const button=document.getElementById('publishButton');
+ const msg=document.getElementById('message');
+ try{
+  const {data,error}=await client.auth.getUser();
+  if(error||!data.user){window.location.replace('/conta.html');return;}
+ }catch(e){msg.textContent='Não foi possível verificar sua sessão. Entre novamente.';return;}
+ form.addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const file=document.getElementById('postFile').files[0];
+  const title=document.getElementById('postTitle').value.trim();
+  const description=document.getElementById('postDescription').value.trim();
+  const price=Number(document.getElementById('postPrice').value);
+  const imageTypes=['image/jpeg','image/png','image/webp'];
+  const videoTypes=['video/mp4','video/webm'];
+  if(!file){msg.textContent='Selecione uma foto ou vídeo.';return;}
+  if(!imageTypes.includes(file.type)&&!videoTypes.includes(file.type)){msg.textContent='Formato não permitido. Use JPG, PNG, WebP, MP4 ou WebM.';return;}
+  const isVideo=videoTypes.includes(file.type);
+  if(file.size>(isVideo?50:15)*1024*1024){msg.textContent='O arquivo ultrapassa o limite de '+(isVideo?'50 MB':'15 MB')+'.';return;}
+  if(!Number.isInteger(price)||price<0||price>1000000){msg.textContent='Informe um preço válido em moedas BABO.';return;}
+  button.disabled=true;msg.textContent='Enviando arquivo com segurança...';
+  let uploadedPath=null;
+  try{
+   const {data:{user},error:userError}=await client.auth.getUser();
+   if(userError||!user)throw new Error('Sua sessão expirou. Entre novamente.');
+   const bucket=isVideo?'post-videos':'post-images';
+   const extension=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+   uploadedPath=user.id+'/'+crypto.randomUUID()+'.'+extension;
+   const {error:uploadError}=await client.storage.from(bucket).upload(uploadedPath,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;
+   msg.textContent='Arquivo enviado. Salvando publicação...';
+   const {error:insertError}=await client.from('creator_posts').insert({creator_id:user.id,title,description,media_bucket:bucket,media_path:uploadedPath,media_type:isVideo?'video':'image',price_coins:price,status:'private'});
+   if(insertError){await client.storage.from(bucket).remove([uploadedPath]);uploadedPath=null;throw insertError;}
+   msg.textContent='Publicação salva como privada. Somente você pode acessá-la nesta etapa.';
+   form.reset();document.getElementById('postPrice').value='0';
+  }catch(error){msg.textContent='Não foi possível publicar: '+(error.message||'Erro inesperado.');}
+  finally{button.disabled=false;}
+ });
+})();
+</script>
+</body></html>
