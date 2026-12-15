@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12"><title>Minhas publicações | 69 BABO</title>
+<link rel="stylesheet" href="/theme.css?v=2">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;padding-bottom:30px}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px max(18px,calc((100% - 1000px)/2));background:#0c0b12e8;backdrop-filter:blur(18px);border-bottom:1px solid #f0448333}
+.logo{font-size:23px;font-weight:950;letter-spacing:2px;color:#fff;text-decoration:none}.logo span{color:#f04483}
+.wrap{max-width:1000px;margin:28px auto;padding:0 18px}.eyebrow{font-size:11px;color:#ff91b8;font-weight:900;letter-spacing:2px}
+h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:1.55}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 15px;border-radius:11px;background:linear-gradient(115deg,#e93479,#ff6ba2);border:1px solid #ff9abd66;color:#fff;text-decoration:none;font-weight:800;font-size:13px;cursor:pointer}
+.btn.secondary{background:#ffffff0c;border:1px solid #ffffff28}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+#message{font-size:13px;color:#ffb4ce;min-height:20px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:15px;margin-top:16px}
+.post{overflow:hidden;border:1px solid #f0448340;border-radius:17px;background:linear-gradient(145deg,#292331ed,#17151ff5);box-shadow:0 18px 48px #0007}
+.media{width:100%;aspect-ratio:16/11;object-fit:cover;background:#09090f;display:block}
+.postbody{padding:15px}.post h2{font-size:17px;margin:0 0 7px;overflow-wrap:anywhere}.desc{font-size:12px;color:#bdb4c2;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}
+.meta{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:11px;color:#bdb4c2;flex-wrap:wrap}
+.status{display:inline-block;padding:5px 9px;border-radius:99px;border:1px solid #f0448366;background:#f0448318;color:#ffacd0;font-weight:800}
+.empty{padding:25px;border:1px dashed #f0448355;border-radius:16px;text-align:center;background:#f0448309}
+@media(max-width:600px){.top{padding:13px 15px}.list{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="/">69 <span>BABO</span></a><a class="btn secondary" href="/area">Minha área</a></header>
+<main class="wrap">
+<div class="eyebrow">SEU ESPAÇO DE CRIAÇÃO</div>
+<h1>Minhas publicações</h1>
+<p class="muted">Aqui aparecem os conteúdos que você enviou. Nesta etapa, todos permanecem privados e só podem ser consultados pela sua própria conta.</p>
+<div class="toolbar"><a class="btn" href="/publicar.html">＋ Nova publicação</a><button class="btn secondary" id="refresh" type="button">Atualizar lista</button></div>
+<p id="message" role="status" aria-live="polite">Carregando suas publicações...</p>
+<section id="posts" class="list" aria-live="polite"></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+ const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
+ const message=document.getElementById('message'),container=document.getElementById('posts');
+ const labels={private:'Privado',pending_review:'Em análise',published:'Publicado',removed:'Removido'};
+ const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ async function load(){
+  container.innerHTML='';message.textContent='Carregando suas publicações...';
+  const {data:{user},error:userError}=await client.auth.getUser();
+  if(userError||!user){window.location.replace('/conta.html');return;}
+  const {data:posts,error}=await client.from('creator_posts').select('id,title,description,media_bucket,media_path,media_type,price_coins,status,created_at').eq('creator_id',user.id).order('created_at',{ascending:false});
+  if(error){message.textContent='Não foi possível carregar a lista: '+error.message;return;}
+  if(!posts||posts.length===0){
+   message.textContent='';
+   container.innerHTML='<div class="empty"><h2>Você ainda não publicou nada</h2><p class="muted">Quando enviar sua primeira foto ou vídeo, ela aparecerá aqui.</p><a class="btn" href="/publicar.html">Criar primeira publicação</a></div>';
+   return;
+  }
+  message.textContent=posts.length+' publicação(ões) encontrada(s).';
+  for(const post of posts){
+   const card=document.createElement('article');card.className='post';
+   const {data:fileData,error:fileError}=await client.storage.from(post.media_bucket).createSignedUrl(post.media_path,3600);
+   let media='<div class="media" style="display:grid;place-items:center;color:#aaa">Prévia privada indisponível</div>';
+   if(!fileError&&fileData?.signedUrl){
+    const url=escapeHtml(fileData.signedUrl);
+    media=post.media_type==='video'?'<video class="media" controls preload="metadata" src="'+url+'"></video>':'<img class="media" loading="lazy" alt="Prévia privada da publicação" src="'+url+'">';
+   }
+   const date=post.created_at?new Date(post.created_at).toLocaleString('pt-BR'):'Data não disponível';
+   card.innerHTML=media+'<div class="postbody"><h2>'+escapeHtml(post.title)+'</h2><p class="desc">'+escapeHtml(post.description||'Sem descrição')+'</p><div class="meta"><span>'+escapeHtml(date)+'</span><strong>'+Number(post.price_coins||0).toLocaleString('pt-BR')+' moedas</strong></div><p style="margin:12px 0 0"><span class="status">'+escapeHtml(labels[post.status]||post.status)+'</span></p></div>';
+   container.appendChild(card);
+  }
+ }
+ document.getElementById('refresh').addEventListener('click',load);
+ try{await load();}catch(error){message.textContent='Ocorreu um erro ao carregar: '+(error.message||'tente novamente.');}
+})();
+</script>
+</body></html>
