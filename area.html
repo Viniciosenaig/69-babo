@@ -107,8 +107,50 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
  const email=document.getElementById('email'),status=document.getElementById('status');
  const publicProfileLink=document.getElementById('publicProfileLink');
- function updatePublicProfileLink(username){const menuMyProfile=document.getElementById('menuMyProfile');if(username){const profileUrl='/perfil.html?u='+encodeURIComponent(username);publicProfileLink.href=profileUrl;publicProfileLink.hidden=false;if(menuMyProfile)menuMyProfile.href=profileUrl;}else{publicProfileLink.hidden=true;if(menuMyProfile)menuMyProfile.href='#profileEditor';}}
- publicProfileLink.addEventListener('click',(event)=>{if(!publicProfileLink.href||publicProfileLink.hidden)return;event.preventDefault();window.location.assign(publicProfileLink.href);});
+ const menuMyProfile=document.getElementById('menuMyProfile');
+ const logoutButton=document.getElementById('logout');
+ const accountMenu=document.querySelector('.account-menu');
+ let currentUsername='';
+ function updatePublicProfileLink(username){
+  currentUsername=username||'';
+  if(currentUsername){
+   const profileUrl='/perfil.html?u='+encodeURIComponent(currentUsername);
+   publicProfileLink.href=profileUrl;
+   publicProfileLink.hidden=false;
+   menuMyProfile.href=profileUrl;
+   menuMyProfile.dataset.profileUrl=profileUrl;
+  }else{
+   publicProfileLink.hidden=true;
+   menuMyProfile.href='#profileEditor';
+   delete menuMyProfile.dataset.profileUrl;
+  }
+ }
+ menuMyProfile.addEventListener('click',(event)=>{
+  event.preventDefault();
+  if(currentUsername){
+   window.location.href='/perfil.html?u='+encodeURIComponent(currentUsername);
+  }else{
+   accountMenu.open=false;
+   document.getElementById('profileEditor').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+ });
+ logoutButton.addEventListener('click',async()=>{
+  logoutButton.disabled=true;
+  status.textContent='Saindo da conta...';
+  try{
+   const {error}=await client.auth.signOut();
+   if(error)throw error;
+   window.location.href='/conta.html';
+  }catch(error){
+   status.textContent='Não foi possível sair: '+(error.message||'Tente novamente.');
+   logoutButton.disabled=false;
+  }
+ });
+ publicProfileLink.addEventListener('click',(event)=>{
+  if(!currentUsername)return;
+  event.preventDefault();
+  window.location.href='/perfil.html?u='+encodeURIComponent(currentUsername);
+ });
  try{
   const {data,error}=await client.auth.getUser();
   if(error||!data.user){window.location.replace('/conta.html');return;}
@@ -200,12 +242,6 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
    }catch(error){
      msg.textContent='Não foi possível publicar: '+(error.message||'Erro inesperado.');
    }finally{button.disabled=false;}
- });
- document.getElementById('logout').addEventListener('click',async()=>{
-  const button=document.getElementById('logout');button.disabled=true;status.textContent='Saindo da conta...';
-  const {error}=await client.auth.signOut();
-  if(error){status.textContent='Não foi possível sair: '+error.message;button.disabled=false;return;}
-  window.location.replace('/conta.html');
  });
 })();
 </script>
