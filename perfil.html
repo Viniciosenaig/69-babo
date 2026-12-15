@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12"><meta name="description" content="Perfil público no 69 BABO.">
+<link rel="stylesheet" href="/theme.css?v=2"><title>Perfil | 69 BABO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;padding-bottom:30px}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px max(18px,calc((100% - 900px)/2));background:#0c0b12e8;backdrop-filter:blur(18px);border-bottom:1px solid #f0448333}
+.logo{font-size:23px;font-weight:950;letter-spacing:2px;color:#fff;text-decoration:none}.logo span{color:#f04483}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:11px;background:linear-gradient(115deg,#e93479,#ff6ba2);border:1px solid #ff9abd66;color:#fff;text-decoration:none;font-weight:800;font-size:13px}
+.btn.secondary{background:#ffffff0c;border:1px solid #ffffff28}
+.wrap{max-width:900px;margin:28px auto;padding:0 18px}.card{border:1px solid #f0448344;border-radius:20px;background:linear-gradient(145deg,#292331ed,#17151ff5);box-shadow:0 20px 60px #0007}
+.profile{padding:26px;display:flex;align-items:center;gap:18px;background:radial-gradient(circle at 90% 0,#a62a6240,transparent 40%),linear-gradient(145deg,#292331ed,#17151ff5)}
+.avatar{width:86px;height:86px;flex:none;border-radius:25px;display:grid;place-items:center;background:linear-gradient(145deg,#e93479,#4a2148);border:1px solid #ff9abd77;font-size:34px;font-weight:950;box-shadow:0 8px 30px #f0448340}
+.info{min-width:0}.info h1{font-size:clamp(25px,5vw,36px);margin:0 0 3px;overflow-wrap:anywhere}.username{color:#ff9abc;font-size:13px}.bio{color:#d2c8d4;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0 0}
+.eyebrow{font-size:11px;color:#ff91b8;font-weight:900;letter-spacing:2px}.muted{color:#aaa5b3;line-height:1.6}
+.notice{margin-top:18px;padding:17px;border:1px dashed #f0448355;border-radius:15px;background:#f044830a;font-size:13px;line-height:1.6;color:#d8cbd6}
+#message{margin:18px 2px;min-height:24px;color:#ffb4ce;font-size:13px}
+@media(max-width:520px){.profile{align-items:flex-start;padding:19px;gap:13px}.avatar{width:66px;height:66px;border-radius:20px;font-size:27px}.top{padding:13px 15px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="/">69 <span>BABO</span></a><a class="btn secondary" href="/explorar.html">Explorar</a></header>
+<main class="wrap">
+<div class="eyebrow">COMUNIDADE 69 BABO</div>
+<p id="message" role="status" aria-live="polite">Carregando perfil...</p>
+<section class="card profile" id="profileCard" hidden>
+<div class="avatar" id="avatar">69</div>
+<div class="info"><h1 id="displayName">Perfil</h1><div class="username" id="username"></div><p class="bio" id="bio"></p></div>
+</section>
+<section class="notice" id="privacyNotice" hidden><strong>Espaço do criador.</strong><br>As publicações ainda não estão disponíveis nesta página. Elas continuarão privadas até que aprovação, verificação de idade, consentimento e permissões de acesso estejam configurados.</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+ const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
+ const message=document.getElementById('message');
+ const username=new URLSearchParams(window.location.search).get('u');
+ if(!username||!/^[a-zA-Z0-9_]{3,24}$/.test(username)){message.textContent='Este endereço de perfil não é válido.';return;}
+ try{
+  const {data,error}=await client.from('profiles').select('username,display_name,bio').eq('username',username.toLowerCase()).maybeSingle();
+  if(error)throw error;
+  if(!data){message.textContent='Este perfil não foi encontrado ou ainda não possui nome de usuário público.';return;}
+  const name=data.display_name||'Membro 69 BABO';
+  document.getElementById('displayName').textContent=name;
+  document.getElementById('username').textContent='@'+data.username;
+  document.getElementById('bio').textContent=data.bio||'Este membro ainda não adicionou uma apresentação.';
+  document.getElementById('avatar').textContent=name.slice(0,1).toUpperCase();
+  document.getElementById('profileCard').hidden=false;
+  document.getElementById('privacyNotice').hidden=false;
+  message.textContent='';
+ }catch(error){
+  message.textContent=error.message&&error.message.includes('permission')?'O acesso público aos perfis ainda precisa ser liberado no Supabase.':'Não foi possível carregar o perfil: '+(error.message||'tente novamente.');
+ }
+})();
+</script>
+</body></html>
