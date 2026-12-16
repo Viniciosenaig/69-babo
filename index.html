@@ -24,6 +24,15 @@
 .bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#a9a2af;font-size:10px;padding:5px 2px}.bottom-nav a b{font-size:20px;font-weight:500}.bottom-nav a.active{color:#ff80ad}.bottom-nav a.active b{text-shadow:0 0 15px #f04483}
 @media(max-width:760px){.feed-layout{grid-template-columns:1fr}.sidebar{display:none}.live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.live-card{min-height:160px}.shell{padding-top:15px}.welcome{align-items:center}.welcome .primary{font-size:12px;padding:10px}}
 @media(max-width:390px){.live-grid{gap:9px}.live-card{padding:11px;min-height:150px}.live-title{font-size:13px}.topbar{padding:0 13px}}
+
+/* Interface mobile de descoberta */
+body:before{display:none}
+.topbar{height:58px}.logo{font-size:21px}.topbar a,.bottom-nav a,.see,.primary{text-decoration:none}
+.top-actions{gap:6px}.icon-btn{width:34px;height:34px;border-radius:50%}.top-actions .primary{font-size:12px;padding:8px}
+.shell{padding-top:8px}.welcome{margin:8px 0 12px;align-items:center}.welcome h1{font-size:20px}.welcome .muted{display:none}.welcome .eyebrow{font-size:9px}
+.discovery-tabs{display:flex;gap:20px;overflow:auto;white-space:nowrap;padding:12px 0;border-bottom:1px solid #ffffff18;font-size:14px;font-weight:700}.discovery-tabs a{color:#b9afc0;text-decoration:none}.discovery-tabs a:first-child{color:#ff78aa;border-bottom:2px solid #ff78aa;padding-bottom:7px}
+.live-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.live-card{min-height:0;aspect-ratio:4/5;padding:10px;border-radius:13px;background:radial-gradient(ellipse at 50% 35%,#72365d,#24182e 55%,#111019);}.live-card:before{content:'◉';position:absolute;inset:0;display:grid;place-items:center;font-size:48px;color:#ffb3d655}.live-title{font-size:13px}.live-top{align-items:flex-start}.live-tag{font-size:9px}.section{margin:18px 0}.demo-note{font-size:10px;padding:8px}.bottom-nav{align-items:center}.bottom-nav a:nth-child(3) b{background:linear-gradient(135deg,#ed397c,#873df2);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;color:white;margin-top:-15px}.bottom-nav a{font-weight:600}.story-ring{width:54px;height:54px}.story{flex-basis:64px}
+@media(min-width:800px){.live-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.live-card{aspect-ratio:4/3}}
 </style>
 </head>
 <body>
@@ -31,13 +40,21 @@
 <a class="logo" href="/">69 <span>BABO</span></a>
 <div class="top-actions"><a class="icon-btn" href="/conta.html" aria-label="Buscar">⌕</a><a class="icon-btn" href="/conta.html" aria-label="Notificações">♧</a><a class="primary" id="homeAccount" href="/conta.html">Entrar</a></div>
 </header>
-<main class="shell">
+<main class="shell"><nav class="discovery-tabs" aria-label="Descobrir"><a href="#live">Ao vivo</a><a href="#novidades">Novidades</a><a href="/explorar.html">Explorar</a><a href="#feed">Feed</a></nav>
 <section class="welcome">
 <div><div class="eyebrow">BEM-VINDO AO SEU UNIVERSO</div><h1>Descubra. Conecte. Viva.</h1><p class="muted">Encontre criadores, conteúdos e transmissões.</p></div>
 <a class="primary" id="homeSignup" href="/conta.html">Criar conta</a>
 </section>
 <div class="demo-note">PRÉVIA DO APLICATIVO · Os perfis, salas e publicações abaixo são exemplos visuais. Não representam pessoas cadastradas nem lives ativas.</div>
-<section class="section">
+<section class="section" id="live">
+<div class="section-head"><h2>69 BABO LIVE</h2><a class="see" href="/conta.html">Explorar lives →</a></div>
+<div class="live-grid">
+<article class="live-card"><div class="live-top"><span class="live-tag">AO VIVO · DEMO</span><span class="live-state">◉ Prévia</span></div><div><div class="live-title">Conversa descontraída</div><div class="live-bottom"><span class="live-sub">Sala demonstrativa</span><span class="avatar">L</span></div></div></article>
+<article class="live-card"><div class="live-top"><span class="live-tag">DESTAQUE</span><span class="live-state">Prévia</span></div><div><div class="live-title">Conheça a comunidade</div><div class="live-bottom"><span class="live-sub">Sala demonstrativa</span><span class="avatar">M</span></div></div></article>
+<article class="live-card"><div class="live-top"><span class="live-tag">LIVE</span><span class="live-state">Em breve</span></div><div><div class="live-title">Transmissões especiais</div><div class="live-bottom"><span class="live-sub">Recurso em construção</span><span class="avatar">N</span></div></div></article>
+</div>
+</section>
+<section class="section" id="novidades">
 <div class="section-head"><h2>Novidades e criadores</h2><a class="see" href="/explorar.html">Ver todos</a></div>
 <div class="stories">
 <div class="story"><div class="story-ring"><div class="story-face">+</div></div>Seu story</div>
@@ -48,15 +65,8 @@
 <div class="story"><div class="story-ring"><div class="story-face">B</div></div>Bia</div>
 </div>
 </section>
-<section class="section">
-<div class="section-head"><h2>69 BABO LIVE</h2><a class="see" href="/conta.html">Explorar lives →</a></div>
-<div class="live-grid">
-<article class="live-card"><div class="live-top"><span class="live-tag">AO VIVO · DEMO</span><span class="live-state">◉ Prévia</span></div><div><div class="live-title">Conversa descontraída</div><div class="live-bottom"><span class="live-sub">Sala demonstrativa</span><span class="avatar">L</span></div></div></article>
-<article class="live-card"><div class="live-top"><span class="live-tag">DESTAQUE</span><span class="live-state">Prévia</span></div><div><div class="live-title">Conheça a comunidade</div><div class="live-bottom"><span class="live-sub">Sala demonstrativa</span><span class="avatar">M</span></div></div></article>
-<article class="live-card"><div class="live-top"><span class="live-tag">LIVE</span><span class="live-state">Em breve</span></div><div><div class="live-title">Transmissões especiais</div><div class="live-bottom"><span class="live-sub">Recurso em construção</span><span class="avatar">N</span></div></div></article>
-</div>
-</section>
-<div class="feed-layout">
+
+<div class="feed-layout" id="feed">
 <section>
 <div class="section-head"><h2>Feed para você</h2><span class="see">Mais recentes</span></div>
 <div class="filter-row"><button class="filter active" type="button">Para você</button><button class="filter" type="button">Seguindo</button><button class="filter" type="button">Fotos</button><button class="filter" type="button">Vídeos</button></div>
