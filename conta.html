@@ -53,7 +53,7 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 
   // Se já houver uma sessão ativa, não peça o login novamente.
   supabase.auth.getSession().then(({ data, error }) => {
-    if (!error && data.session) window.location.replace('/area.html');
+    if (!error && data.session) window.location.replace('/');
   });
 
   function setMode(next) {
@@ -88,8 +88,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
         });
         if (error) throw error;
         if (data.session) {
-          message.textContent = 'Conta criada! Abrindo sua área...';
-          window.location.replace('/area.html');
+          message.textContent = 'Conta criada! Abrindo o início...';
+          window.location.replace('/');
           return;
         }
         message.textContent = 'Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.';
@@ -97,8 +97,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         if (!data.session) throw new Error('Login confirmado, mas a sessão não foi encontrada. Tente novamente.');
-        message.textContent = 'Acesso realizado! Abrindo sua área...';
-        window.location.replace('/area.html');
+        message.textContent = 'Acesso realizado! Abrindo o início...';
+        window.location.replace('/');
         return;
       }
     } catch (error) {
