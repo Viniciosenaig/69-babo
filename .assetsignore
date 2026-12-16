@@ -1,0 +1,6 @@
+**/*.sql
+README.md
+wrangler.jsonc
+.git/**
+.github/**
+.env*
