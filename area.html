@@ -181,7 +181,9 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
   if(display_name.length<1||display_name.length>40){msg.textContent='O nome público deve ter entre 1 e 40 caracteres.';return;}
   if(username&&!/^[a-z0-9_]{3,24}$/.test(username)){msg.textContent='O nome de usuário deve ter de 3 a 24 letras, números ou underline.';return;}
   save.disabled=true;msg.textContent='Salvando...';
-  const {error:saveError}=await client.from('profiles').upsert({user_id:data.user.id,display_name,username,bio},{onConflict:'user_id'});
+  const {data:{user},error:sessionError}=await client.auth.getUser();
+  if(sessionError||!user){msg.textContent='Sua sessão expirou. Entre novamente.';save.disabled=false;return;}
+  const {error:saveError}=await client.from('profiles').upsert({user_id:user.id,display_name,username,bio},{onConflict:'user_id'});
   if(saveError){msg.textContent=saveError.code==='23505'?'Esse nome de usuário já está em uso. Escolha outro.':'Não foi possível salvar: '+saveError.message;}
   else{
     msg.textContent='Perfil salvo com sucesso.';
