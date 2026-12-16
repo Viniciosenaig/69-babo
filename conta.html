@@ -51,6 +51,11 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
   const message = document.getElementById('message');
   let mode = 'login';
 
+  // Se já houver uma sessão ativa, não peça o login novamente.
+  supabase.auth.getSession().then(({ data, error }) => {
+    if (!error && data.session) window.location.replace('/area.html');
+  });
+
   function setMode(next) {
     mode = next;
     loginTab.setAttribute('aria-pressed', String(mode === 'login'));
@@ -82,14 +87,19 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
           options: { emailRedirectTo: window.location.origin + '/' }
         });
         if (error) throw error;
-        message.textContent = data.session
-          ? 'Conta criada. Você já pode entrar.'
-          : 'Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.';
+        if (data.session) {
+          message.textContent = 'Conta criada! Abrindo sua área...';
+          window.location.replace('/area.html');
+          return;
+        }
+        message.textContent = 'Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.';
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         if (!data.session) throw new Error('Login confirmado, mas a sessão não foi encontrada. Tente novamente.');
-        message.innerHTML = 'Acesso realizado! <a href="/area.html" style="display:inline-block;margin-top:10px;padding:11px 16px;border-radius:9px;background:#f04483;color:#fff;font-weight:800;text-decoration:none">Entrar na minha área</a>';
+        message.textContent = 'Acesso realizado! Abrindo sua área...';
+        window.location.replace('/area.html');
+        return;
       }
     } catch (error) {
       message.textContent = error && error.message ? error.message : 'Não foi possível concluir. Tente novamente.';
