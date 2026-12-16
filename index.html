@@ -29,12 +29,12 @@
 <body>
 <header class="topbar">
 <a class="logo" href="/">69 <span>BABO</span></a>
-<div class="top-actions"><a class="icon-btn" href="/conta.html" aria-label="Buscar">⌕</a><a class="icon-btn" href="/conta.html" aria-label="Notificações">♧</a><a class="primary" href="/conta.html">Entrar</a></div>
+<div class="top-actions"><a class="icon-btn" href="/conta.html" aria-label="Buscar">⌕</a><a class="icon-btn" href="/conta.html" aria-label="Notificações">♧</a><a class="primary" id="homeAccount" href="/conta.html">Entrar</a></div>
 </header>
 <main class="shell">
 <section class="welcome">
 <div><div class="eyebrow">BEM-VINDO AO SEU UNIVERSO</div><h1>Descubra. Conecte. Viva.</h1><p class="muted">Encontre criadores, conteúdos e transmissões.</p></div>
-<a class="primary" href="/conta.html">Criar conta</a>
+<a class="primary" id="homeSignup" href="/conta.html">Criar conta</a>
 </section>
 <div class="demo-note">PRÉVIA DO APLICATIVO · Os perfis, salas e publicações abaixo são exemplos visuais. Não representam pessoas cadastradas nem lives ativas.</div>
 <section class="section">
@@ -77,7 +77,18 @@
 <nav class="bottom-nav" aria-label="Navegação principal">
 <a class="active" href="/"><b>⌂</b>Início</a><a href="/explorar.html"><b>⌕</b>Explorar</a><a href="/conta.html"><b>◉</b>Ao vivo</a><a href="/conta.html"><b>▤</b>Mensagens</a><a href="/area.html"><b>♙</b>Perfil</a>
 </nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+(async()=>{
+ const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
+ const {data,error}=await client.auth.getUser();
+ if(!error&&data.user){
+ const account=document.getElementById('homeAccount');
+ account.textContent='Meu perfil';account.href='/area.html';
+ const signup=document.getElementById('homeSignup');
+ signup.textContent='Minha área';signup.href='/area.html';
+ }
+})().catch(()=>{});
 document.querySelectorAll('[data-login]').forEach(button=>button.addEventListener('click',()=>location.href='/conta.html'));
 document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(item=>item.classList.remove('active'));button.classList.add('active')}));
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}
