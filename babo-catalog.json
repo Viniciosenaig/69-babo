@@ -375,9 +375,16 @@
       500
     ],
     "liveCoins": [
-      50,
-      500
-    ]
+      30,
+      20000
+    ],
+    "liveAccess": {
+      "minimumGiftCoins": 30,
+      "creatorSelectsGift": true,
+      "validity": "singleBroadcast",
+      "reentryFree": true,
+      "automaticCharge": false
+    }
   },
   "awards": {
     "status": "preview",
