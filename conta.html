@@ -27,7 +27,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 <label for="password">Senha</label>
 <input id="password" type="password" autocomplete="current-password" minlength="8" required>
 <div id="ageBox" hidden>
-<label class="check"><input id="ageConfirm" type="checkbox"><span>Confirmo que tenho 18 anos ou mais e aceito os termos da plataforma.</span></label>
+<label class="check"><input id="ageConfirm" type="checkbox"><span>Confirmo que tenho 18 anos ou mais.</span></label>
+<label class="check"><input id="termsConfirm" type="checkbox"><span>Li e aceito as <a href="/termos-moedas.html" target="_blank" rel="noopener" style="color:#ff9ac5">condições de compra e utilização de moedas</a>. Compras e gastos são voluntários.</span></label>
 </div>
 <button id="submitButton" type="submit">Entrar</button>
 <p id="message" role="status" aria-live="polite"></p>
@@ -49,7 +50,12 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
   const ageConfirm = document.getElementById('ageConfirm');
   const submitButton = document.getElementById('submitButton');
   const message = document.getElementById('message');
+  const termsConfirm = document.getElementById('termsConfirm');
   let mode = 'login';
+  let busy = false;
+  function syncSubmit(){ submitButton.disabled = busy || (mode === 'signup' && (!ageConfirm.checked || !termsConfirm.checked)); }
+  ageConfirm.addEventListener('change', syncSubmit);
+  termsConfirm.addEventListener('change', syncSubmit);
 
   // Se já houver uma sessão ativa, não peça o login novamente.
   supabase.auth.getSession().then(({ data, error }) => {
@@ -62,6 +68,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
     signupTab.setAttribute('aria-pressed', String(mode === 'signup'));
     ageBox.hidden = mode !== 'signup';
     ageConfirm.required = mode === 'signup';
+    termsConfirm.required = mode === 'signup';
+    syncSubmit();
     submitButton.textContent = mode === 'login' ? 'Entrar' : 'Criar minha conta';
     document.getElementById('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
     message.textContent = '';
@@ -71,7 +79,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    submitButton.disabled = true;
+    busy = true;
+    syncSubmit();
     message.textContent = 'Aguarde...';
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -81,10 +90,11 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
           message.textContent = 'Confirme que você tem 18 anos ou mais para continuar.';
           return;
         }
+        if (!termsConfirm.checked) { message.textContent = "Aceite as condições para continuar."; return; }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin + '/' }
+          options: { emailRedirectTo: window.location.origin + '/', data: { coin_terms_version: '1', coin_terms_accepted: true } }
         });
         if (error) throw error;
         if (data.session) {
@@ -104,7 +114,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
     } catch (error) {
       message.textContent = error && error.message ? error.message : 'Não foi possível concluir. Tente novamente.';
     } finally {
-      submitButton.disabled = false;
+      busy = false;
+      syncSubmit();
     }
   });
 })();
