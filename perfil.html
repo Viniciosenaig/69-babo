@@ -53,7 +53,10 @@
  }
  if(!username||!/^[a-zA-Z0-9_]{3,24}$/.test(username)){message.textContent='Este endereço de perfil não é válido.';return;}
  try{
-  const {data,error}=await client.from('profiles').select('user_id,username,display_name,bio').eq('username',username.toLowerCase()).maybeSingle();
+  // Never request account identifiers for an anonymous visitor.
+  const {data:session}=await client.auth.getUser().catch(()=>({data:null}));
+  const fields=session?.user?'user_id,username,display_name,bio':'username,display_name,bio';
+  const {data,error}=await client.from('profiles').select(fields).eq('username',username.toLowerCase()).maybeSingle();
   if(error)throw error;
   if(!data){message.textContent='Este perfil não foi encontrado ou ainda não possui nome de usuário público.';return;}
   const name=data.display_name||'Membro 69 BABO';
@@ -64,7 +67,6 @@
   document.getElementById('profileCard').hidden=false;
   document.getElementById('privacyNotice').hidden=false;
   message.textContent='';
-  const {data:session}=await client.auth.getUser();
   if(session?.user?.id===data.user_id&&data.user_id){
    try{const {data:photo,error:photoError}=await client.storage.from('profile-avatars').download(data.user_id+'/avatar.webp');if(!photoError&&photo&&photo.type==='image/webp'){const url=URL.createObjectURL(photo);const img=new Image();img.alt='Minha foto de perfil';img.onload=()=>{document.getElementById('avatar').replaceChildren(img);URL.revokeObjectURL(url);};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){img.onload=null;img.remove();URL.revokeObjectURL(url);document.getElementById('avatar').textContent=name.slice(0,1).toUpperCase();}});}}catch{/* Keep initial if private photo unavailable. */}
    return;
