@@ -14,3 +14,12 @@ export function adjacentBroadcast(records,currentId,direction) {
  if(i<0)return list[direction<0?list.length-1:0];
  return list[(i+(direction<0?-1:1)+list.length)%list.length];
 }
+
+// Classify stage gestures without triggering a reaction for diagonal drags.
+export function stageGesture(dx,dy,{swipe=55,tap=12,dominance=1.3}={}) {
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return 'none';
+ const x=Math.abs(dx),y=Math.abs(dy);
+ if(x>swipe&&x>y*dominance)return dx<0?'clean':'restore';
+ if(y>swipe&&y>x*dominance)return dy<0?'next':'previous';
+ return x<tap&&y<tap?'tap':'none';
+}
