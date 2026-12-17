@@ -5,39 +5,53 @@
     {
       "coins": 100,
       "cents": 599,
+      "name": "Boas-vindas",
       "firstPurchaseOnly": true
     },
     {
       "coins": 180,
-      "cents": 810
+      "cents": 864,
+      "name": "Básico"
     },
     {
-      "coins": 250,
-      "cents": 1125
+      "coins": 605,
+      "cents": 2835,
+      "name": "Bronze"
     },
     {
-      "coins": 500,
-      "cents": 2250
+      "coins": 1230,
+      "cents": 5658,
+      "name": "Prata"
     },
     {
-      "coins": 1000,
-      "cents": 4500
+      "coins": 3125,
+      "cents": 14313,
+      "name": "Ouro"
     },
     {
-      "coins": 2500,
-      "cents": 11250
-    },
-    {
-      "coins": 5000,
-      "cents": 22500
+      "coins": 6250,
+      "cents": 28500,
+      "name": "Platina"
     },
     {
       "coins": 10000,
-      "cents": 45000
+      "cents": 45500,
+      "name": "Diamante"
     },
     {
-      "coins": 20000,
-      "cents": 90000
+      "coins": 19800,
+      "cents": 89892,
+      "name": "Elite"
+    },
+    {
+      "coins": 41250,
+      "cents": 186863,
+      "name": "Royal"
+    },
+    {
+      "coins": 97020,
+      "cents": 436590,
+      "name": "Supreme"
     }
   ],
   "gifts": [
