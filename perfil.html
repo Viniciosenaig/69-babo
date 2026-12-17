@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0b0a12"><meta name="description" content="Perfil público no 69 BABO.">
 <link rel="stylesheet" href="/theme.css?v=2"><title>Perfil | 69 BABO</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;padding-bottom:30px}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;padding-bottom:30px}
 .top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px max(18px,calc((100% - 900px)/2));background:#0c0b12e8;backdrop-filter:blur(18px);border-bottom:1px solid #f0448333}
 .logo{font-size:23px;font-weight:950;letter-spacing:2px;color:#fff;text-decoration:none}.logo span{color:#f04483}
 .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:11px;background:linear-gradient(115deg,#e93479,#ff6ba2);border:1px solid #ff9abd66;color:#fff;text-decoration:none;font-weight:800;font-size:13px}
@@ -31,7 +31,7 @@
 <div class="info"><h1 id="displayName">Perfil</h1><div class="username" id="username"></div><p class="bio" id="bio"></p></div>
 </section>
 <section class="notice" id="privacyNotice" hidden><strong>Espaço do criador.</strong><br>As publicações ainda não estão disponíveis nesta página. Elas continuarão privadas até que aprovação, verificação de idade, consentimento e permissões de acesso estejam configurados.</section>
-</main>
+<section class="notice" id="safety" hidden><h2>Segurança</h2><button class="btn secondary" id="blockUser" type="button" disabled>Bloquear perfil</button> <button class="btn secondary" id="reportUser" type="button">Denunciar perfil</button><form id="reportForm" hidden><p><label>Motivo <select id="reportCategory" required><option value="">Selecione</option><option value="harassment">Assédio</option><option value="spam">Spam</option><option value="unsafe_content">Conteúdo inadequado</option><option value="impersonation">Falsidade de identidade</option><option value="underage">Suspeita de menor de idade</option><option value="other">Outro</option></select></label></p><p><label>Detalhes (opcional)<textarea id="reportDetails" maxlength="2000" rows="4" style="display:block;width:100%"></textarea></label></p><button class="btn" type="submit">Enviar denúncia</button></form><p id="safetyStatus" role="status"></p><small>O bloqueio registra sua preferência; a restrição de interações ainda está em desenvolvimento.</small></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async()=>{
@@ -52,7 +52,7 @@
  }
  if(!username||!/^[a-zA-Z0-9_]{3,24}$/.test(username)){message.textContent='Este endereço de perfil não é válido.';return;}
  try{
-  const {data,error}=await client.from('profiles').select('username,display_name,bio').eq('username',username.toLowerCase()).maybeSingle();
+  const {data,error}=await client.from('profiles').select('user_id,username,display_name,bio').eq('username',username.toLowerCase()).maybeSingle();
   if(error)throw error;
   if(!data){message.textContent='Este perfil não foi encontrado ou ainda não possui nome de usuário público.';return;}
   const name=data.display_name||'Membro 69 BABO';
@@ -63,6 +63,16 @@
   document.getElementById('profileCard').hidden=false;
   document.getElementById('privacyNotice').hidden=false;
   message.textContent='';
+  const {data:session}=await client.auth.getUser();
+  if(!session?.user||session.user.id===data.user_id||!data.user_id)return;
+  const safety=document.getElementById('safety'),status=document.getElementById('safetyStatus'),block=document.getElementById('blockUser'),form=document.getElementById('reportForm');
+  safety.hidden=false;
+  let blocked=false;
+  const refresh=async()=>{const {data:rows,error}=await client.from('babo_blocks').select('blocked_id').eq('blocker_id',session.user.id).eq('blocked_id',data.user_id).limit(1);if(error){status.textContent='Não foi possível consultar bloqueio.';block.disabled=true;return;}blocked=rows.length>0;block.textContent=blocked?'Desbloquear perfil':'Bloquear perfil';block.disabled=false;};
+  block.onclick=async()=>{block.disabled=true;try{const q=blocked?client.from('babo_blocks').delete().eq('blocker_id',session.user.id).eq('blocked_id',data.user_id):client.from('babo_blocks').insert({blocked_id:data.user_id});const {error}=await q;if(error)throw error;status.textContent=blocked?'Bloqueio removido.':'Bloqueio registrado.';}catch{status.textContent='Não foi possível alterar o bloqueio.';}finally{await refresh();}};
+  document.getElementById('reportUser').onclick=()=>{form.hidden=!form.hidden;};
+  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const {error}=await client.from('babo_reports').insert({target_id:data.user_id,category:document.getElementById('reportCategory').value,details:document.getElementById('reportDetails').value.trim()});if(error)throw error;form.reset();form.hidden=true;status.textContent='Denúncia registrada para análise.';}catch{status.textContent='Não foi possível registrar a denúncia.';}finally{btn.disabled=false;}};
+  await refresh();
  }catch(error){
   message.textContent=error.message&&error.message.includes('permission')?'O acesso público aos perfis ainda precisa ser liberado no Supabase.':'Não foi possível carregar o perfil: '+(error.message||'tente novamente.');
  }
