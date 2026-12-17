@@ -21,7 +21,8 @@ create table if not exists public.creator_posts (
 );
 
 alter table public.creator_posts enable row level security;
-revoke insert, update on public.creator_posts from authenticated;
+revoke all privileges on table public.creator_posts from anon;
+revoke insert, update, truncate, trigger, references on public.creator_posts from authenticated;
 grant select, delete on public.creator_posts to authenticated;
 grant insert (creator_id, title, description, media_bucket, media_path, media_type, price_coins, status) on public.creator_posts to authenticated;
 grant update (title, description, price_coins) on public.creator_posts to authenticated;
