@@ -21,7 +21,10 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+revoke truncate, trigger, references, insert, update, delete on table public.profiles from anon;
+revoke truncate, trigger, references on table public.profiles from authenticated;
 grant select, insert, update on public.profiles to authenticated;
+-- Public read is configured separately by supabase-perfil-publico.sql.
 
 drop policy if exists "Authenticated users can view profiles" on public.profiles;
 create policy "Authenticated users can view profiles"
