@@ -1,5 +1,5 @@
-const CACHE='69-babo-v14';
-const ASSETS=['/theme.css','/manifest.webmanifest','/icon.svg','/icon-180.png','/icon-192.png','/icon-512.png','/favicon.ico'];
+const CACHE='69-babo-v15';
+const ASSETS=['/theme.css','/premium-ui.css','/babo-art.css','/social-ui.css','/manifest.webmanifest','/icon.svg','/icon-180.png','/icon-192.png','/icon-512.png','/favicon.ico'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
