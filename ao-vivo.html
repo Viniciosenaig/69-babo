@@ -39,7 +39,7 @@ async function load(){
 }
 $('creatorSearch').addEventListener('input',()=>{clearTimeout(timer);reset();status('Buscando perfis...');timer=setTimeout(load,250);});
 $('moreCreators').onclick=load;
-c?.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){clearTimeout(timer);reset();clearAvatar();status('Entre na sua conta para explorar os perfis.');}else if(event==='SIGNED_IN'&&session?.user?.id&&ownerId&&ownerId!==session.user.id){clearTimeout(timer);reset();clearAvatar();setTimeout(load,0);}});
+c?.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){clearTimeout(timer);reset();clearAvatar();status('Entre na sua conta para explorar os perfis.');}else if(event==='SIGNED_IN'&&session?.user?.id&&ownerId!==session.user.id){clearTimeout(timer);reset();clearAvatar();setTimeout(load,0);}});
 window.addEventListener('pagehide',()=>{clearTimeout(timer);reset();clearAvatar();});
 window.addEventListener('pageshow',event=>{if(event.persisted)load();});
 load();
