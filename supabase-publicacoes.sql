@@ -21,7 +21,11 @@ create table if not exists public.creator_posts (
 );
 
 alter table public.creator_posts enable row level security;
-grant select, insert, update, delete on public.creator_posts to authenticated;
+revoke all privileges on table public.creator_posts from anon;
+revoke insert, update, truncate, trigger, references on public.creator_posts from authenticated;
+grant select, delete on public.creator_posts to authenticated;
+grant insert (creator_id, title, description, media_bucket, media_path, media_type, price_coins, status) on public.creator_posts to authenticated;
+grant update (title, description, price_coins) on public.creator_posts to authenticated;
 
 drop policy if exists "Creators can view own posts" on public.creator_posts;
 create policy "Creators can view own posts" on public.creator_posts
@@ -29,7 +33,7 @@ for select to authenticated using (auth.uid() = creator_id);
 
 drop policy if exists "Creators can insert own posts" on public.creator_posts;
 create policy "Creators can insert own posts" on public.creator_posts
-for insert to authenticated with check (auth.uid() = creator_id);
+for insert to authenticated with check (auth.uid() = creator_id and status = 'private');
 
 drop policy if exists "Creators can update own posts" on public.creator_posts;
 create policy "Creators can update own posts" on public.creator_posts
