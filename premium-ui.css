@@ -517,3 +517,91 @@ body[data-ob-dock] :is(h2[id],#stage,#filters,#profileEditor):target{outline:2px
  [data-babo-page=publicar] .private-file-zone{grid-template-columns:minmax(0,1fr);padding:12px}
  [data-babo-page=publicar] .file-zone-art{display:none}
 }
+
+/* Obsidian operations: a consistent control center, existing permission gates untouched. */
+[data-babo-page=admin] .top{position:sticky;top:0;z-index:20;gap:12px;padding:12px max(16px,calc((100% - 1180px)/2))}
+[data-babo-page=admin] .top b{min-width:0;font-size:15px;letter-spacing:.08em}
+[data-babo-page=admin] .top>a{font-size:13px;white-space:nowrap}
+[data-babo-page=admin] #logoutButton{margin-left:auto;min-height:40px;padding:9px 14px!important}
+[data-babo-page=admin] #loginPanel{max-width:1150px;padding:25px 20px 48px}
+[data-babo-page=admin] .owner-entry{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);align-items:stretch;gap:0;border:1px solid #d7b0e73b;border-radius:30px;overflow:hidden;background:#171121;box-shadow:0 22px 65px #0008}
+[data-babo-page=admin] .owner-entry-intro{padding:clamp(25px,5vw,54px);display:flex;flex-direction:column;justify-content:flex-end;min-height:360px;position:relative;background-image:linear-gradient(0deg,#130b1efb,#140b1dd9 45%,#180c2444),var(--art-hero);background-size:cover;background-position:center}
+[data-babo-page=admin] .owner-entry-intro h1{margin:0 0 10px;font-size:clamp(32px,5vw,54px);line-height:1;letter-spacing:-.06em}
+[data-babo-page=admin] .owner-entry-intro p{margin:0;line-height:1.5;color:#e1d0e9;max-width:440px}
+[data-babo-page=admin] .owner-entry-intro .owner-entry-note{margin-top:18px;color:#cab7d5;font-size:13px}
+[data-babo-page=admin] .owner-login-card{padding:clamp(23px,4vw,40px)!important;border:none!important;border-radius:0!important;box-shadow:none!important;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+[data-babo-page=admin] .owner-login-card h2{margin:0 0 20px;font-size:25px}
+[data-babo-page=admin] .owner-login-card label{font-size:13px;font-weight:700;color:#e5d6eb}
+[data-babo-page=admin] #loginButton{min-height:48px}
+[data-babo-page=admin] #loginMessage{margin:12px 0 0;font-size:13px;overflow-wrap:anywhere}
+[data-babo-page=admin] .owner-login-links{display:flex;gap:10px 20px;flex-wrap:wrap;margin:15px 0 0;border-top:1px solid #d6b4e626;padding-top:15px;font-size:13px;font-weight:650}
+[data-babo-page] .ops-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:10;padding:13px max(16px,calc((100% - 1080px)/2))}
+[data-babo-page] .ops-logo{display:block;width:95px;line-height:0;text-decoration:none}
+[data-babo-page] .ops-logo img{display:block;width:100%;height:46px;object-fit:contain}
+[data-babo-page] .ops-back{font-size:13px;font-weight:750;text-decoration:none;padding:11px 14px;border:1px solid #e5b9f03a;border-radius:13px;background:#241932;white-space:nowrap}
+[data-babo-page] .ops-main{max-width:1080px;padding:22px 18px 45px;margin:0 auto}
+[data-babo-page] .ops-hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(90px,16vw,150px);gap:20px;align-items:center;border:1px solid #e4b9ec38;border-radius:26px;padding:clamp(18px,3.5vw,32px);margin:0 0 16px;min-height:155px;background:radial-gradient(ellipse at 85% 20%,#78467c50,transparent 55%),linear-gradient(135deg,#21172e,#130e1c 72%);box-shadow:0 15px 45px #0006}
+[data-babo-page] .ops-hero h1{font-size:clamp(26px,4.5vw,43px);line-height:1.08;letter-spacing:-.05em;margin:0 0 8px}
+[data-babo-page] .ops-hero p{color:#dccce5;font-size:14px;line-height:1.5;margin:0;max-width:660px}
+[data-babo-page] .ops-object{display:grid;place-items:center;aspect-ratio:1;width:100%;border-radius:24%;background:var(--icon-profile) center/cover no-repeat;border:1px solid #f1afe641;box-shadow:0 12px 32px #0008}
+[data-babo-page] .ops-object.ops-shield{color:#f5bae3;background:radial-gradient(circle at 45% 30%,#783d775e,#1b142b 70%);border-color:#eac4f54d}
+[data-babo-page] .ops-object svg{width:58%;height:58%;filter:drop-shadow(0 4px 10px #ef67b944)}
+[data-babo-page] .ops-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));gap:9px;margin:0 0 20px}
+[data-babo-page] .ops-nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:47px;padding:11px 13px;border-radius:14px;border:1px solid #dab9f12e;background:linear-gradient(145deg,#261a34,#17111f);color:#f4e3f5;text-decoration:none;font-size:13px;font-weight:700}
+[data-babo-page] .ops-nav a span{font-size:16px;color:#ed9ed2}
+[data-babo-page] .ops-nav a:hover{border-color:#efa6d788;background:#382246}
+[data-babo-page] .ops-status{padding:15px 18px;border:1px solid #d9b7ee32;background:linear-gradient(140deg,#21172e,#15101e);border-radius:16px;font-size:14px;line-height:1.5;color:#ead9ef;overflow-wrap:anywhere}
+[data-babo-page] .ops-status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#cf9eed;margin-right:9px;box-shadow:0 0 10px #c884f077}
+[data-babo-page] .ops-workspace{padding:clamp(16px,3vw,25px);border:1px solid #d7b4f035;border-radius:23px;background:linear-gradient(150deg,#21172f,#15101d);margin:16px 0;box-shadow:0 14px 38px #0005}
+[data-babo-page] .ops-workspace h2{margin-top:0}
+[data-babo-page] .ops-workspace label{font-size:13px;color:#eddcf1;font-weight:700}
+[data-babo-page] .ops-workspace :is(input,textarea,select){max-width:100%;font:inherit;min-width:0}
+[data-babo-page] .ops-workspace button{padding:10px 14px;min-height:44px;cursor:pointer}
+[data-babo-page] .ops-workspace input{min-height:44px}
+[data-babo-page] .ops-filter{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+[data-babo-page] .ops-filter label{display:grid;gap:6px;flex:1;min-width:min(100%,170px)}
+[data-babo-page] .ops-filter select{min-height:44px}
+[data-babo-page] .ops-main :is(#items,#results,#cards) article{padding:18px;border:1px solid #debbed36;border-radius:18px;background:linear-gradient(150deg,#291d39,#16111f);box-shadow:0 8px 24px #0005;overflow-wrap:anywhere;line-height:1.6}
+[data-babo-page] .ops-main :is(#items,#results) article form{display:flex;flex-wrap:wrap;gap:9px;align-items:start;margin-top:15px;padding-top:15px;border-top:1px solid #c5a2e328}
+[data-babo-page] .ops-main :is(#items,#results) article form textarea{width:100%;min-height:80px;resize:vertical;font:inherit;padding:12px}
+[data-babo-page] .ops-main :is(#items,#results) article form button{min-height:42px;font-size:13px;padding:10px 14px}
+[data-babo-page=admin] .ops-section-title{font-size:23px;margin:26px 0 13px;scroll-margin-top:20px}
+[data-babo-page=admin] .owner-reference .card{background:linear-gradient(135deg,#382438,#1a1327)!important}
+[data-babo-page=admin] .owner-reference .value{color:#f4d09c;font-variant-numeric:tabular-nums;font-size:clamp(23px,3.8vw,31px);line-height:1.2;overflow-wrap:anywhere}
+[data-babo-page=admin] #adminContent>section.card{margin:13px 0 18px}
+[data-babo-page=admin] #adminContent :is(h2[id],section[id]){scroll-margin-top:24px}
+[data-babo-page=admin] #adminContent label{display:block;font-size:13px;font-weight:700;margin:10px 0 6px;color:#e9dcec}
+[data-babo-page=admin] #adminContent :is(input,select){width:100%;min-height:44px;padding:11px 12px!important;font:inherit}
+[data-babo-page=admin] #adminContent form{display:grid;gap:5px;grid-template-columns:minmax(0,1fr);margin:12px 0}
+[data-babo-page=admin] #adminContent form button{min-height:44px;padding:10px 14px;margin-top:5px;cursor:pointer}
+[data-babo-page=admin] #adminContent button:disabled{cursor:not-allowed}
+[data-babo-page=admin] #adminContent table td{font-size:13px;line-height:1.4;vertical-align:top}
+[data-babo-page=admin] #adminContent table td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+[data-babo-page=admin] .ops-tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:154px;text-decoration:none;color:#f9ecf5!important;padding:15px!important}
+[data-babo-page=admin] .ops-tile-object{width:49px;aspect-ratio:1;border-radius:13px;background:var(--icon-profile) center/cover;border:1px solid #dcaee54d}
+[data-babo-page=admin] .ops-tile-object.ops-wallet{background-image:var(--icon-wallet)}
+[data-babo-page=admin] .ops-tile-object.ops-ranking{background-image:var(--icon-ranking)}
+[data-babo-page=admin] .ops-tile-object.ops-shield{background-image:var(--icon-profile)}
+[data-babo-page=admin] .ops-tile p{font-size:12px;line-height:1.4;color:#cbb9d7;margin:0}
+[data-babo-page=admin] .ops-tile-link{font-size:12px;font-weight:700;color:#f3b2db;margin-top:auto}
+[data-babo-page=admin] .ops-tile:hover{border-color:#ef9edb77!important;transform:translateY(-2px)}
+@media(max-width:650px){
+ [data-babo-page=admin] #loginPanel{padding:15px 12px 30px}
+ [data-babo-page=admin] .owner-entry{grid-template-columns:1fr;border-radius:22px}
+ [data-babo-page=admin] .owner-entry-intro{min-height:185px;padding:22px}
+ [data-babo-page=admin] .owner-entry-intro .owner-entry-note{margin-top:11px;font-size:12px}
+ [data-babo-page=admin] .owner-login-card{padding:19px!important}
+ [data-babo-page] .ops-main{padding:14px 12px 32px}
+ [data-babo-page] .ops-hero{grid-template-columns:minmax(0,1fr) 76px;gap:12px;padding:16px;min-height:130px;border-radius:21px}
+ [data-babo-page] .ops-hero h1{font-size:26px}
+ [data-babo-page] .ops-hero p{font-size:12px}
+ [data-babo-page] .ops-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ [data-babo-page] .ops-nav a{font-size:12px;padding:10px}
+ [data-babo-page=admin] #adminContent{padding:14px 12px 35px}
+ [data-babo-page=admin] .owner-reference{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+ [data-babo-page=admin] .owner-reference .card{padding:13px}
+ [data-babo-page=admin] .ops-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+ [data-babo-page=admin] #adminContent table td:last-child{white-space:normal}
+ [data-babo-page=admin] .top{padding:9px 12px;gap:8px}
+ [data-babo-page=admin] .top b{font-size:13px}
+}
