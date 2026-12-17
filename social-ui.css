@@ -1,0 +1,17 @@
+/* Mobile social interface: opt-in per page, no business logic. */
+:root{--social-pink:#f04483;--social-purple:#a879ef;--social-bg:#09090f}
+html{scroll-padding-top:76px}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:where(a,button,input,select,textarea):focus-visible{outline:2px solid #ff9ac5;outline-offset:3px}
+:where(img,video,audio){max-width:100%}
+:where(button,input,select,textarea){max-width:100%}
+.social-page main{padding-inline:clamp(12px,3vw,24px)}
+.social-page .card{border-radius:16px}
+.social-page header h1{font-size:clamp(18px,4vw,25px)}
+.social-page header{gap:12px}
+.social-page .social-logo{width:96px;height:auto;display:block}
+.social-page .social-nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.social-page .social-nav a{color:#fff;text-decoration:none;border:1px solid #a879ef55;background:#21172d;border-radius:24px;padding:10px 14px;font-size:13px}
+.social-page .social-nav a[aria-current]{background:#a52b68}
+@media(max-width:600px){.social-page header h1{margin-block:8px}.social-page .card{padding:14px}.social-page button{min-height:44px}.social-page main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.social-page *, .social-page *::before,.social-page *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
