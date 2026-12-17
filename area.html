@@ -28,13 +28,13 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
 <main class="wrap">
 <section class="welcome"><div><div class="eyebrow">SEU PAINEL PESSOAL</div><h1>Minha área</h1><p class="muted">Uma conta. Dois lados da experiência: curtir e criar.</p></div></section>
 <section class="card profile">
-<div class="avatar" id="avatar">69</div>
+<div class="avatar" style="border-radius:50%;overflow:hidden;position:relative;flex-shrink:0"><span id="avatar">69</span><img id="avatarPhoto" alt="Minha foto" hidden style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>
 <div class="profile-info"><strong id="displayName">Minha conta 69 BABO</strong><p class="muted" id="email">Verificando sua sessão...</p><span class="verified">CONTA CONECTADA · RECURSOS EM CONFIGURAÇÃO</span></div>
 </section>
 <section class="card panel" id="profileEditor">
 <h2>Editar meu perfil</h2>
 <p class="muted" style="font-size:12px;margin-bottom:14px">Essas informações serão usadas na sua apresentação dentro do 69 BABO. Não coloque telefone, endereço ou dados pessoais na biografia.</p>
-<form id="profileForm">
+<section aria-label="Foto de perfil"><label for="avatarFile">Adicionar ou alterar foto</label><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" disabled><button type="button" class="btn secondary" id="avatarRemove" disabled>Remover foto</button><p class="muted">Foto privada nesta etapa. JPG, PNG ou WebP, até 5 MB. Recorte central automático.</p><p id="avatarStatus" role="status"></p></section><form id="profileForm">
 <label for="profileName">Nome público</label>
 <input id="profileName" maxlength="40" required placeholder="Como as pessoas vão ver você">
 <label for="profileUsername">Nome de usuário</label>
@@ -97,6 +97,16 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
 <script>
 (async()=>{
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
+ const photo=document.getElementById('avatarPhoto'), fileInput=document.getElementById('avatarFile'), removePhoto=document.getElementById('avatarRemove'), photoStatus=document.getElementById('avatarStatus');
+ let photoUrl=null;
+ function showPhoto(blob){if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=blob?URL.createObjectURL(blob):null;photo.hidden=!blob;if(blob)photo.src=photoUrl;else photo.removeAttribute('src');}
+ async function avatarPath(){const {data,error}=await client.auth.getUser();if(error||!data.user)throw new Error('Entre novamente.');return data.user.id+'/avatar.webp';}
+ async function loadAvatar(){const path=await avatarPath();const {data,error}=await client.storage.from('profile-avatars').download(path);if(!error)showPhoto(data);}
+ async function avatarAction(fn){fileInput.disabled=removePhoto.disabled=true;try{await fn();}catch(e){photoStatus.textContent=e.message||'Não foi possível concluir.';}finally{fileInput.value='';fileInput.disabled=removePhoto.disabled=false;}}
+ fileInput.addEventListener('change',()=>{const file=fileInput.files[0];if(!file)return;avatarAction(async()=>{if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880)throw new Error('Escolha JPG, PNG ou WebP de até 5 MB.');const path=await avatarPath();const bitmap=await createImageBitmap(file);let blob;try{const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const side=Math.min(bitmap.width,bitmap.height);canvas.getContext('2d').drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,512,512);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.85));}finally{bitmap.close();}if(!blob||blob.type!=='image/webp')throw new Error('Conversão indisponível neste navegador.');if(await avatarPath()!==path)throw new Error('Sessão alterada.');const {error}=await client.storage.from('profile-avatars').upload(path,blob,{upsert:true,contentType:'image/webp'});if(error)throw error;showPhoto(blob);photoStatus.textContent='Foto salva como privada.';});});
+ removePhoto.addEventListener('click',()=>{if(!confirm('Remover sua foto de perfil?'))return;avatarAction(async()=>{const path=await avatarPath();const {error}=await client.storage.from('profile-avatars').remove([path]);if(error)throw error;showPhoto(null);photoStatus.textContent='Foto removida.';});});
+ client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){showPhoto(null);fileInput.disabled=removePhoto.disabled=true;}});
+ window.addEventListener('pagehide',()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);});
  const email=document.getElementById('email'),status=document.getElementById('status');
  const publicProfileLink=document.getElementById('publicProfileLink');
  const menuMyProfile=document.getElementById('menuMyProfile');
@@ -146,6 +156,7 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
  try{
   const {data,error}=await client.auth.getUser();
   if(error||!data.user){window.location.replace('/conta.html');return;}
+  fileInput.disabled=removePhoto.disabled=false;loadAvatar().catch(()=>{photoStatus.textContent='Não foi possível consultar a foto.';});
   email.textContent=data.user.email||'E-mail não informado';
   const defaultLabel=(data.user.email||'').split('@')[0]||'Novo membro';
   document.getElementById('profileName').value=defaultLabel.slice(0,40);
