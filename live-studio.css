@@ -54,3 +54,10 @@ body[data-babo-page] .studio-primary svg{width:20px!important;height:20px!import
 #studioLiveMeta{top:66px;max-width:290px;right:auto;width:calc(100% - 24px)}
 #liveStage #studioLiveMeta .studio-live-heading button{padding:4px 9px!important;color:#ffe0ed!important}
 @media(max-width:390px){#liveMenu{top:58px;right:9px;width:min(247px,calc(100% - 18px))}#studioLiveMeta{top:61px}}
+
+/* Accessible corner menu, including short landscape viewports. */
+#liveStage .live-top #hostToggle{min-width:44px!important;min-height:44px!important;flex:0 0 44px;width:44px!important;margin-top:0;display:grid;place-items:center}
+#liveMenu{overscroll-behavior:contain;max-height:calc(100dvh - 85px - env(safe-area-inset-bottom));scrollbar-width:thin}
+#liveMenu .live-menu-head button{min-height:44px!important;min-width:44px!important}
+#liveMenu>button{min-height:44px!important}
+@media(max-height:480px) and (orientation:landscape){#liveMenu{top:52px;max-height:calc(100dvh - 64px - env(safe-area-inset-bottom))}}
