@@ -424,5 +424,46 @@
         "minProfitCents": 10000
       }
     ]
+  },
+  "contentUnlock": {
+    "enabled": false,
+    "currency": "coins",
+    "method": "catalog_gift",
+    "minimumCoins": 30,
+    "freePreview": true,
+    "oneTimePurchase": true,
+    "levels": [
+      {
+        "id": "beginner",
+        "label": "Iniciante",
+        "photoMax": 60,
+        "videoMax": 100
+      },
+      {
+        "id": "growing",
+        "label": "Em crescimento",
+        "photoMax": 90,
+        "videoMax": 200
+      },
+      {
+        "id": "highlight",
+        "label": "Destaque",
+        "photoMax": 120,
+        "videoMax": 350
+      },
+      {
+        "id": "elite",
+        "label": "Elite",
+        "photoMax": 150,
+        "videoMax": 500
+      }
+    ],
+    "surfaces": [
+      "chat",
+      "moments",
+      "profile"
+    ],
+    "requiresVerifiedAge": true,
+    "requiresModeration": true
   }
 }
