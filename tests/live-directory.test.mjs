@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activeBroadcasts,adjacentBroadcast} from '../live-directory.mjs';
+import {activeBroadcasts,adjacentBroadcast,stageGesture} from '../live-directory.mjs';
 const a={id:'a',hostId:'1',status:'live'},b={id:'b',hostId:'2',status:'live'},c={id:'c',hostId:'3',status:'ended'};
 test('next',()=>assert.equal(adjacentBroadcast([a,b],'a',1),b));
 test('previous',()=>assert.equal(adjacentBroadcast([a,b],'b',-1),a));
@@ -12,3 +12,9 @@ test('current ended',()=>assert.equal(adjacentBroadcast([a,c,b],'c',1),a));
 test('empty directory',()=>assert.equal(adjacentBroadcast([c],'c',1),null));
 test('invalid records',()=>assert.deepEqual(activeBroadcasts([null,{}, {...a,hostId:''}]),[]));
 test('single room',()=>assert.equal(adjacentBroadcast([a],'a',1),a));
+
+test('up and down stage gestures change room in opposite directions',()=>{assert.equal(stageGesture(0,-90),'next');assert.equal(stageGesture(8,90),'previous')});
+test('horizontal gestures hide and restore controls',()=>{assert.equal(stageGesture(-80,5),'clean');assert.equal(stageGesture(80,5),'restore')});
+test('diagonal swipe does not change rooms or send a reaction',()=>assert.equal(stageGesture(90,100),'none'));
+test('short movements trigger only tap; moderate movements do nothing',()=>{assert.equal(stageGesture(3,5),'tap');assert.equal(stageGesture(30,0),'none')});
+test('invalid gesture coordinates are ignored',()=>assert.equal(stageGesture(NaN,0),'none'));
