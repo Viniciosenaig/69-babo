@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {LiveTransport} from '../live-transport.mjs';
+const auth=()=>({broadcastId:'demo',token:'test-only',expiresAt:Date.now()+60000});
+test('reject expired authorization before connecting',async()=>{const t=new LiveTransport();await assert.rejects(t.connect({connect(){assert.fail('provider called')}},{...auth(),expiresAt:0}));});
+test('reject missing token',async()=>{await assert.rejects(new LiveTransport().connect({connect(){assert.fail('provider called')}},{...auth(),token:''}));});
+test('disconnect closes connection once',async()=>{let closed=0;const t=new LiveTransport();assert.equal(await t.connect({connect:async()=>({close(){closed++}})},auth()),true);t.disconnect();t.disconnect();assert.equal(closed,1);});
+test('late connection after disconnect is closed',async()=>{let resolve,closed=0;const t=new LiveTransport();const p=t.connect({connect:()=>new Promise(r=>resolve=r)},auth());t.disconnect();resolve({close(){closed++}});assert.equal(await p,false);assert.equal(closed,1);});
+test('replacement closes previous connection',async()=>{let closed=0;const t=new LiveTransport();const provider={connect:async()=>({close(){closed++}})};await t.connect(provider,auth());await t.connect(provider,auth());assert.equal(closed,1);t.disconnect();assert.equal(closed,2);});
+test('invalid provider result rejected',async()=>{await assert.rejects(new LiveTransport().connect({connect:async()=>null},auth()));});
