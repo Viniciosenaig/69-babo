@@ -287,3 +287,21 @@ body[data-babo-page]::before{opacity:.035;background-size:64px 64px;mask-image:l
  [data-babo-page=home] .feature-grid .feature .feature-icon{width:53px!important;height:53px!important;border-radius:13px!important}
  [data-babo-page=home] .feature-grid .feature{min-height:83px!important}
 }
+
+/* Obsidian refinement: preserve live controls in the initial viewport and align the dock. */
+[data-babo-page=live] #liveStage:not(.clean){
+ height:calc(100dvh - 100px)!important;min-height:370px!important;max-height:870px!important;
+ border-radius:23px!important;
+}
+[data-babo-page=live] .room-nav{margin:8px 0 4px}
+[data-babo-page=live] .room-nav-hint{line-height:1.3;margin-bottom:7px}
+[data-babo-page] :where(.bottom-nav,.bottom,.babo-bottom,.chat-nav):is(nav) a b{font-size:22px!important}
+[data-babo-page] :where(.bottom-nav,.bottom,.babo-bottom,.chat-nav):is(nav) a b svg{display:block;width:23px!important;height:23px!important;stroke:currentColor}
+[data-babo-page=home] #ambientes{scroll-margin-top:88px}
+[data-babo-page=home] .welcome{min-height:clamp(205px,23vw,285px)}
+@media(max-width:600px){
+ [data-babo-page=home] .welcome{min-height:200px}
+ [data-babo-page=live] #liveStage:not(.clean){height:calc(100dvh - 88px)!important;min-height:360px!important;border-radius:17px!important}
+ [data-babo-page=live] .room-nav-hint{font-size:11px}
+}
+@media(max-height:480px) and (orientation:landscape){[data-babo-page=live] #liveStage:not(.clean){min-height:280px!important;height:calc(100dvh - 76px)!important}}
