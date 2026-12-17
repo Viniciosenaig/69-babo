@@ -25,29 +25,18 @@ h1{font-size:clamp(30px,6vw,46px);margin:7px 0}.muted{color:#aaa5b3;line-height:
 .bottom a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#aaa3b0;text-decoration:none;font-size:10px;padding:5px 2px}.bottom a b{font-size:20px;font-weight:500}.bottom a.active{color:#ff80ad}
 @media(max-width:650px){.info-grid{grid-template-columns:1fr}.wrap{margin:20px auto}.top{padding:13px 15px}}
 </style>
-</head>
+<style>.discover-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.discover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.discover-card{min-height:190px;aspect-ratio:4/5;display:flex;flex-direction:column;justify-content:space-between;padding:14px;border-radius:18px;border:1px solid #ef70bc55;background:radial-gradient(circle at 50% 35%,#b547b966,transparent 55%),linear-gradient(145deg,#352044,#100d1a)}.discover-card:nth-child(even){background:radial-gradient(circle at 50% 35%,#7656c988,transparent 55%),linear-gradient(145deg,#251e4b,#100d1a)}.discover-avatar{align-self:center;margin:auto;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;border:2px solid #f68ed0;font-size:32px;font-weight:900;box-shadow:0 0 24px #ed4db966}.discover-card small{color:#d9c1e5}.discover-card strong{display:block;font-size:17px;letter-spacing:.5px}@media(min-width:760px){.discover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}</style></head>
 <body>
 <header class="top"><a class="logo" href="/">69 <span>BABO</span></a><a class="btn secondary" href="/area">Minha área</a></header>
 <main class="wrap">
 <div class="eyebrow">DESCUBRA O UNIVERSO 69 BABO</div>
 <h1>Explorar</h1>
 <p class="muted">Encontre novos criadores e descubra conteúdos da comunidade.</p>
-<section class="hero">
-<div class="eyebrow">UMA NOVA EXPERIÊNCIA</div>
-<h2 style="font-size:clamp(22px,4vw,30px);margin:8px 0">Seu próximo conteúdo favorito começa aqui.</h2>
-<p class="muted">Estamos preparando a área pública de descoberta, com perfis, fotos, vídeos e conteúdos gratuitos ou pagos em moedas BABO.</p>
-<div class="hero-actions"><a class="btn" href="/conta.html">Entrar ou criar conta</a><a class="btn secondary" href="/publicar.html">Criar publicação</a></div>
-</section>
-<h2 class="section-title">O que você vai encontrar</h2>
-<section class="info-grid">
-<article class="info"><div class="symbol">✦</div><h2>Novos criadores</h2><p class="muted">Perfis e novidades de pessoas que fazem parte da comunidade.</p></article>
-<article class="info"><div class="symbol">▧</div><h2>Fotos e vídeos</h2><p class="muted">Conteúdos gratuitos e pagos, com acesso controlado.</p></article>
-<article class="info"><div class="symbol">◈</div><h2>Moedas BABO</h2><p class="muted">Descubra conteúdos que poderão ser desbloqueados com moedas.</p></article>
-</section>
+<div class="discover-head"><h2 class="section-title">Descubra perfis</h2><button class="btn secondary" id="shuffle" type="button">↻ Atualizar</button></div><p class="muted">Perfis ilustrativos — prévia da descoberta.</p><section id="discover" class="discover-grid" aria-label="Quatro perfis aleatórios"></section>
 <div class="notice"><strong>Área em preparação.</strong><br>As publicações dos criadores permanecem privadas nesta etapa. Elas só serão exibidas aqui depois da implementação de aprovação, verificação de idade, consentimento e permissões seguras de acesso. Compras e cobranças ainda não estão ativadas.</div>
 </main>
 <nav class="bottom" aria-label="Navegação principal">
 <a href="/"><b>⌂</b>Início</a><a class="active" href="/explorar.html"><b>⌕</b>Explorar</a><a href="/conta.html"><b>◉</b>Ao vivo</a><a href="/conta.html"><b>▤</b>Mensagens</a><a href="/area"><b>♙</b>Perfil</a>
 </nav>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}</script>
+<script>const names=['Lua','Mel','Nina','Alex','Bia','Sol','Léo','Luna'];let previous='';function discover(){let pool;do{pool=[...names];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}pool=pool.slice(0,4)}while(pool.slice().sort().join()===previous);previous=pool.slice().sort().join();const grid=document.getElementById('discover');grid.replaceChildren();for(const name of pool){const card=document.createElement('article');card.className='discover-card';const tag=document.createElement('small');tag.textContent='PERFIL DEMO';const avatar=document.createElement('div');avatar.className='discover-avatar';avatar.textContent=name[0];const label=document.createElement('strong');label.textContent=name;card.append(tag,avatar,label);grid.append(card)}}document.getElementById('shuffle').addEventListener('click',discover);discover();</script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}</script>
 </body></html>
