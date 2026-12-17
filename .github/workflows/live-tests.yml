@@ -12,4 +12,4 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - run: node --test tests/live-directory.test.mjs
+      - run: node --test tests/live-directory.test.mjs tests/live-transport.test.mjs
