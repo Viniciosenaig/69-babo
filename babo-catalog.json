@@ -465,5 +465,14 @@
     ],
     "requiresVerifiedAge": true,
     "requiresModeration": true
+  },
+  "customRecharge": {
+    "enabled": false,
+    "minimumCents": 599,
+    "maximumCents": 436590,
+    "coinPriceMicrosBRL": 45000,
+    "rounding": "floor",
+    "promotionalBonus": false,
+    "requiresConfirmation": true
   }
 }
