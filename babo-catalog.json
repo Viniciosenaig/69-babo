@@ -466,14 +466,9 @@
     "requiresVerifiedAge": true,
     "requiresModeration": true
   },
-  "customRecharge": {
-    "enabled": false,
-    "minimumCents": 599,
-    "repeatMinimumCents": 864,
-    "maximumCents": 436590,
-    "pricing": "package_linear_interpolation",
-    "rounding": "floor",
-    "requiresConfirmation": true,
-    "firstPurchaseOnlyPackageRestricted": true
+  "rechargeSelection": {
+    "mode": "official_packages_only",
+    "paymentsEnabled": false,
+    "requiresConfirmation": true
   }
 }
