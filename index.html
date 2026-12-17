@@ -77,7 +77,9 @@
 <nav class="bottom-nav" aria-label="Navegação principal">
 <a class="active" href="/"><b>⌂</b>Início</a><a href="/explorar.html"><b>⌕</b>Explorar</a><a href="/conta.html"><b>◉</b>Ao vivo</a><a href="/conta.html"><b>▤</b>Mensagens</a><a href="/area.html"><b>♙</b>Perfil</a>
 </nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+(async()=>{try{const client=window.supabase.createClient("https://kbaesuwpsrbnijtfepfz.supabase.co","sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ");const {data,error}=await client.auth.getUser();if(error||!data.user)return;for(const a of document.querySelectorAll(".top-actions .primary,.welcome .primary")){a.href="/area.html";a.textContent="Minha área";} }catch(e){console.warn("Sessão indisponível");}})();
 document.querySelectorAll('[data-login]').forEach(button=>button.addEventListener('click',()=>location.href='/conta.html'));
 document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(item=>item.classList.remove('active'));button.classList.add('active')}));
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}
