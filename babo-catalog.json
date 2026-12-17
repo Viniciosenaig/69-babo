@@ -4,35 +4,35 @@
   "packages": [
     {
       "coins": 100,
-      "cents": 499
+      "cents": 450
     },
     {
       "coins": 250,
-      "cents": 1190
+      "cents": 1125
     },
     {
       "coins": 500,
-      "cents": 2190
+      "cents": 2250
     },
     {
       "coins": 1000,
-      "cents": 3990
+      "cents": 4500
     },
     {
       "coins": 2500,
-      "cents": 9490
+      "cents": 11250
     },
     {
       "coins": 5000,
-      "cents": 17990
+      "cents": 22500
     },
     {
       "coins": 10000,
-      "cents": 34990
+      "cents": 45000
     },
     {
       "coins": 20000,
-      "cents": 67990
+      "cents": 90000
     }
   ],
   "gifts": [
@@ -322,7 +322,11 @@
     "creatorPercent": 40,
     "firstWithdrawalCents": 5000,
     "subsequentWithdrawalCents": 10000,
-    "manual": true
+    "manual": true,
+    "buyerCoinMicrosBRL": 45000,
+    "creatorCoinMicrosBRL": 18000,
+    "platformCoinMicrosBRL": 27000,
+    "transferFeesPaidBy": "creator"
   },
   "premium": {
     "monthlyCents": 1990,
@@ -343,6 +347,45 @@
     "liveCoins": [
       50,
       500
+    ]
+  },
+  "awards": {
+    "status": "preview",
+    "frequency": "monthly",
+    "maxEligibleNetProfitPercent": 20,
+    "manualApproval": true,
+    "creditAsGift": true,
+    "tiers": [
+      {
+        "from": 1,
+        "to": 1,
+        "coins": 27777,
+        "minProfitCents": 250000
+      },
+      {
+        "from": 2,
+        "to": 2,
+        "coins": 19444,
+        "minProfitCents": 175000
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "coins": 11111,
+        "minProfitCents": 100000
+      },
+      {
+        "from": 5,
+        "to": 5,
+        "coins": 5555,
+        "minProfitCents": 50000
+      },
+      {
+        "from": 6,
+        "to": 20,
+        "coins": 1111,
+        "minProfitCents": 10000
+      }
     ]
   }
 }
