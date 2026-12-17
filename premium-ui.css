@@ -192,7 +192,7 @@ body[data-babo-page]::before{opacity:.035;background-size:64px 64px;mask-image:l
 [data-babo-page=wallet] .grid,[data-babo-page=gifts] .grid,[data-babo-page=ranking] .grid,[data-babo-page=connect] .grid{gap:12px}
 [data-babo-page=wallet] .card{position:relative;overflow-wrap:anywhere}
 [data-babo-page=wallet] .grid:first-of-type .card{background:linear-gradient(135deg,#352439,#171122 75%)!important;border-color:#edc19937!important}
-[data-babo-page=wallet] .grid:first-of-type .card strong{font-size:clamp(24px,4vw,34px);color:#f5d5a0}
+[data-babo-page=wallet] .grid:first-of-type .card strong{font-size:clamp(19px,3vw,26px);color:#f5d5a0}
 [data-babo-page=wallet] button.card[aria-pressed=true]{border:1px solid #ff9bd2!important;box-shadow:0 0 0 2px #f0448355!important}
 [data-babo-page=gifts] #stage{background-image:linear-gradient(100deg,#100b1cf0,#100b1c75),var(--art-room4);background-position:center;background-size:cover;border:1px solid #ebc3f133;border-radius:26px;min-height:240px;box-shadow:var(--ob-shadow)}
 [data-babo-page=gifts] .gift{background:radial-gradient(circle at 50% 15%,#5b2c6d66,transparent 65%),#1b1429!important;border:1px solid #d7b5f32c!important;border-radius:19px;box-shadow:inset 0 1px #fff1,0 8px 15px #0004}
@@ -363,3 +363,10 @@ body[data-ob-dock] :is(h2[id],#stage,#filters,#profileEditor):target{outline:2px
  body[data-ob-dock] .babo-bottom a{min-height:41px;padding:3px 2px;gap:0}
  body[data-babo-page][data-ob-dock] main{padding-bottom:75px!important}
 }
+
+/* Keep currency intact at narrow viewport widths. */
+[data-babo-page=wallet] #packages{grid-template-columns:repeat(auto-fit,minmax(min(100%,156px),1fr));gap:10px}
+[data-babo-page=wallet] #packages .card{min-width:0;padding:14px 10px;overflow-wrap:normal}
+[data-babo-page=wallet] #packages .card strong{font-size:clamp(18px,2vw,22px)!important;white-space:nowrap;overflow-wrap:normal;letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin:9px 0;line-height:1.2}
+[data-babo-page=wallet] :is(#awards,#rules,#premium) .card strong{font-size:clamp(17px,2.4vw,24px)!important;overflow-wrap:normal;line-height:1.3}
+@media(max-width:400px){[data-babo-page=wallet] #packages{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}[data-babo-page=wallet] #packages .card{padding:13px 6px}[data-babo-page=wallet] #packages .card strong{font-size:17px!important}}
