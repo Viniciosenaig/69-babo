@@ -23,6 +23,7 @@
 <body>
 <header class="top"><a class="logo" href="/">69 <span>BABO</span></a><a class="btn secondary" href="/explorar.html">Explorar</a></header>
 <main class="wrap">
+<a id="returnLive" class="btn secondary" href="/live" hidden>← Voltar à LIVE</a>
 <div class="eyebrow">COMUNIDADE 69 BABO</div>
 <p id="message" role="status" aria-live="polite">Carregando perfil...</p>
 <section class="card profile" id="profileCard" hidden>
@@ -36,7 +37,19 @@
 (async()=>{
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
  const message=document.getElementById('message');
- const username=new URLSearchParams(window.location.search).get('u');
+ const params=new URLSearchParams(location.search);
+ const username=params.get('u');
+ const room=params.get('room');
+ const rooms=['Estúdio BABO','Música e conversa','Conexão BABO','Entretenimento'];
+ if(rooms.includes(room)){const back=document.getElementById('returnLive');back.href='/live?room='+encodeURIComponent(room);back.hidden=false;}
+ if(params.get('demo')==='1'&&rooms.includes(room)&&!username){
+ document.getElementById('displayName').textContent=room;
+ document.getElementById('username').textContent='Sala demonstrativa';
+ document.getElementById('bio').textContent='Esta sala não está vinculada a um criador real.';
+ document.getElementById('avatar').textContent=room[0];
+ document.getElementById('profileCard').hidden=false;
+ message.textContent='Prévia de navegação do perfil';return;
+ }
  if(!username||!/^[a-zA-Z0-9_]{3,24}$/.test(username)){message.textContent='Este endereço de perfil não é válido.';return;}
  try{
   const {data,error}=await client.from('profiles').select('username,display_name,bio').eq('username',username.toLowerCase()).maybeSingle();
