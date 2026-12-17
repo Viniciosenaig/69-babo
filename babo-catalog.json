@@ -469,10 +469,11 @@
   "customRecharge": {
     "enabled": false,
     "minimumCents": 599,
+    "repeatMinimumCents": 864,
     "maximumCents": 436590,
-    "coinPriceMicrosBRL": 45000,
+    "pricing": "package_linear_interpolation",
     "rounding": "floor",
-    "promotionalBonus": false,
-    "requiresConfirmation": true
+    "requiresConfirmation": true,
+    "firstPurchaseOnlyPackageRestricted": true
   }
 }
