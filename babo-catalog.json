@@ -4,7 +4,12 @@
   "packages": [
     {
       "coins": 100,
-      "cents": 450
+      "cents": 450,
+      "firstPurchaseOnly": true
+    },
+    {
+      "coins": 180,
+      "cents": 810
     },
     {
       "coins": 250,
@@ -326,7 +331,9 @@
     "buyerCoinMicrosBRL": 45000,
     "creatorCoinMicrosBRL": 18000,
     "platformCoinMicrosBRL": 27000,
-    "transferFeesPaidBy": "creator"
+    "transferFeesPaidBy": "creator",
+    "firstPurchaseMinCoins": 100,
+    "subsequentPurchaseMinCoins": 180
   },
   "premium": {
     "monthlyCents": 1990,
