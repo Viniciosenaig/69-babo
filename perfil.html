@@ -18,6 +18,7 @@
 .notice{margin-top:18px;padding:17px;border:1px dashed #f0448355;border-radius:15px;background:#f044830a;font-size:13px;line-height:1.6;color:#d8cbd6}
 #message{margin:18px 2px;min-height:24px;color:#ffb4ce;font-size:13px}
 @media(max-width:520px){.profile{align-items:flex-start;padding:19px;gap:13px}.avatar{width:66px;height:66px;border-radius:20px;font-size:27px}.top{padding:13px 15px}}
+.avatar{position:relative;overflow:hidden}.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -64,7 +65,11 @@
   document.getElementById('privacyNotice').hidden=false;
   message.textContent='';
   const {data:session}=await client.auth.getUser();
-  if(!session?.user||session.user.id===data.user_id||!data.user_id)return;
+  if(session?.user?.id===data.user_id&&data.user_id){
+   try{const {data:photo,error:photoError}=await client.storage.from('profile-avatars').download(data.user_id+'/avatar.webp');if(!photoError&&photo&&photo.type==='image/webp'){const url=URL.createObjectURL(photo);const img=new Image();img.alt='Minha foto de perfil';img.onload=()=>{document.getElementById('avatar').replaceChildren(img);URL.revokeObjectURL(url);};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){img.onload=null;img.remove();URL.revokeObjectURL(url);document.getElementById('avatar').textContent=name.slice(0,1).toUpperCase();}});}}catch{/* Keep initial if private photo unavailable. */}
+   return;
+  }
+  if(!session?.user||!data.user_id)return;
   const safety=document.getElementById('safety'),status=document.getElementById('safetyStatus'),block=document.getElementById('blockUser'),form=document.getElementById('reportForm');
   safety.hidden=false;
   let blocked=false;
