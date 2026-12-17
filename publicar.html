@@ -19,13 +19,13 @@ textarea{resize:vertical}input:focus,textarea:focus{outline:none;border-color:#f
 #message{font-size:13px;min-height:20px;color:#ffb4ce}
 @media(max-width:600px){.top{padding:13px 15px}.panel{padding:17px}}
 </style>
-<link rel="stylesheet" href="/premium-ui.css?v=1"></head>
-<body data-babo-page="publicar">
+<link rel="stylesheet" href="/babo-art.css?v=1"><link rel="stylesheet" href="/premium-ui.css?v=2"></head>
+<body data-babo-page="publicar" data-ob-dock="true">
 <header class="top"><a class="logo" href="/" aria-label="69 BABO — Início"><img src="/Logo%20neon%20%E2%80%9C69%20BABO%E2%80%9D%20com%20coroa%20e%20LIVE.png" alt="69 BABO" style="display:block;width:clamp(72px,16vw,120px);height:auto;object-fit:contain;border-radius:0"></a><a class="btn" href="/area">Minha área</a></header>
 <main class="wrap">
-<div class="eyebrow">SEU ESPAÇO DE CRIAÇÃO</div>
+<section class="module-masthead creation-masthead"><div class="module-intro"><div class="eyebrow">SEU ESPAÇO DE CRIAÇÃO</div>
 <h1>Nova publicação</h1>
-<p class="muted">Compartilhe uma foto ou vídeo com sua comunidade. Você pode preparar o título, a descrição e o valor em moedas BABO.</p>
+<p class="muted">Compartilhe uma foto ou vídeo com sua comunidade. Você pode preparar o título, a descrição e o valor em moedas BABO.</p></div><span class="module-object" aria-hidden="true"></span></section><nav class="module-jump" aria-label="Atalhos de criação"><a href="/area.html">Minha área<span aria-hidden="true">↗</span></a><a href="/minhas-publicacoes.html">Publicações<span aria-hidden="true">↗</span></a></nav>
 <section class="card panel">
 <h2>Detalhes do conteúdo</h2>
 <form id="publishForm">
@@ -45,6 +45,8 @@ textarea{resize:vertical}input:focus,textarea:focus{outline:none;border-color:#f
 <div class="notice">SEGURANÇA: o arquivo será armazenado em espaço privado e ficará visível somente para você nesta etapa. Não compartilhe conteúdo íntimo de outra pessoa sem autorização. A publicação para outros usuários só será liberada após os controles de idade, consentimento e acesso.</div>
 </section>
 </main>
+<nav class="babo-bottom" aria-label="Navegação principal"><a href="/"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/></svg></b>Início</a><a href="/explorar.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></b>Explorar</a><a href="/ao-vivo.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></b>Ao vivo</a><a href="/chat.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9H4l2-5a9 9 0 1 1 15-4Z"/></svg></b>Mensagens</a><a href="/area.html" aria-current="location"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></b>Perfil</a></nav>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async()=>{
