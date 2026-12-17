@@ -2,7 +2,7 @@
 -- Execute este arquivo no Supabase > SQL Editor > New query > Run.
 
 create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
+  user_id uuid primary key references auth.users(id) on delete cascade,
   username text unique,
   display_name text not null default 'Novo membro',
   bio text not null default '',
@@ -21,7 +21,10 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+revoke truncate, trigger, references, insert, update, delete on table public.profiles from anon;
+revoke truncate, trigger, references on table public.profiles from authenticated;
 grant select, insert, update on public.profiles to authenticated;
+-- Public read is configured separately by supabase-perfil-publico.sql.
 
 drop policy if exists "Authenticated users can view profiles" on public.profiles;
 create policy "Authenticated users can view profiles"
@@ -31,13 +34,13 @@ using (true);
 drop policy if exists "Users can insert their own profile" on public.profiles;
 create policy "Users can insert their own profile"
 on public.profiles for insert to authenticated
-with check (auth.uid() = id);
+with check (auth.uid() = user_id);
 
 drop policy if exists "Users can update their own profile" on public.profiles;
 create policy "Users can update their own profile"
 on public.profiles for update to authenticated
-using (auth.uid() = id)
-with check (auth.uid() = id);
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
 
 create or replace function public.set_profile_updated_at()
 returns trigger
