@@ -2,7 +2,7 @@
 -- Execute este arquivo no Supabase > SQL Editor > New query > Run.
 
 create table if not exists public.profiles (
-  user_id uuid primary key references auth.users(id) on delete cascade,
+  id uuid primary key references auth.users(id) on delete cascade,
   username text unique,
   display_name text not null default 'Novo membro',
   bio text not null default '',
@@ -31,13 +31,13 @@ using (true);
 drop policy if exists "Users can insert their own profile" on public.profiles;
 create policy "Users can insert their own profile"
 on public.profiles for insert to authenticated
-with check (auth.uid() = user_id);
+with check (auth.uid() = id);
 
 drop policy if exists "Users can update their own profile" on public.profiles;
 create policy "Users can update their own profile"
 on public.profiles for update to authenticated
-using (auth.uid() = user_id)
-with check (auth.uid() = user_id);
+using (auth.uid() = id)
+with check (auth.uid() = id);
 
 create or replace function public.set_profile_updated_at()
 returns trigger
