@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#101014",
-  "theme_color": "#111111",
+  "background_color": "#0b0a12",
+  "theme_color": "#0b0a12",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -20,6 +20,21 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "id": "/",
+  "shortcuts": [
+    {
+      "name": "Explorar",
+      "url": "/explorar.html"
+    },
+    {
+      "name": "Ao vivo",
+      "url": "/ao-vivo.html"
+    },
+    {
+      "name": "Minha área",
+      "url": "/area.html"
     }
   ]
 }
