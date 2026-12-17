@@ -159,7 +159,7 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
   document.getElementById('profileName').value=defaultLabel.slice(0,40);
   document.getElementById('displayName').textContent=defaultLabel;
   document.getElementById('avatar').textContent=defaultLabel.slice(0,1).toUpperCase();
-  const {data:profile,error:profileError}=await client.from('profiles').select('username,display_name,bio').eq('id',data.user.id).maybeSingle();
+  const {data:profile,error:profileError}=await client.from('profiles').select('username,display_name,bio').eq('user_id',data.user.id).maybeSingle();
   if(profileError){
     document.getElementById('profileMessage').textContent=profileError.message.includes('profiles')?'A tabela de perfis ainda não foi criada. Execute o arquivo supabase-perfil.sql no SQL Editor do Supabase.':'Não foi possível carregar o perfil: '+profileError.message;
   }else if(profile){
@@ -181,7 +181,10 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
   if(display_name.length<1||display_name.length>40){msg.textContent='O nome público deve ter entre 1 e 40 caracteres.';return;}
   if(username&&!/^[a-z0-9_]{3,24}$/.test(username)){msg.textContent='O nome de usuário deve ter de 3 a 24 letras, números ou underline.';return;}
   save.disabled=true;msg.textContent='Salvando...';
-  const {error:saveError}=await client.from('profiles').upsert({id:(await client.auth.getUser()).data.user.id,display_name,username,bio},{onConflict:'id'});
+  try {
+  const {data:{user},error:sessionError}=await client.auth.getUser();
+  if(sessionError||!user){msg.textContent='Sua sessão expirou. Entre novamente.';return;}
+  const {error:saveError}=await client.from('profiles').upsert({user_id:user.id,display_name,username,bio},{onConflict:'user_id'});
   if(saveError){msg.textContent=saveError.code==='23505'?'Esse nome de usuário já está em uso. Escolha outro.':'Não foi possível salvar: '+saveError.message;}
   else{
     msg.textContent='Perfil salvo com sucesso.';
@@ -189,7 +192,8 @@ label{display:block;margin:13px 0 6px;font-size:13px;color:#e9dce7}input,textare
     document.getElementById('displayName').textContent=display_name;
     document.getElementById('avatar').textContent=display_name.slice(0,1).toUpperCase();
   }
-  save.disabled=false;
+  }catch(error){msg.textContent='Não foi possível salvar o perfil. Tente novamente.';}
+  finally{save.disabled=false;}
  });
 
  const openPublisher=document.getElementById('openPublisher');
