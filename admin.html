@@ -4,8 +4,8 @@
 body{background:radial-gradient(ellipse at 85% 0%,#551b3a66,transparent 36%),linear-gradient(135deg,#09090e,#111019 60%,#0b0b11)}.top{background:#0c0b12d9;backdrop-filter:blur(18px);border-bottom:1px solid #f0448333}.top b{letter-spacing:1.5px;text-shadow:0 0 20px #f0448355}.wrap{position:relative}.card{background:linear-gradient(145deg,#292331dd,#17151ff2);border:1px solid #f0448330;border-radius:18px;box-shadow:0 18px 45px #0006,inset 0 1px #ffffff12}.value{color:#ff78a8;text-shadow:0 0 20px #f0448344}input{background:#0c0b12!important;border-color:#ffffff2a!important;color:white}button{cursor:pointer;box-shadow:0 8px 24px #f0448330}.warning{background:#a66b2c12}
 </style><link rel="stylesheet" href="/theme.css?v=1">
 </head><body><header class="top"><b>69 BABO <span style="color:#ff70a4">ADMIN</span></b><a href="/">← Ver site</a></header><main class="wrap" id="loginPanel">
-<h1>Acesso administrativo</h1>
-<p class="muted">Entre com o e-mail e a senha da conta administradora cadastrada no Supabase.</p>
+<h1>Acesso OWNER</h1>
+<p class="muted">Entre com o e-mail e a senha da conta proprietária cadastrada no Supabase.</p>
 <section class="card" style="max-width:460px">
 <form id="loginForm">
 <label for="email">E-mail</label>
@@ -54,11 +54,10 @@ body{background:radial-gradient(ellipse at 85% 0%,#551b3a66,transparent 36%),lin
       showMessage('Não foi possível verificar a permissão. Confira a tabela user_roles e as políticas RLS no Supabase.', true);
       return;
     }
-    if (!data || data.role !== 'admin') {
-      await client.auth.signOut();
+    if (!data || data.role !== 'admin' || user.id !== 'db2e0c73-444a-4509-aa90-6954c3843ae9') {
       loginPanel.hidden = false;
       adminContent.hidden = true;
-      showMessage('Esta conta não tem permissão de administrador.', true);
+      showMessage('Este painel de prévia é reservado ao proprietário. Sua sessão na plataforma permanece ativa.', true);
       return;
     }
     loginPanel.hidden = true;
