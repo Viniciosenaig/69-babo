@@ -333,7 +333,16 @@
     "platformCoinMicrosBRL": 27000,
     "transferFeesPaidBy": "creator",
     "firstPurchaseMinCoins": 100,
-    "subsequentPurchaseMinCoins": 180
+    "subsequentPurchaseMinCoins": 180,
+    "withdrawalPayment": {
+      "method": "PIX",
+      "deadlineBusinessDays": 5,
+      "deadlineStartsAt": "request",
+      "timezone": "America/Sao_Paulo",
+      "verifiedOwnerOnly": true,
+      "reserveOnRequest": true,
+      "manual": true
+    }
   },
   "premium": {
     "monthlyCents": 1990,
