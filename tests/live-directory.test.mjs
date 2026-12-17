@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {activeBroadcasts,adjacentBroadcast} from '../live-directory.mjs';
+const a={id:'a',hostId:'1',status:'live'},b={id:'b',hostId:'2',status:'live'},c={id:'c',hostId:'3',status:'ended'};
+test('next',()=>assert.equal(adjacentBroadcast([a,b],'a',1),b));
+test('previous',()=>assert.equal(adjacentBroadcast([a,b],'b',-1),a));
+test('wrap forward',()=>assert.equal(adjacentBroadcast([a,b],'b',1),a));
+test('wrap backward',()=>assert.equal(adjacentBroadcast([a,b],'a',-1),b));
+test('ended excluded',()=>assert.deepEqual(activeBroadcasts([a,c,b]),[a,b]));
+test('duplicate excluded',()=>assert.deepEqual(activeBroadcasts([a,a,b]),[a,b]));
+test('current ended',()=>assert.equal(adjacentBroadcast([a,c,b],'c',1),a));
+test('empty directory',()=>assert.equal(adjacentBroadcast([c],'c',1),null));
+test('invalid records',()=>assert.deepEqual(activeBroadcasts([null,{}, {...a,hostId:''}]),[]));
+test('single room',()=>assert.equal(adjacentBroadcast([a],'a',1),a));
