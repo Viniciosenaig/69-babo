@@ -36,3 +36,9 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [ ] Confirmar as políticas aplicáveis de conteúdo e consentimento, backups, monitoramento, transmissão real e pagamentos antes da liberação comercial.
 
 - Privacidade beta: políticas restritivas de leitura legado e atualização de conteúdos privados confirmadas no banco principal; buckets post-images e post-videos confirmados como privados. Liberação futura exige gestão de visibilidade auditada.
+
+## Segurança — nova rodada de homologação
+- [x] Autodeclaração de maioridade e regras beta com registro individual imutável; não comprova identidade, não autoriza recursos. Não coleta documentos.
+- [x] Registro de denúncias restaurado com permissão limitada a três campos, estado inicial pendente, limite de 20/hora por conta, auditoria de decisões mantida; testes transacionais sem dados persistidos.
+- [x] Protocolos e acompanhamento de denúncias da própria conta, filtros de categoria na moderação.
+- [ ] Validar a entrega dos e-mails, a verificação independente de idade/identidade, o fluxo de consentimento de terceiros e a revisão dos termos definitivos. Regras beta não substituem esses controles.
