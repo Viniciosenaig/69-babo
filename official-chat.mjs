@@ -18,6 +18,10 @@ export function createOfficialChatClient(client){
  return {
   invalidate,
   async ready(){try{await authorized();return true;}catch{return false;}},
+  directory(query=''){return run(async ctx=>{const q=String(query).trim().replace(/^@/,'').slice(0,40);const rows=await rpc('babo_official_chat_directory',{p_search:q},ctx)||[];return rows.filter(p=>p.user_id!==ctx.uid&&uuid.test(p.user_id));});},
+  discoverable(){return run(ctx=>rpc('babo_official_chat_discoverable',{},ctx));},
+  setDiscoverable(value){return run(ctx=>{if(typeof value!=='boolean')throw fail();return rpc('babo_official_chat_set_discoverable',{p_enabled:value},ctx);});},
+  requestPeer(id){return run(ctx=>{const peer=threadId(id);if(peer===ctx.uid)throw fail();return rpc('babo_official_chat_request',{p_peer:peer},ctx);});},
   threads(){return run(async ctx=>{
     const rows=unwrap(await client.from('babo_chat_threads').select('id,requester_id,recipient_id,state,created_at,accepted_at').order('created_at',{ascending:false}).limit(100))||[];same(ctx.version);
     const own=rows.filter(r=>r.requester_id===ctx.uid||r.recipient_id===ctx.uid);
@@ -44,16 +48,18 @@ export function createOfficialChatClient(client){
 }
 export function mountOfficialChat(doc,client){
  const api=createOfficialChatClient(client),$=id=>doc.getElementById(id);
- let threads=[],selected=null,reply=null,revision=0,busy=false,refreshQueued=false;
+ let threads=[],directory=[],selected=null,reply=null,revision=0,busy=false,refreshQueued=false;
  const status=text=>$('officialStatus').textContent=text;
  const make=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
  const labels={pending:'Solicitação pendente',accepted:'Conversa aceita',declined:'Solicitação recusada',closed:'Conversa encerrada'};
- function clear(){threads=[];selected=reply=null;$('conversationList').replaceChildren();$('messages').replaceChildren();$('message').value='';$('replyBar').hidden=true;$('thread').hidden=true;$('threadEmpty').hidden=false;$('chatShell').classList.remove('thread-open');$('officialControls').hidden=true;$('username').value='';$('search').value='';$('peerName').textContent='';$('peerHandle').textContent='';$('peerAvatar').textContent='';$('threadNotice').textContent='';$('replyText').textContent='';}
+ function clear(){threads=[];directory=[];$('directoryList').replaceChildren();$('discoverable').checked=false;selected=reply=null;$('conversationList').replaceChildren();$('messages').replaceChildren();$('message').value='';$('replyBar').hidden=true;$('thread').hidden=true;$('threadEmpty').hidden=false;$('chatShell').classList.remove('thread-open');$('officialControls').hidden=true;$('username').value='';$('search').value='';$('peerName').textContent='';$('peerHandle').textContent='';$('peerAvatar').textContent='';$('threadNotice').textContent='';$('replyText').textContent='';}
  function lock(){revision++;api.invalidate();clear();status('Chat privado indisponível para esta conta. Requer liberação e verificação de maioridade.');}
  function renderList(){
-  const q=$('search').value.trim().toLowerCase();const rows=threads.filter(t=>(t.name+' '+t.handle).toLowerCase().includes(q));
+  const q=$('search').value.trim().replace(/^@/,'').toLowerCase();const rows=threads.filter(t=>(t.name+' '+t.handle).toLowerCase().includes(q));
   $('conversationList').replaceChildren(...rows.map(t=>{const b=make('button','conversation-row');b.type='button';const av=make('span','avatar',(t.name[0]||'?').toUpperCase()),info=make('span','contact-info');info.append(make('strong','',t.name),make('small','',labels[t.state]||'Conversa'));b.append(av,info);b.addEventListener('click',()=>perform(async version=>{selected=t.id;reply=null;$('message').value='';await renderThread(version);}));return b;}));
   $('emptyList').hidden=rows.length>0;
+  const peers=new Set(threads.map(t=>t.peer));const profiles=directory.filter(p=>!peers.has(p.user_id)&&(String(p.display_name||'')+' '+p.username).toLowerCase().includes(q));
+  $('directoryList').replaceChildren(...profiles.map(p=>{const name=p.display_name||p.username,b=make('button','conversation-row');b.type='button';const av=make('span','avatar',(name[0]||'?').toUpperCase()),info=make('span','contact-info');info.append(make('strong','',name),make('small','','@'+p.username),make('span','contact-meta','Solicitar conversa'));b.append(av,info);b.addEventListener('click',()=>perform(async v=>{if(!window.confirm('Solicitar conversa com @'+p.username+'?'))return;const id=await api.requestPeer(p.user_id);if(v!==revision)return;selected=id;reply=null;await refresh(v);}));return b;}));$('emptyDirectory').hidden=profiles.length>0;
  }
  async function renderThread(version){
   const t=threads.find(x=>x.id===selected);if(!t)return;
@@ -67,12 +73,13 @@ export function mountOfficialChat(doc,client){
  }
  async function refresh(version){
   if(!await api.ready()){if(version===revision)lock();return;}
-  const list=await api.threads();if(version!==revision)return;threads=list;$('officialControls').hidden=false;status('Mensagens privadas · escolha com quem conversar.');renderList();
+  const list=await api.threads();const available=await api.directory($('search').value);const optedIn=await api.discoverable();if(version!==revision)return;threads=list;directory=available;$('discoverable').checked=optedIn===true;$('officialControls').hidden=false;status('Mensagens privadas · escolha com quem conversar.');renderList();
   if(selected)await renderThread(version);
  }
  async function perform(action){if(busy)return;busy=true;const version=revision;try{await action(version);}catch(e){if(version===revision){if(!await api.ready()){if(version===revision)lock();}else if(version===revision)status(e.message||'Não foi possível concluir.');}}finally{busy=false;if(refreshQueued){refreshQueued=false;setTimeout(()=>perform(refresh),0);}}}
  function queueRefresh(){if(busy){refreshQueued=true;return;}setTimeout(()=>perform(refresh),0);}
- $('refreshChat').addEventListener('click',()=>perform(refresh));$('search').addEventListener('input',renderList);
+ $('refreshChat').addEventListener('click',()=>perform(refresh));$('searchProfiles').addEventListener('click',()=>perform(refresh));$('search').addEventListener('input',renderList);
+ $('discoverable').addEventListener('change',()=>{const value=$('discoverable').checked;perform(async v=>{try{await api.setDiscoverable(value);if(v===revision)await refresh(v);}catch(e){if(v===revision)$('discoverable').checked=!value;throw e;}});});
  $('contactForm').addEventListener('submit',e=>{e.preventDefault();perform(async v=>{const id=await api.request($('username').value);if(v!==revision)return;$('username').value='';selected=id;reply=null;await refresh(v);});});
  for(const [id,accept] of [['acceptRequest',true],['declineRequest',false]])$(id).addEventListener('click',()=>perform(async v=>{await api.decide(selected,accept);if(v===revision)await refresh(v);}));
  $('closeThread').addEventListener('click',()=>{if(window.confirm('Encerrar esta conversa? Novas mensagens não serão permitidas.'))perform(async v=>{await api.close(selected);if(v===revision){reply=null;$('message').value='';await refresh(v);}});});
