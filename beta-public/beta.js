@@ -15,7 +15,15 @@ const strings={harassment:'Assédio',spam:'Spam',unsafe_content:'Conteúdo inade
 function error(result){if(result.error)throw result.error;return result.data;}
 function assertExtent(epochAtStart){if(epochAtStart!==epoch||!account)throw new Error('session changed');}
 function releaseMedia(){for(const file of urls) URL.revokeObjectURL(file);urls.clear();}
+const BETA_OWNER_ID='8df56203-6b95-4a4a-9f68-bb8b4ec73efb';
+function betaOwnerLabel(isOwner){
+ const heading=$('member-panel').querySelector('.member-bar h2');
+ const staffHeading=$('staff-panel').querySelector('h2');
+ if(heading)heading.textContent=isOwner?'♛ OWNER · Minha área':'Minha área';
+ if(staffHeading)staffHeading.textContent=isOwner?'Painel do proprietário · Moderação beta':'Moderação beta';
+}
 function clearMember(){
+ betaOwnerLabel(false);
  account=null;epoch++;verification++;staffRevision++;releaseMedia();factor=null;
  for(const id of ['member-panel','staff-panel','mfa-setup','mfa-verify','mfa-enroll'])visible(id,false);
  for(const id of ['my-posts','staff-reports'])$(id).replaceChildren();
@@ -87,10 +95,12 @@ async function loadStaff(run){
  // Do not retain reports or MFA secrets when permission or assurance changes.
  $('staff-reports').replaceChildren();
  visible('staff-panel',false);
+ betaOwnerLabel(false);
  try{
   const uid=account.id;
   const p=error(await api.from('babo_staff_permissions').select('permission').eq('user_id',uid).eq('permission','reports.review').maybeSingle());assertStaff();if(!p){factor=null;visible('mfa-setup',false);visible('mfa-enroll',false);visible('mfa-verify',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';return;}
   visible('staff-panel',true);
+  betaOwnerLabel(uid===BETA_OWNER_ID);
   const level=error(await api.auth.mfa.getAuthenticatorAssuranceLevel());assertStaff();
   if(level.currentLevel!=='aal2'){
    $('staff-status').textContent='Confirme a autenticação em duas etapas para ver denúncias.';
