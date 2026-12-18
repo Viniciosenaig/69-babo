@@ -136,17 +136,21 @@ else{
   if(!/^[a-z0-9_]{3,24}$/.test(username)||details.length<5||!['harassment','spam','unsafe_content','impersonation','underage','other'].includes(category)){tell(form,'Confira o usuário, motivo e detalhes fictícios.');return;}
   const profile=error(await api.from('profiles').select('user_id').eq('username',username).maybeSingle());assertExtent(run);
   if(!profile||profile.user_id===uid){tell(form,'Escolha outro perfil ativo deste beta.');return;}
-  error(await api.from('babo_reports').insert({reporter_id:uid,target_id:profile.user_id,category,details,status:'pending'}));assertExtent(run);form.reset();tell(form,'Denúncia registrada para análise.');
+  error(await api.from('babo_reports').insert({target_id:profile.user_id,category,details}));assertExtent(run);form.reset();tell(form,'Denúncia registrada para análise.');
  });
  register('block-form',async form=>{
   if(!account)return;
-  const uid=account.id,run=epoch,username=text(form,'username');
+  const run=epoch,username=text(form,'username');
   if(!/^[a-z0-9_]{3,24}$/.test(username)){tell(form,'Confira o usuário fictício.');return;}
+  const existing=error(await api.rpc('beta_own_block_for',{p_username:username}));assertExtent(run);
+  if(existing){
+   error(await api.from('babo_blocks').delete().eq('blocker_id',account.id).eq('blocked_id',existing));assertExtent(run);
+   tell(form,'Bloqueio removido.');return;
+  }
   const profile=error(await api.from('profiles').select('user_id').eq('username',username).maybeSingle());assertExtent(run);
-  if(!profile||profile.user_id===uid){tell(form,'Escolha outro perfil ativo deste beta.');return;}
-  const matching=error(await api.from('babo_blocks').select('blocked_id').eq('blocker_id',uid).eq('blocked_id',profile.user_id).maybeSingle());assertExtent(run);
-  if(matching){error(await api.from('babo_blocks').delete().eq('blocker_id',uid).eq('blocked_id',profile.user_id));assertExtent(run);tell(form,'Bloqueio removido.');}
-  else{error(await api.from('babo_blocks').insert({blocker_id:uid,blocked_id:profile.user_id}));assertExtent(run);tell(form,'Bloqueio registrado.');}
+  if(!profile||profile.user_id===account.id){tell(form,'Escolha outro perfil ativo deste beta.');return;}
+  error(await api.from('babo_blocks').insert({blocked_id:profile.user_id}));assertExtent(run);
+  tell(form,'Bloqueio registrado.');
  });
  register('mfa-enroll',async form=>{
   const t=epoch;const data=error(await api.auth.mfa.enroll({factorType:'totp',friendlyName:'69 BABO Beta'}));assertExtent(t);factor=data.id;
