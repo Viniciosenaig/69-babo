@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDemoVideoPreview} from '../chat-inbox.mjs';
+const lua={id:'lua'},alex={id:'alex'};
+test('only the fictional Lua conversation shows the offer',()=>{const v=createDemoVideoPreview();assert.equal(v.available(lua),true);assert.equal(v.available(alex),false);assert.equal(v.open(null),null);});
+test('price disclosed only on open and quote immutable',()=>{const v=createDemoVideoPreview(),q=v.open(lua);assert.deepEqual(q,{price:100,simulation:true});assert.throws(()=>{q.price=1});});
+test('cancel never confirms or retains a pending purchase',()=>{const v=createDemoVideoPreview();v.open(lua);v.cancel();assert.equal(v.confirm(lua,100),false);assert.equal(v.isConfirmed(lua),false);});
+test('confirmation requires open quote, same profile and exact price',()=>{const v=createDemoVideoPreview();assert.equal(v.confirm(lua,100),false);v.open(lua);assert.equal(v.confirm(alex,100),false);assert.equal(v.confirm(lua,1),false);assert.equal(v.confirm(lua,100),true);});
+test('repeat purchase prevented and other profiles unaffected',()=>{const v=createDemoVideoPreview();v.open(lua);assert.equal(v.confirm(lua,100),true);assert.equal(v.confirm(lua,100),false);assert.equal(v.open(lua),null);assert.equal(v.isConfirmed(alex),false);});
+test('blocked or pending contact cannot view or confirm',()=>{const v=createDemoVideoPreview();v.open(lua);for(const c of [{...lua,blocked:true},{...lua,request:true}]){assert.equal(v.available(c),false);assert.equal(v.confirm(c,100),false);assert.equal(v.isConfirmed(c),false);}});
+test('fresh preview has no persistent purchase',()=>{const v=createDemoVideoPreview();v.open(lua);v.confirm(lua,100);assert.equal(createDemoVideoPreview().isConfirmed(lua),false);});
