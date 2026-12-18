@@ -24,16 +24,16 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 </div>
 <form id="accountForm">
 <label for="email">E-mail</label>
-<input id="email" type="email" autocomplete="email" required>
+<input id="email" type="email" autocomplete="email" maxlength="254" required>
 <label for="password">Senha</label>
-<div class="password-field"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button type="button" id="password-toggle" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div class="password-field"><input id="password" type="password" autocomplete="current-password" maxlength="128" minlength="1" required><button type="button" id="password-toggle" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <div id="ageBox" hidden>
 <label class="check"><input id="ageConfirm" type="checkbox"><span>Confirmo que tenho 18 anos ou mais.</span></label>
 <label class="check"><input id="betaTerms" type="checkbox"><span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener" style="color:#ff9ac5">termos da versão beta</a>.</span></label><label class="check"><input id="privacyNotice" type="checkbox"><span>Li o <a href="/privacidade.html" target="_blank" rel="noopener" style="color:#ff9ac5">aviso de privacidade</a>.</span></label><label class="check"><input id="termsConfirm" type="checkbox"><span>Li e aceito as <a href="/termos-moedas.html" target="_blank" rel="noopener" style="color:#ff9ac5">condições de compra e utilização de moedas</a>. Compras e gastos são voluntários.</span></label>
 </div>
 <button id="submitButton" type="submit">Entrar</button>
 <p id="forgotPassword" style="text-align:center;margin:14px 0 4px"><a href="/recuperar.html" style="color:#ffc8e0">Esqueci minha senha</a></p>
-<p id="message" role="status" aria-live="polite"></p>
+<button type="button" id="resendConfirmation" class="secondary">Reenviar confirmação de e-mail</button><p id="message" role="status" aria-live="polite"></p>
 </form>
 <p><a href="/termos.html" style="color:#ff9ac5">Termos beta</a> · <a href="/privacidade.html" style="color:#ff9ac5">Privacidade</a></p><p class="foot">Sua conta é única para todas as funções. A publicação, monetização e lives dependerão da verificação de idade e identidade e da liberação segura desses recursos.</p>
 <a class="install-login-link" href="/#app-install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/><path d="M9 12h6m-3-3v6"/></svg><span>Adicionar 69 BABO à tela inicial</span><span aria-hidden="true">→</span></a></section>
@@ -41,6 +41,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
+  if(!window.supabase){document.getElementById('message').textContent='Serviço de autenticação indisponível. Atualize a página.';document.getElementById('submitButton').disabled=true;document.getElementById('resendConfirmation').disabled=true;return;}
+  const officialReturn='https://69babo.com.br/';
   const supabase = window.supabase.createClient(
     'https://kbaesuwpsrbnijtfepfz.supabase.co',
     'sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ'
@@ -56,18 +58,21 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
   const betaTerms=document.getElementById("betaTerms"),privacyNotice=document.getElementById("privacyNotice");
   if(new URLSearchParams(location.search).get('required')==='1')document.getElementById('requiredLogin').hidden=false;
   let mode = 'login';
-  let busy = false;
-  function syncSubmit(){ submitButton.disabled = busy || (mode === 'signup' && (!ageConfirm.checked || !termsConfirm.checked || !betaTerms.checked || !privacyNotice.checked)); }
+  let busy = false, generation=0, resendAt=0;
+  const resend=document.getElementById('resendConfirmation'), emailField=document.getElementById('email'), passwordField=document.getElementById('password');
+  const eligible=user=>!!user&&user.is_anonymous!==true&&!!user.email_confirmed_at;
+  function syncSubmit(){ submitButton.disabled = busy || (mode === 'signup' && (!ageConfirm.checked || !termsConfirm.checked || !betaTerms.checked || !privacyNotice.checked)); loginTab.disabled=signupTab.disabled=busy;resend.disabled=busy||Date.now()<resendAt; }
   ageConfirm.addEventListener('change', syncSubmit);
   termsConfirm.addEventListener('change', syncSubmit);betaTerms.addEventListener('change',syncSubmit);privacyNotice.addEventListener('change',syncSubmit);
 
   // Se já houver uma sessão ativa, não peça o login novamente.
+  const initialGeneration=generation;
   supabase.auth.getUser().then(({ data, error }) => {
-    if (!error && data.user) window.location.replace('/');
-  });
+    if (!error && eligible(data?.user)&&initialGeneration===generation&&!busy) window.location.replace('/');
+  }).catch(()=>{});
 
   function setMode(next) {
-    mode = next;
+    if(busy)return;generation++;mode = next;passwordField.value='';passwordField.minLength=mode==='signup'?12:1;
     loginTab.setAttribute('aria-pressed', String(mode === 'login'));
     signupTab.setAttribute('aria-pressed', String(mode === 'signup'));
     ageBox.hidden = mode !== 'signup';
@@ -82,15 +87,27 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
   loginTab.addEventListener('click', () => setMode('login'));
   signupTab.addEventListener('click', () => setMode('signup'));
 
+  resend.addEventListener('click',async()=>{
+    if(busy||Date.now()<resendAt||!emailField.reportValidity())return;
+    generation++;busy=true;resendAt=Date.now()+60000;syncSubmit();
+    message.textContent='Solicitando confirmação…';
+    try{const {error}=await supabase.auth.resend({type:'signup',email:emailField.value.trim(),options:{emailRedirectTo:officialReturn}});
+      if(error&&Number(error.status)===429){message.textContent='Aguarde antes de solicitar novamente.';return;}
+      if(error&&Number(error.status)>=500)throw Error();
+      message.textContent='Se houver uma confirmação pendente, confira seu e-mail e a pasta de spam.';
+    }catch{message.textContent='Não foi possível solicitar agora. Tente novamente mais tarde.';}
+    finally{busy=false;syncSubmit();setTimeout(syncSubmit,Math.max(0,resendAt-Date.now()));}
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    busy = true;
+    if(busy)return;generation++;busy = true;
     syncSubmit();
     message.textContent = 'Aguarde...';
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     try {
       if (mode === 'signup') {
+        if(password.length<12||new TextEncoder().encode(password).length>72){message.textContent='Use uma senha com pelo menos 12 caracteres e até 72 bytes.';return;}
         if (!ageConfirm.checked) {
           message.textContent = 'Confirme que você tem 18 anos ou mais para continuar.';
           return;
@@ -99,10 +116,10 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin + '/', data: { coin_terms_version: '1', coin_terms_accepted: true } }
+          options: { emailRedirectTo: officialReturn, data: { coin_terms_version: '1', coin_terms_accepted: true } }
         });
         if (error) throw error;
-        if (data.session) {
+        if (data.session && eligible(data.user)) {
           try{const {acceptDocuments}=await import('/privacy-center.mjs?v=1');await acceptDocuments(supabase,betaTerms.checked,privacyNotice.checked);}catch{/* A conta existe; o aceite pode ser registrado na central após entrar. */}
           message.textContent = 'Conta criada! Abrindo o início...';
           window.location.replace('/');
@@ -112,15 +129,15 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        if (!data.session) throw new Error('Login confirmado, mas a sessão não foi encontrada. Tente novamente.');
+        if (!data.session||!eligible(data.user)) throw new Error('Sessão não confirmada.');
         message.textContent = 'Acesso realizado! Abrindo o início...';
         window.location.replace('/');
         return;
       }
     } catch (error) {
-      message.textContent = error && error.message ? error.message : 'Não foi possível concluir. Tente novamente.';
+      message.textContent = mode==='login'?'Não foi possível entrar. Confira o e-mail e a senha ou reenvie a confirmação.':'Não foi possível concluir o cadastro. Confira os dados e tente novamente.';
     } finally {
-      busy = false;
+      passwordField.value='';busy = false;
       syncSubmit();
     }
   });
