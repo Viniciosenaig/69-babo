@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createInbox} from '../chat-inbox.mjs';
+test('list starts with recent conversations, search and unread filter',()=>{const m=createInbox();assert.equal(m.list().length,5);assert.deepEqual(m.list('LUA').map(c=>c.id),['lua']);assert.deepEqual(m.contacts('leo').map(c=>c.id),['leo']);assert.equal(m.unread,3);assert.equal(m.list('','unread').length,2)});
+test('selecting a contact marks only that conversation read',()=>{const m=createInbox();assert.equal(m.open('lua').unread,0);assert.equal(m.unread,1);assert.equal(m.list('','unread')[0].id,'alex');assert.equal(m.open('missing'),null);assert.equal(m.selected.id,'lua')});
+test('messages and drafts stay isolated by contact',()=>{const m=createInbox();m.open('lua');m.draft('rascunho');m.open('alex');assert.equal(m.selected.draft,'');m.send('Só para Alex','15:00');m.open('lua');assert.equal(m.selected.draft,'rascunho');assert.ok(!m.selected.messages.some(x=>x.text==='Só para Alex'));assert.equal(m.list()[0].id,'alex')});
+test('new conversation appears only after sending and can reply to specific message',()=>{const m=createInbox();m.open('bia');assert.equal(m.selected.messages.length,0);m.send('Olá','15:00');assert.equal(m.list()[0].id,'bia');m.open('lua');m.reply('l2');m.send('Sim!','15:01');assert.equal(m.selected.messages.at(-1).reply.text,'Você viu a novidade do BABO?');assert.equal(m.selected.reply,null)});
+test('cannot send without selected contact or blank/oversized text',()=>{const m=createInbox();assert.equal(m.send('Olá','15:00'),null);m.open('lua');assert.equal(m.send('  ','15:00'),null);assert.equal(m.send('x'.repeat(2001),'15:00'),null)});
