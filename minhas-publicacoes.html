@@ -23,17 +23,18 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:
 .empty{padding:25px;border:1px dashed #f0448355;border-radius:16px;text-align:center;background:#f0448309}
 @media(max-width:600px){.top{padding:13px 15px}.list{grid-template-columns:1fr}}
 </style>
-</head>
-<body>
-<header class="top"><a class="logo" href="/">69 <span>BABO</span></a><a class="btn secondary" href="/area.html">Minha área</a></header>
+<link rel="stylesheet" href="/babo-art.css?v=1"><link rel="stylesheet" href="/premium-ui.css?v=4"></head>
+<body data-babo-page="minhas-publicacoes" data-ob-dock="true">
+<header class="top"><a class="logo" href="/" aria-label="69 BABO — Início"><img src="/Logo%20neon%20%E2%80%9C69%20BABO%E2%80%9D%20com%20coroa%20e%20LIVE.png" alt="69 BABO" style="display:block;width:clamp(72px,16vw,120px);height:auto;object-fit:contain;border-radius:0"></a><a class="btn secondary" href="/area">Minha área</a></header>
 <main class="wrap">
-<div class="eyebrow">SEU ESPAÇO DE CRIAÇÃO</div>
+<section class="module-masthead creation-masthead"><div class="module-intro">
 <h1>Minhas publicações</h1>
-<p class="muted">Aqui aparecem os conteúdos que você enviou. Nesta etapa, todos permanecem privados e só podem ser consultados pela sua própria conta.</p>
-<div class="toolbar"><a class="btn" href="/publicar.html">＋ Nova publicação</a><button class="btn secondary" id="refresh" type="button">Atualizar lista</button></div>
+<p class="muted">Aqui aparecem os conteúdos que você enviou. Nesta etapa, todos permanecem privados e só podem ser consultados pela sua própria conta.</p></div><span class="module-object" aria-hidden="true"></span></section><div class="toolbar library-toolbar"><div><h2>Minha biblioteca</h2><span class="private-pill">Acesso privado</span></div><div class="library-actions"><a class="btn" href="/publicar.html">＋ Nova publicação</a><button class="btn secondary" id="refresh" type="button">Atualizar lista</button></div></div>
 <p id="message" role="status" aria-live="polite">Carregando suas publicações...</p>
 <section id="posts" class="list" aria-live="polite"></section>
 </main>
+<nav class="babo-bottom" aria-label="Navegação principal"><a href="/"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/></svg></b>Início</a><a href="/explorar.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></b>Explorar</a><a href="/ao-vivo.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></b>Ao vivo</a><a href="/chat.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9H4l2-5a9 9 0 1 1 15-4Z"/></svg></b>Mensagens</a><a href="/area.html" aria-current="location"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></b>Perfil</a></nav>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async()=>{
@@ -66,8 +67,8 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.muted{color:#aaa5b3;line-height:
    const date=post.created_at?new Date(post.created_at).toLocaleString('pt-BR'):'Data não disponível';
    card.innerHTML=media+'<div class="postbody"><h2>'+escapeHtml(post.title)+'</h2><p class="desc">'+escapeHtml(post.description||'Sem descrição')+'</p><div class="meta"><span>'+escapeHtml(date)+'</span><strong>'+Number(post.price_coins||0).toLocaleString('pt-BR')+' moedas</strong></div><p style="margin:12px 0 0"><span class="status">'+escapeHtml(labels[post.status]||post.status)+'</span></p><div class="actions"><button class="btn secondary edit-toggle" type="button">Editar detalhes</button><button class="btn danger delete-post" type="button">Excluir</button></div><form class="editform"><label>Título</label><input name="title" maxlength="80" required value="'+escapeHtml(post.title)+'"><label>Descrição</label><textarea name="description" maxlength="1000" rows="3">'+escapeHtml(post.description||'')+'</textarea><label>Preço em moedas BABO</label><input name="price" type="number" min="0" max="1000000" step="1" required value="'+Number(post.price_coins||0)+'"><div class="actions"><button class="btn save-edit" type="submit">Salvar alterações</button><button class="btn secondary cancel-edit" type="button">Cancelar</button></div></form></div>';
    const editForm=card.querySelector('.editform');
-   card.querySelector('.edit-toggle').addEventListener('click',()=>editForm.classList.toggle('open'));
-   card.querySelector('.cancel-edit').addEventListener('click',()=>editForm.classList.remove('open'));
+   const editToggle=card.querySelector('.edit-toggle');editToggle.setAttribute('aria-expanded','false');editToggle.addEventListener('click',()=>{const open=editForm.classList.toggle('open');editToggle.setAttribute('aria-expanded',String(open));});
+   card.querySelector('.cancel-edit').addEventListener('click',()=>{editForm.classList.remove('open');editToggle.setAttribute('aria-expanded','false');editToggle.focus();});
    editForm.addEventListener('submit',async(event)=>{
     event.preventDefault();
     const title=editForm.elements.title.value.trim();

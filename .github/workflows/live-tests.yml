@@ -1,0 +1,15 @@
+name: LIVE navigation tests
+on:
+  push:
+    branches: [main, fix/perfil-login-seguranca]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  navigation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/live-directory.test.mjs tests/live-transport.test.mjs

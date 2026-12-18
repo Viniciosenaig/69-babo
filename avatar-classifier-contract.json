@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "enabled": false,
+  "input": {
+    "source": "private-storage",
+    "required": [
+      "owner",
+      "objectVersion",
+      "sha256"
+    ],
+    "maxBytes": 5242880,
+    "allowedDecodedFormats": [
+      "webp"
+    ],
+    "maxWidth": 512,
+    "maxHeight": 512
+  },
+  "result": {
+    "required": [
+      "owner",
+      "objectVersion",
+      "sha256",
+      "classifierVersion",
+      "technical",
+      "content",
+      "revoked"
+    ],
+    "technical": [
+      "pass",
+      "fail",
+      "error"
+    ],
+    "content": [
+      "pass",
+      "fail",
+      "unknown",
+      "error"
+    ],
+    "revokedType": "boolean"
+  },
+  "release": {
+    "trustedServerOnly": true,
+    "exactOwnerVersionAndDigest": true,
+    "requireTechnicalPass": true,
+    "requireContentPass": true,
+    "requireExplicitNotRevoked": true,
+    "default": "private"
+  },
+  "provider": null
+}

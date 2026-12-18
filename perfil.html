@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0b0a12"><meta name="description" content="Perfil público no 69 BABO.">
 <link rel="stylesheet" href="/theme.css?v=2"><title>Perfil | 69 BABO</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;padding-bottom:30px}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;padding-bottom:30px}
 .top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px max(18px,calc((100% - 900px)/2));background:#0c0b12e8;backdrop-filter:blur(18px);border-bottom:1px solid #f0448333}
 .logo{font-size:23px;font-weight:950;letter-spacing:2px;color:#fff;text-decoration:none}.logo span{color:#f04483}
 .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:11px;background:linear-gradient(115deg,#e93479,#ff6ba2);border:1px solid #ff9abd66;color:#fff;text-decoration:none;font-weight:800;font-size:13px}
@@ -18,28 +18,43 @@
 .notice{margin-top:18px;padding:17px;border:1px dashed #f0448355;border-radius:15px;background:#f044830a;font-size:13px;line-height:1.6;color:#d8cbd6}
 #message{margin:18px 2px;min-height:24px;color:#ffb4ce;font-size:13px}
 @media(max-width:520px){.profile{align-items:flex-start;padding:19px;gap:13px}.avatar{width:66px;height:66px;border-radius:20px;font-size:27px}.top{padding:13px 15px}}
+.avatar{position:relative;overflow:hidden}.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </style>
-</head>
-<body>
-<header class="top"><a class="logo" href="/">69 <span>BABO</span></a><a class="btn secondary" href="/explorar.html">Explorar</a></header>
+<link rel="stylesheet" href="/social-ui.css?v=1"><link rel="stylesheet" href="/babo-art.css?v=1"><link rel="stylesheet" href="/premium-ui.css?v=4"></head>
+<body class="social-page" data-babo-page="profile" data-ob-dock="true">
+<header class="top"><a class="logo" href="/" aria-label="69 BABO — Início"><img src="/Logo%20neon%20%E2%80%9C69%20BABO%E2%80%9D%20com%20coroa%20e%20LIVE.png" alt="69 BABO" style="display:block;width:clamp(72px,16vw,120px);height:auto;object-fit:contain;border-radius:0"></a><a class="btn secondary" href="/explorar.html">Explorar</a></header>
 <main class="wrap">
-<div class="eyebrow">COMUNIDADE 69 BABO</div>
+<a id="returnLive" class="btn secondary" href="/live" hidden>← Voltar à LIVE</a>
 <p id="message" role="status" aria-live="polite">Carregando perfil...</p>
-<section class="card profile" id="profileCard" hidden>
-<div class="avatar" id="avatar">69</div>
-<div class="info"><h1 id="displayName">Perfil</h1><div class="username" id="username"></div><p class="bio" id="bio"></p></div>
-</section>
+<section class="card profile identity-card" id="profileCard" hidden><div class="identity-cover" aria-hidden="true"></div><div class="identity-body"><div class="avatar" id="avatar">69</div><div class="identity-text"><h1 id="displayName">Perfil</h1><div class="username" id="username"></div><p class="bio" id="bio"></p><div id="ownProfileActions" class="identity-actions" hidden><a href="/area.html#profileEditor" class="btn">Editar meu perfil</a><a href="/seguranca.html" class="btn secondary">Segurança da conta</a></div></div></div></section>
 <section class="notice" id="privacyNotice" hidden><strong>Espaço do criador.</strong><br>As publicações ainda não estão disponíveis nesta página. Elas continuarão privadas até que aprovação, verificação de idade, consentimento e permissões de acesso estejam configurados.</section>
-</main>
+<section class="notice" id="safety" hidden><h2>Segurança</h2><button class="btn secondary" id="blockUser" type="button" disabled>Bloquear perfil</button> <button class="btn secondary" id="reportUser" type="button">Denunciar perfil</button><form id="reportForm" hidden><p><label>Motivo <select id="reportCategory" required><option value="">Selecione</option><option value="harassment">Assédio</option><option value="spam">Spam</option><option value="unsafe_content">Conteúdo inadequado</option><option value="impersonation">Falsidade de identidade</option><option value="underage">Suspeita de menor de idade</option><option value="other">Outro</option></select></label></p><p><label>Detalhes (opcional)<textarea id="reportDetails" maxlength="2000" rows="4" style="display:block;width:100%"></textarea></label></p><button class="btn" type="submit">Enviar denúncia</button></form><p id="safetyStatus" role="status"></p><small>O bloqueio registra sua preferência; a restrição de interações ainda está em desenvolvimento.</small></section></main>
+<nav class="babo-bottom" aria-label="Navegação principal"><a href="/"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/></svg></b>Início</a><a href="/explorar.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></b>Explorar</a><a href="/ao-vivo.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></b>Ao vivo</a><a href="/chat.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9H4l2-5a9 9 0 1 1 15-4Z"/></svg></b>Mensagens</a><a href="/area.html"><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></b>Perfil</a></nav>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async()=>{
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
  const message=document.getElementById('message');
- const username=new URLSearchParams(window.location.search).get('u');
+ const params=new URLSearchParams(location.search);
+ const username=params.get('u');
+ const room=params.get('room');
+ const rooms=['Estúdio BABO','Música e conversa','Conexão BABO','Entretenimento'];
+ if(rooms.includes(room)){const back=document.getElementById('returnLive');back.href='/live?room='+encodeURIComponent(room);back.hidden=false;}
+ if(params.get('demo')==='1'&&rooms.includes(room)&&!username){
+ document.getElementById('displayName').textContent=room;
+ document.getElementById('username').textContent='Sala demonstrativa';
+ document.getElementById('bio').textContent='Esta sala não está vinculada a um criador real.';
+ document.getElementById('avatar').textContent=room[0];
+ document.getElementById('profileCard').dataset.demoRoom=String(rooms.indexOf(room));document.getElementById('profileCard').hidden=false;
+ message.textContent='Prévia de navegação do perfil';return;
+ }
  if(!username||!/^[a-zA-Z0-9_]{3,24}$/.test(username)){message.textContent='Este endereço de perfil não é válido.';return;}
  try{
-  const {data,error}=await client.from('profiles').select('username,display_name,bio').eq('username',username.toLowerCase()).maybeSingle();
+  // Never request account identifiers for an anonymous visitor.
+  const {data:session}=await client.auth.getUser().catch(()=>({data:null}));
+  const fields=session?.user?'user_id,username,display_name,bio':'username,display_name,bio';
+  const {data,error}=await client.from('profiles').select(fields).eq('username',username.toLowerCase()).maybeSingle();
   if(error)throw error;
   if(!data){message.textContent='Este perfil não foi encontrado ou ainda não possui nome de usuário público.';return;}
   const name=data.display_name||'Membro 69 BABO';
@@ -50,6 +65,20 @@
   document.getElementById('profileCard').hidden=false;
   document.getElementById('privacyNotice').hidden=false;
   message.textContent='';
+  if(session?.user?.id===data.user_id&&data.user_id){
+   document.getElementById('ownProfileActions').hidden=false;client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')document.getElementById('ownProfileActions').hidden=true;});
+   try{const {data:photo,error:photoError}=await client.storage.from('profile-avatars').download(data.user_id+'/avatar.webp');if(!photoError&&photo&&photo.type==='image/webp'){const url=URL.createObjectURL(photo);const img=new Image();img.alt='Minha foto de perfil';img.onload=()=>{document.getElementById('avatar').replaceChildren(img);URL.revokeObjectURL(url);};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){img.onload=null;img.remove();URL.revokeObjectURL(url);document.getElementById('avatar').textContent=name.slice(0,1).toUpperCase();}});}}catch{/* Keep initial if private photo unavailable. */}
+   return;
+  }
+  if(!session?.user||!data.user_id)return;
+  const safety=document.getElementById('safety'),status=document.getElementById('safetyStatus'),block=document.getElementById('blockUser'),form=document.getElementById('reportForm');
+  safety.hidden=false;
+  let blocked=false;
+  const refresh=async()=>{const {data:rows,error}=await client.from('babo_blocks').select('blocked_id').eq('blocker_id',session.user.id).eq('blocked_id',data.user_id).limit(1);if(error){status.textContent='Não foi possível consultar bloqueio.';block.disabled=true;return;}blocked=rows.length>0;block.textContent=blocked?'Desbloquear perfil':'Bloquear perfil';block.disabled=false;};
+  block.onclick=async()=>{block.disabled=true;try{const q=blocked?client.from('babo_blocks').delete().eq('blocker_id',session.user.id).eq('blocked_id',data.user_id):client.from('babo_blocks').insert({blocked_id:data.user_id});const {error}=await q;if(error)throw error;status.textContent=blocked?'Bloqueio removido.':'Bloqueio registrado.';}catch{status.textContent='Não foi possível alterar o bloqueio.';}finally{await refresh();}};
+  document.getElementById('reportUser').onclick=()=>{form.hidden=!form.hidden;};
+  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const {error}=await client.from('babo_reports').insert({target_id:data.user_id,category:document.getElementById('reportCategory').value,details:document.getElementById('reportDetails').value.trim()});if(error)throw error;form.reset();form.hidden=true;status.textContent='Denúncia registrada para análise.';}catch{status.textContent='Não foi possível registrar a denúncia.';}finally{btn.disabled=false;}};
+  await refresh();
  }catch(error){
   message.textContent=error.message&&error.message.includes('permission')?'O acesso público aos perfis ainda precisa ser liberado no Supabase.':'Não foi possível carregar o perfil: '+(error.message||'tente novamente.');
  }

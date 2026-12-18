@@ -1,0 +1,474 @@
+{
+  "status": "preview",
+  "currency": "BRL",
+  "packages": [
+    {
+      "coins": 100,
+      "cents": 599,
+      "name": "Boas-vindas",
+      "firstPurchaseOnly": true
+    },
+    {
+      "coins": 180,
+      "cents": 864,
+      "name": "Básico"
+    },
+    {
+      "coins": 605,
+      "cents": 2835,
+      "name": "Bronze"
+    },
+    {
+      "coins": 1230,
+      "cents": 5658,
+      "name": "Prata"
+    },
+    {
+      "coins": 3125,
+      "cents": 14313,
+      "name": "Ouro"
+    },
+    {
+      "coins": 6250,
+      "cents": 28500,
+      "name": "Platina"
+    },
+    {
+      "coins": 10000,
+      "cents": 45500,
+      "name": "Diamante"
+    },
+    {
+      "coins": 19800,
+      "cents": 89892,
+      "name": "Elite"
+    },
+    {
+      "coins": 41250,
+      "cents": 186863,
+      "name": "Royal"
+    },
+    {
+      "coins": 97020,
+      "cents": 436590,
+      "name": "Supreme"
+    }
+  ],
+  "gifts": [
+    {
+      "id": 1,
+      "category": "Popular",
+      "name": "Curtida neon",
+      "coins": 1,
+      "icon": "♥"
+    },
+    {
+      "id": 2,
+      "category": "Popular",
+      "name": "Coração",
+      "coins": 3,
+      "icon": "♡"
+    },
+    {
+      "id": 3,
+      "category": "Popular",
+      "name": "Rosa",
+      "coins": 5,
+      "icon": "🌹"
+    },
+    {
+      "id": 4,
+      "category": "Popular",
+      "name": "Chocolate",
+      "coins": 10,
+      "icon": "🍫"
+    },
+    {
+      "id": 5,
+      "category": "Popular",
+      "name": "Beijo",
+      "coins": 15,
+      "icon": "💋"
+    },
+    {
+      "id": 6,
+      "category": "Popular",
+      "name": "Ursinho",
+      "coins": 20,
+      "icon": "🧸"
+    },
+    {
+      "id": 7,
+      "category": "Popular",
+      "name": "Estrela",
+      "coins": 30,
+      "icon": "★"
+    },
+    {
+      "id": 8,
+      "category": "Popular",
+      "name": "Borboleta",
+      "coins": 50,
+      "icon": "🦋"
+    },
+    {
+      "id": 9,
+      "category": "Popular",
+      "name": "Buquê",
+      "coins": 75,
+      "icon": "💐"
+    },
+    {
+      "id": 10,
+      "category": "Popular",
+      "name": "Diamante",
+      "coins": 100,
+      "icon": "💎"
+    },
+    {
+      "id": 11,
+      "category": "Especial",
+      "name": "Chama neon",
+      "coins": 125,
+      "icon": "🔥"
+    },
+    {
+      "id": 12,
+      "category": "Especial",
+      "name": "Festa neon",
+      "coins": 150,
+      "icon": "🪩"
+    },
+    {
+      "id": 13,
+      "category": "Especial",
+      "name": "Pavão dourado",
+      "coins": 200,
+      "icon": "🦚"
+    },
+    {
+      "id": 14,
+      "category": "Especial",
+      "name": "Coroa real",
+      "coins": 250,
+      "icon": "👑"
+    },
+    {
+      "id": 15,
+      "category": "Especial",
+      "name": "Unicórnio",
+      "coins": 300,
+      "icon": "🦄"
+    },
+    {
+      "id": 16,
+      "category": "Especial",
+      "name": "Golfinho cristal",
+      "coins": 350,
+      "icon": "🐬"
+    },
+    {
+      "id": 17,
+      "category": "Especial",
+      "name": "Show de fogos",
+      "coins": 400,
+      "icon": "🎆"
+    },
+    {
+      "id": 18,
+      "category": "Especial",
+      "name": "Foguete",
+      "coins": 500,
+      "icon": "🚀"
+    },
+    {
+      "id": 19,
+      "category": "Especial",
+      "name": "Águia dourada",
+      "coins": 600,
+      "icon": "🦅"
+    },
+    {
+      "id": 20,
+      "category": "Especial",
+      "name": "Moto futurista",
+      "coins": 750,
+      "icon": "🏍️"
+    },
+    {
+      "id": 21,
+      "category": "Luxo",
+      "name": "Tigre neon",
+      "coins": 850,
+      "icon": "🐅"
+    },
+    {
+      "id": 22,
+      "category": "Luxo",
+      "name": "Dragão",
+      "coins": 1000,
+      "icon": "🐉"
+    },
+    {
+      "id": 23,
+      "category": "Luxo",
+      "name": "Pantera negra",
+      "coins": 1250,
+      "icon": "🐈‍⬛"
+    },
+    {
+      "id": 24,
+      "category": "Luxo",
+      "name": "Leão imperial",
+      "coins": 1500,
+      "icon": "🦁"
+    },
+    {
+      "id": 25,
+      "category": "Luxo",
+      "name": "Fênix de fogo",
+      "coins": 2000,
+      "icon": "🔥"
+    },
+    {
+      "id": 26,
+      "category": "Luxo",
+      "name": "Supercarro",
+      "coins": 2500,
+      "icon": "🏎️"
+    },
+    {
+      "id": 27,
+      "category": "Luxo",
+      "name": "Helicóptero",
+      "coins": 3000,
+      "icon": "🚁"
+    },
+    {
+      "id": 28,
+      "category": "Luxo",
+      "name": "Jato particular",
+      "coins": 4000,
+      "icon": "✈️"
+    },
+    {
+      "id": 29,
+      "category": "Luxo",
+      "name": "Iate",
+      "coins": 5000,
+      "icon": "🛥️"
+    },
+    {
+      "id": 30,
+      "category": "Luxo",
+      "name": "Castelo imperial",
+      "coins": 7500,
+      "icon": "🏰"
+    },
+    {
+      "id": 31,
+      "category": "Lendário",
+      "name": "Galáxia BABO",
+      "coins": 10000,
+      "icon": "🌌"
+    },
+    {
+      "id": 32,
+      "category": "Lendário",
+      "name": "Dragão celestial",
+      "coins": 12000,
+      "icon": "🐉"
+    },
+    {
+      "id": 33,
+      "category": "Lendário",
+      "name": "Universo infinito",
+      "coins": 15000,
+      "icon": "🪐"
+    },
+    {
+      "id": 34,
+      "category": "Lendário",
+      "name": "Império de diamantes",
+      "coins": 18000,
+      "icon": "💎"
+    },
+    {
+      "id": 35,
+      "category": "Exclusivo",
+      "name": "BABO Neon",
+      "coins": 69,
+      "icon": "69"
+    },
+    {
+      "id": 36,
+      "category": "Exclusivo",
+      "name": "BABO Gold",
+      "coins": 690,
+      "icon": "69"
+    },
+    {
+      "id": 37,
+      "category": "Exclusivo",
+      "name": "BABO Diamond",
+      "coins": 1690,
+      "icon": "69"
+    },
+    {
+      "id": 38,
+      "category": "Exclusivo",
+      "name": "BABO Hologram",
+      "coins": 3690,
+      "icon": "69"
+    },
+    {
+      "id": 39,
+      "category": "Exclusivo",
+      "name": "BABO Royal",
+      "coins": 6900,
+      "icon": "69"
+    },
+    {
+      "id": 40,
+      "category": "Exclusivo",
+      "name": "69 BABO SUPREME",
+      "coins": 20000,
+      "icon": "69"
+    }
+  ],
+  "finance": {
+    "platformPercent": 70,
+    "creatorPercent": 30,
+    "firstWithdrawalCents": 5000,
+    "subsequentWithdrawalCents": 10000,
+    "manual": true,
+    "buyerCoinMicrosBRL": 45000,
+    "creatorCoinMicrosBRL": 13500,
+    "platformCoinMicrosBRL": 31500,
+    "transferFeesPaidBy": "creator",
+    "firstPurchaseMinCoins": 100,
+    "subsequentPurchaseMinCoins": 180,
+    "withdrawalPayment": {
+      "method": "PIX",
+      "deadlineBusinessDays": 5,
+      "deadlineStartsAt": "request",
+      "timezone": "America/Sao_Paulo",
+      "verifiedOwnerOnly": true,
+      "reserveOnRequest": true,
+      "manual": true
+    }
+  },
+  "premium": {
+    "monthlyCents": 1990,
+    "quarterlyCents": 4990,
+    "annualCents": 17990,
+    "creatorMonthlyRangeCents": [
+      1490,
+      4990
+    ],
+    "photoCoins": [
+      25,
+      150
+    ],
+    "videoCoins": [
+      100,
+      500
+    ],
+    "liveCoins": [
+      30,
+      20000
+    ],
+    "liveAccess": {
+      "minimumGiftCoins": 30,
+      "creatorSelectsGift": true,
+      "validity": "singleBroadcast",
+      "reentryFree": true,
+      "automaticCharge": false
+    }
+  },
+  "awards": {
+    "status": "preview",
+    "frequency": "monthly",
+    "maxEligibleNetProfitPercent": 20,
+    "manualApproval": true,
+    "creditAsGift": true,
+    "tiers": [
+      {
+        "from": 1,
+        "to": 1,
+        "coins": 27777,
+        "minProfitCents": 250000
+      },
+      {
+        "from": 2,
+        "to": 2,
+        "coins": 19444,
+        "minProfitCents": 175000
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "coins": 11111,
+        "minProfitCents": 100000
+      },
+      {
+        "from": 5,
+        "to": 5,
+        "coins": 5555,
+        "minProfitCents": 50000
+      },
+      {
+        "from": 6,
+        "to": 20,
+        "coins": 1111,
+        "minProfitCents": 10000
+      }
+    ]
+  },
+  "contentUnlock": {
+    "enabled": false,
+    "currency": "coins",
+    "method": "catalog_gift",
+    "minimumCoins": 30,
+    "freePreview": true,
+    "oneTimePurchase": true,
+    "levels": [
+      {
+        "id": "beginner",
+        "label": "Iniciante",
+        "photoMax": 60,
+        "videoMax": 100
+      },
+      {
+        "id": "growing",
+        "label": "Em crescimento",
+        "photoMax": 90,
+        "videoMax": 200
+      },
+      {
+        "id": "highlight",
+        "label": "Destaque",
+        "photoMax": 120,
+        "videoMax": 350
+      },
+      {
+        "id": "elite",
+        "label": "Elite",
+        "photoMax": 150,
+        "videoMax": 500
+      }
+    ],
+    "surfaces": [
+      "chat",
+      "moments",
+      "profile"
+    ],
+    "requiresVerifiedAge": true,
+    "requiresModeration": true
+  },
+  "rechargeSelection": {
+    "mode": "official_packages_only",
+    "paymentsEnabled": false,
+    "requiresConfirmation": true
+  }
+}

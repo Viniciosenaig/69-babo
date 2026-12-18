@@ -13,8 +13,8 @@ Plataforma digital para criadores de conteúdo maiores de 18 anos. Projeto em de
 - Carteira de moedas, histórico financeiro e solicitações de saque.
 
 ## Regras financeiras definidas
-- Comissão da plataforma: **60%**.
-- Participação do criador: **40%**.
+- Comissão da plataforma: **70%**.
+- Participação do criador: **30%**.
 - Saques: **manuais**, com valor mínimo de **R$ 50,00**.
 - Taxas de transferência/saque: por conta do criador.
 - Pacotes de moedas:

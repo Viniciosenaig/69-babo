@@ -8,14 +8,15 @@
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top right,#3b1429 0,transparent 38%),#101014;color:#fff;font:16px system-ui,Arial}.top{padding:20px 5%;border-bottom:1px solid #ffffff18}.top a{color:#fff;text-decoration:none;font-size:23px;font-weight:900}.top span{color:#f04483}.wrap{max-width:520px;margin:40px auto;padding:20px}.card{background:#1b1b22;border:1px solid #ffffff18;border-radius:18px;padding:24px}h1{margin-top:0}.muted{color:#aaa;line-height:1.5}label{display:block;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid #555;border-radius:9px;background:#111;color:#fff;font:inherit}.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#ddd}.check input{width:auto;margin-top:4px}button{width:100%;padding:13px;border:0;border-radius:10px;background:#f04483;color:white;font-weight:800;font-size:16px;margin-top:16px}button.secondary{background:#333}button:disabled{opacity:.6}.switch{display:flex;gap:8px;margin-bottom:20px}.switch button{margin:0}.switch button[aria-pressed=true]{background:#f04483}.switch button[aria-pressed=false]{background:#333}#message{min-height:24px;color:#ffb4ce;font-size:14px;line-height:1.5}.foot{font-size:12px;color:#999;margin-top:18px;line-height:1.5}
 body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),radial-gradient(ellipse at 10% 70%,#25143b66,transparent 40%),linear-gradient(135deg,#09090e,#111019);overflow-x:hidden}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:38px 38px}.top{position:relative;z-index:1;background:#0c0b1288;backdrop-filter:blur(16px);border-bottom:1px solid #f0448333}.top a{letter-spacing:2px;text-shadow:0 0 22px #f0448366}.wrap{position:relative;z-index:1;max-width:540px;margin:54px auto}.card{background:linear-gradient(145deg,#292331ed,#17151ff5);border:1px solid #f0448344;border-radius:22px;box-shadow:0 24px 70px #0008,0 0 40px #f0448310,inset 0 1px #ffffff15;backdrop-filter:blur(14px)}h1{font-size:34px;letter-spacing:-.04em}input{border:1px solid #ffffff25;background:#0c0b12;border-radius:11px;transition:border-color .2s,box-shadow .2s}input:focus{outline:none;border-color:#f04483;box-shadow:0 0 0 3px #f0448322}button{background:linear-gradient(115deg,#e93479,#ff6ba2);box-shadow:0 8px 26px #f0448340;border:1px solid #ff9abd66;cursor:pointer;transition:transform .2s}button:hover{transform:translateY(-2px)}.switch{padding:5px;border:1px solid #ffffff1c;border-radius:13px;background:#0c0b12}.switch button{border-radius:9px}.switch button[aria-pressed=false]{background:transparent;box-shadow:none}#message{padding-top:6px}@media(max-width:600px){.wrap{margin:25px auto;padding:14px}.card{padding:20px}}
+.top{display:flex;align-items:center;justify-content:center;padding:8px 5%}.top a{display:flex;align-items:center}.official-logo{display:block;width:clamp(92px,20vw,155px);height:auto;object-fit:contain;filter:drop-shadow(0 0 12px #f0448355)}
 </style>
 <link rel="stylesheet" href="/theme.css?v=1">
-</head>
-<body>
-<header class="top"><a href="/">69 <span>BABO</span></a></header>
+<link rel="stylesheet" href="/babo-art.css?v=1"><link rel="stylesheet" href="/premium-ui.css?v=1"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/mobile-entry.css?v=1"></head>
+<body data-babo-page="login">
+<header class="top"><a href="/" aria-label="69 BABO — Início"><img class="official-logo" src="/Logo%20neon%20%E2%80%9C69%20BABO%E2%80%9D%20com%20coroa%20e%20LIVE.png" alt="69 BABO" width="512" height="512"></a></header>
 <main class="wrap">
 <section class="card">
-<h1>Minha conta</h1>
+<h1 id="account-heading">Minha conta</h1>
 <p class="muted">Crie uma única conta para comprar conteúdos e, quando os recursos forem liberados, também publicar e ganhar moedas e presentes.</p>
 <div class="switch">
 <button type="button" id="loginTab" aria-pressed="true">Entrar</button>
@@ -25,15 +26,16 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 <label for="email">E-mail</label>
 <input id="email" type="email" autocomplete="email" required>
 <label for="password">Senha</label>
-<input id="password" type="password" autocomplete="current-password" minlength="8" required>
+<div class="password-field"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button type="button" id="password-toggle" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <div id="ageBox" hidden>
-<label class="check"><input id="ageConfirm" type="checkbox"><span>Confirmo que tenho 18 anos ou mais e aceito os termos da plataforma.</span></label>
+<label class="check"><input id="ageConfirm" type="checkbox"><span>Confirmo que tenho 18 anos ou mais.</span></label>
+<label class="check"><input id="termsConfirm" type="checkbox"><span>Li e aceito as <a href="/termos-moedas.html" target="_blank" rel="noopener" style="color:#ff9ac5">condições de compra e utilização de moedas</a>. Compras e gastos são voluntários.</span></label>
 </div>
 <button id="submitButton" type="submit">Entrar</button>
 <p id="message" role="status" aria-live="polite"></p>
 </form>
 <p class="foot">Sua conta é única para todas as funções. A publicação, monetização e lives dependerão da verificação de idade e identidade e da liberação segura desses recursos.</p>
-</section>
+<a class="install-login-link" href="/#app-install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/><path d="M9 12h6m-3-3v6"/></svg><span>Adicionar 69 BABO à tela inicial</span><span aria-hidden="true">→</span></a></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -49,7 +51,17 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
   const ageConfirm = document.getElementById('ageConfirm');
   const submitButton = document.getElementById('submitButton');
   const message = document.getElementById('message');
+  const termsConfirm = document.getElementById('termsConfirm');
   let mode = 'login';
+  let busy = false;
+  function syncSubmit(){ submitButton.disabled = busy || (mode === 'signup' && (!ageConfirm.checked || !termsConfirm.checked)); }
+  ageConfirm.addEventListener('change', syncSubmit);
+  termsConfirm.addEventListener('change', syncSubmit);
+
+  // Se já houver uma sessão ativa, não peça o login novamente.
+  supabase.auth.getSession().then(({ data, error }) => {
+    if (!error && data.session) window.location.replace('/');
+  });
 
   function setMode(next) {
     mode = next;
@@ -57,6 +69,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
     signupTab.setAttribute('aria-pressed', String(mode === 'signup'));
     ageBox.hidden = mode !== 'signup';
     ageConfirm.required = mode === 'signup';
+    termsConfirm.required = mode === 'signup';
+    syncSubmit();
     submitButton.textContent = mode === 'login' ? 'Entrar' : 'Criar minha conta';
     document.getElementById('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
     message.textContent = '';
@@ -66,7 +80,8 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    submitButton.disabled = true;
+    busy = true;
+    syncSubmit();
     message.textContent = 'Aguarde...';
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -76,28 +91,37 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
           message.textContent = 'Confirme que você tem 18 anos ou mais para continuar.';
           return;
         }
+        if (!termsConfirm.checked) { message.textContent = "Aceite as condições para continuar."; return; }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin + '/' }
+          options: { emailRedirectTo: window.location.origin + '/', data: { coin_terms_version: '1', coin_terms_accepted: true } }
         });
         if (error) throw error;
-        message.textContent = data.session
-          ? 'Conta criada. Você já pode entrar.'
-          : 'Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.';
+        if (data.session) {
+          message.textContent = 'Conta criada! Abrindo o início...';
+          window.location.replace('/');
+          return;
+        }
+        message.textContent = 'Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.';
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         if (!data.session) throw new Error('Login confirmado, mas a sessão não foi encontrada. Tente novamente.');
+        message.textContent = 'Acesso realizado! Abrindo o início...';
         window.location.replace('/');
+        return;
       }
     } catch (error) {
       message.textContent = error && error.message ? error.message : 'Não foi possível concluir. Tente novamente.';
     } finally {
-      submitButton.disabled = false;
+      busy = false;
+      syncSubmit();
     }
   });
 })();
 </script>
+<script src="/app-install.js?v=1" defer></script>
 </body>
 </html>
+<!-- Preview build: validar cadastro e aceite dos termos -->

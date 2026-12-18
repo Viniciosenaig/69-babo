@@ -1,0 +1,15 @@
+name: Finance reference tests
+on:
+  push:
+    branches: [fix/perfil-login-seguranca, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  finance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/finance-model.test.mjs
