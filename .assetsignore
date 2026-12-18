@@ -6,3 +6,8 @@ wrangler.jsonc
 .env*
 
 69-babo-icones.zip
+
+# Internal development and acceptance documents
+**/*.md
+tests/**
+beta-public/**
