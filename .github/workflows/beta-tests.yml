@@ -1,0 +1,17 @@
+name: Beta closed session tests
+on:
+  push:
+    branches: [beta-fechado]
+  pull_request:
+    branches: [fix/perfil-login-seguranca]
+    paths: [beta-public/beta.js, tests/beta-session.test.cjs, .github/workflows/beta-tests.yml]
+permissions:
+  contents: read
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check beta-public/beta.js
+      - run: node --test tests/beta-session.test.cjs
