@@ -1,0 +1,25 @@
+/* Obsidian: mobile entry and PWA controls. */
+.app-install{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);gap:20px;align-items:start;padding:24px!important;border:1px solid #ff78aa42!important;border-radius:22px!important;background:radial-gradient(ellipse at 10% 0,#6f204d55,transparent 65%),linear-gradient(130deg,#211627,#101017)!important;box-shadow:0 18px 50px #08060b80;scroll-margin-top:90px}
+.install-emblem{width:76px;height:76px;border-radius:23px;display:grid;place-items:center;background:linear-gradient(145deg,#402337,#171321);color:#ffa8ca;border:1px solid #ff9fc86b;box-shadow:inset 0 1px #fff3,0 8px 26px #f0448322}
+.install-emblem svg{width:43px;height:43px;filter:drop-shadow(0 0 9px #f0448399)}
+.install-content h2{font-size:clamp(20px,3vw,26px);margin:0 0 6px;letter-spacing:-.035em;color:#fff}
+.install-content p{font-size:13px;line-height:1.55;color:#c8bdce;margin:0 0 14px}
+.install-content .install-action{margin:0 0 14px;min-height:44px;cursor:pointer}
+.install-action[hidden],#install-guide[hidden]{display:none!important}
+#install-guide{border-top:1px solid #fff2;padding-top:12px}
+#install-guide summary{cursor:pointer;min-height:30px;color:#ffacce;font-size:13px;font-weight:700}
+.install-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.install-steps>div{padding:13px;border:1px solid #fff2;border-radius:13px;background:#09080d77}
+.install-steps strong{font-size:13px;color:#fff}
+.install-steps p{margin:5px 0 0;font-size:12px}
+.install-content .install-note{font-size:11px;margin:10px 0 0}
+body[data-babo-page="login"] .password-field{position:relative}
+body[data-babo-page="login"] .password-field input{padding-right:64px!important}
+body[data-babo-page="login"] button.password-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%)!important;width:48px!important;height:40px!important;min-height:0!important;margin:0!important;padding:8px!important;border:1px solid #fff2!important;border-radius:9px!important;display:grid!important;place-items:center;background:#211a29!important;color:#ffb2d0!important;box-shadow:none!important}
+.password-toggle svg{width:22px;height:22px}
+body[data-babo-page="login"] button.password-toggle[aria-pressed="true"]{background:#602b4b!important;border-color:#ff8db5!important}
+body[data-babo-page="login"] .install-login-link{display:flex;align-items:center;gap:9px;border-top:1px solid #ffffff1f;margin-top:18px;padding:15px 0 0;color:#ffb2d0;font-size:13px;text-decoration:none}
+.install-login-link svg{width:20px;height:20px;flex:none}
+.install-login-link span:last-child{margin-left:auto}
+.app-install button:focus-visible,.app-install summary:focus-visible,.password-toggle:focus-visible,.install-login-link:focus-visible{outline:2px solid #ffb8d6;outline-offset:4px}
+@media(max-width:500px){.app-install{grid-template-columns:48px minmax(0,1fr);gap:12px;padding:16px!important}.install-emblem{width:48px;height:48px;border-radius:15px}.install-emblem svg{width:29px;height:29px}.install-steps{grid-template-columns:1fr}}
