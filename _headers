@@ -1,0 +1,55 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+# Account and administrative routes must not persist in HTTP caches.
+/conta*
+  Cache-Control: no-store
+/recuperar*
+  Cache-Control: no-store
+/area*
+  Cache-Control: no-store
+/admin*
+  Cache-Control: no-store
+/moderacao*
+  Cache-Control: no-store
+/privacidade*
+  Cache-Control: no-store
+/verificacao*
+  Cache-Control: no-store
+/seguranca*
+  Cache-Control: no-store
+/chat*
+  Cache-Control: no-store
+/wallet*
+  Cache-Control: no-store
+/publicar*
+  Cache-Control: no-store
+/minhas-publicacoes*
+  Cache-Control: no-store
+/perfil*
+  Cache-Control: no-store
+/live*
+  Cache-Control: no-store
+/ao-vivo*
+  Cache-Control: no-store
+
+/equipe*
+  Cache-Control: no-store
+/penalidades*
+  Cache-Control: no-store
+/recursos*
+  Cache-Control: no-store
+/connect*
+  Cache-Control: no-store
+/gifts*
+  Cache-Control: no-store
+/ranking*
+  Cache-Control: no-store
+/explorar*
+  Cache-Control: no-store
+/auth-gate.js
+  Cache-Control: no-store
