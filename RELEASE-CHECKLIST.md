@@ -48,3 +48,8 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Bloqueio restritivo de upload/alteração direto nos buckets de criadores, bem como inserção e edição nas tabelas de publicações. Leitura privada e exclusão existentes preservadas; avatares fora do bloqueio.
 - [x] Interface comunica a suspensão de envios/edições; rota de verificação e guia de critérios de autorização adicionados.
 - [ ] Integrar e homologar verificação externa e consentimento independente de participantes. CONTENT-REVIEW.md documenta condições de desbloqueio; não constitui uma implementação completa de verificação.
+
+## Documentos e privacidade
+- [x] Minutas públicas da beta, links no cadastro e segurança, registro versionado por conta, central de solicitações e fila OWNER com AAL2.
+- [x] Testes de isolamento, bloqueio de resposta pelo próprio usuário, exigência de AAL2 e registro de responsável/data. Resposta não exclui conta nem realiza automaticamente o pedido.
+- [ ] Definir identidade do controlador, contato público (inclusive pessoas sem conta), finalidades e bases legais aplicáveis, retenção, fornecedores/transferências, atendimento com responsáveis e prazos, revisão jurídica final e aceite comercial específico. Minutas beta não são documentos definitivos.

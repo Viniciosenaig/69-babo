@@ -29,13 +29,13 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 <div class="password-field"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button type="button" id="password-toggle" class="password-toggle" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <div id="ageBox" hidden>
 <label class="check"><input id="ageConfirm" type="checkbox"><span>Confirmo que tenho 18 anos ou mais.</span></label>
-<label class="check"><input id="termsConfirm" type="checkbox"><span>Li e aceito as <a href="/termos-moedas.html" target="_blank" rel="noopener" style="color:#ff9ac5">condições de compra e utilização de moedas</a>. Compras e gastos são voluntários.</span></label>
+<label class="check"><input id="betaTerms" type="checkbox"><span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener" style="color:#ff9ac5">termos da versão beta</a>.</span></label><label class="check"><input id="privacyNotice" type="checkbox"><span>Li o <a href="/privacidade.html" target="_blank" rel="noopener" style="color:#ff9ac5">aviso de privacidade</a>.</span></label><label class="check"><input id="termsConfirm" type="checkbox"><span>Li e aceito as <a href="/termos-moedas.html" target="_blank" rel="noopener" style="color:#ff9ac5">condições de compra e utilização de moedas</a>. Compras e gastos são voluntários.</span></label>
 </div>
 <button id="submitButton" type="submit">Entrar</button>
 <p id="forgotPassword" style="text-align:center;margin:14px 0 4px"><a href="/recuperar.html" style="color:#ffc8e0">Esqueci minha senha</a></p>
 <p id="message" role="status" aria-live="polite"></p>
 </form>
-<p class="foot">Sua conta é única para todas as funções. A publicação, monetização e lives dependerão da verificação de idade e identidade e da liberação segura desses recursos.</p>
+<p><a href="/termos.html" style="color:#ff9ac5">Termos beta</a> · <a href="/privacidade.html" style="color:#ff9ac5">Privacidade</a></p><p class="foot">Sua conta é única para todas as funções. A publicação, monetização e lives dependerão da verificação de idade e identidade e da liberação segura desses recursos.</p>
 <a class="install-login-link" href="/#app-install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/><path d="M9 12h6m-3-3v6"/></svg><span>Adicionar 69 BABO à tela inicial</span><span aria-hidden="true">→</span></a></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -53,12 +53,13 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
   const submitButton = document.getElementById('submitButton');
   const message = document.getElementById('message');
   const termsConfirm = document.getElementById('termsConfirm');
+  const betaTerms=document.getElementById("betaTerms"),privacyNotice=document.getElementById("privacyNotice");
   if(new URLSearchParams(location.search).get('required')==='1')document.getElementById('requiredLogin').hidden=false;
   let mode = 'login';
   let busy = false;
-  function syncSubmit(){ submitButton.disabled = busy || (mode === 'signup' && (!ageConfirm.checked || !termsConfirm.checked)); }
+  function syncSubmit(){ submitButton.disabled = busy || (mode === 'signup' && (!ageConfirm.checked || !termsConfirm.checked || !betaTerms.checked || !privacyNotice.checked)); }
   ageConfirm.addEventListener('change', syncSubmit);
-  termsConfirm.addEventListener('change', syncSubmit);
+  termsConfirm.addEventListener('change', syncSubmit);betaTerms.addEventListener('change',syncSubmit);privacyNotice.addEventListener('change',syncSubmit);
 
   // Se já houver uma sessão ativa, não peça o login novamente.
   supabase.auth.getUser().then(({ data, error }) => {
@@ -72,7 +73,7 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
     ageBox.hidden = mode !== 'signup';
     document.getElementById('forgotPassword').hidden=mode==='signup';
     ageConfirm.required = mode === 'signup';
-    termsConfirm.required = mode === 'signup';
+    termsConfirm.required = mode === 'signup';betaTerms.required=privacyNotice.required=mode==='signup';
     syncSubmit();
     submitButton.textContent = mode === 'login' ? 'Entrar' : 'Criar minha conta';
     document.getElementById('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
@@ -94,7 +95,7 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
           message.textContent = 'Confirme que você tem 18 anos ou mais para continuar.';
           return;
         }
-        if (!termsConfirm.checked) { message.textContent = "Aceite as condições para continuar."; return; }
+        if (!termsConfirm.checked||!betaTerms.checked||!privacyNotice.checked) { message.textContent = "Aceite as condições para continuar."; return; }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -102,11 +103,12 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
         });
         if (error) throw error;
         if (data.session) {
+          try{const {acceptDocuments}=await import('/privacy-center.mjs?v=1');await acceptDocuments(supabase,betaTerms.checked,privacyNotice.checked);}catch{/* A conta existe; o aceite pode ser registrado na central após entrar. */}
           message.textContent = 'Conta criada! Abrindo o início...';
           window.location.replace('/');
           return;
         }
-        message.textContent = 'Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.';
+        message.textContent = 'Cadastro iniciado! Confira seu e-mail. Depois de entrar, confirme os documentos na Central de privacidade.';
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
