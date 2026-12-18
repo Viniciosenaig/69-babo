@@ -1,0 +1,17 @@
+name: OWNER MFA tests
+on:
+  push:
+    branches: [main, auditoria-seguranca-20261218]
+    paths: [admin.html, tests/owner-mfa.test.cjs, .github/workflows/owner-mfa-tests.yml]
+  pull_request:
+    branches: [main]
+    paths: [admin.html, tests/owner-mfa.test.cjs, .github/workflows/owner-mfa-tests.yml]
+permissions:
+  contents: read
+jobs:
+  mfa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/owner-mfa.test.cjs
