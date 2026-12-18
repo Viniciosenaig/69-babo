@@ -1,0 +1,15 @@
+name: Chat inbox tests
+on:
+  push:
+    branches: [auditoria-seguranca-20261218, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/chat-inbox.test.mjs tests/official-chat.test.mjs
