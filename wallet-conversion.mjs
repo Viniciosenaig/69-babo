@@ -3,7 +3,7 @@ export function validateFinance(f){
  const fields=['buyerCoinMicrosBRL','creatorCoinMicrosBRL','platformCoinMicrosBRL','creatorPercent','platformPercent','firstWithdrawalCents','subsequentWithdrawalCents'];
  if(!f||fields.some(k=>!Number.isSafeInteger(f[k])||f[k]<=0))throw Error('Configuração financeira inválida');
  const [buyer,creator,platform]=[f.buyerCoinMicrosBRL,f.creatorCoinMicrosBRL,f.platformCoinMicrosBRL].map(BigInt);
- if(f.creatorPercent+f.platformPercent!==100||creator+platform!==buyer||creator*100n!==buyer*BigInt(f.creatorPercent)||platform*100n!==buyer*BigInt(f.platformPercent))throw Error('Divisão financeira inconsistente');
+ if(f.creatorPercent!==30||f.platformPercent!==70||creator+platform!==buyer||creator*100n!==buyer*BigInt(f.creatorPercent)||platform*100n!==buyer*BigInt(f.platformPercent))throw Error('Divisão financeira inconsistente');
  return f;
 }
 export function estimatedGiftCents(coins,finance){
