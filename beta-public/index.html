@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/beta.css">
-<script src="/supabase.js" defer></script><script src="/beta.js" defer></script>
+<script src="/supabase.js" defer></script><script src="/beta-chat.js" defer></script><script src="/beta.js" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="/" aria-label="69 BABO, início"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span></header>
@@ -27,6 +27,12 @@
 </details></section>
 <section id="member-panel" hidden>
 <div class="member-bar"><h2>Minha área</h2><button id="sign-out" class="secondary" type="button">Sair</button></div>
+<section class="card beta-chat" aria-labelledby="chat-heading">
+<h2 id="chat-heading">Mensagens</h2><p id="chat-status" role="status">Mensagens aguardando homologação.</p>
+<div id="chat-workspace" hidden>
+<div id="chat-inbox"><form id="chat-request"><label>Nova conversa <input id="chat-username" placeholder="Nome de usuário" maxlength="25" autocomplete="off" required></label><button type="submit">Solicitar conversa</button></form><button type="button" id="chat-refresh" class="secondary">Atualizar conversas</button><div id="chat-list"></div></div>
+<div id="chat-detail" hidden><div class="chat-top"><button type="button" id="chat-back" class="secondary" aria-label="Voltar às conversas">‹ Voltar</button><h3 id="chat-title"></h3></div><div id="chat-decisions" hidden><button type="button" id="chat-accept">Aceitar</button><button type="button" id="chat-decline" class="secondary">Recusar</button></div><div id="chat-messages" aria-live="polite"></div><form id="chat-compose" hidden><p id="chat-reply"></p><button type="button" id="chat-cancel-reply" class="secondary" hidden>Cancelar resposta</button><label>Mensagem de teste <textarea id="chat-body" maxlength="2000" rows="2" required placeholder="Escreva uma mensagem fictícia"></textarea></label><button type="submit">Enviar</button></form></div>
+</div></section>
 <div class="columns">
 <section class="card"><h2>Meu perfil</h2><form id="profile-form"><label>Nome fictício <input id="profile-name" name="display_name" required maxlength="40" placeholder="Ex.: Pessoa Teste"></label><label>Usuário <input id="profile-username" name="username" required minlength="3" maxlength="24" pattern="[a-z0-9_]+" autocapitalize="off" placeholder="exemplo_teste"></label><label>Bio fictícia <textarea id="profile-bio" name="bio" maxlength="280" rows="3"></textarea></label><button type="submit">Salvar perfil</button><p class="form-status" role="status"></p></form></section>
 <section class="card"><h2>Enviar arquivo de teste</h2><p>Somente material fictício. Não use fotos pessoais. Este envio ficará privado e só aparecerá na sua conta.</p><form id="post-form"><label>Título <input id="post-title" name="title" required maxlength="80"></label><label>Descrição <textarea id="post-description" name="description" maxlength="1000" rows="3"></textarea></label><label>Foto ou vídeo fictício <input id="post-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required></label><p class="tip">Até 15 MB por foto ou 50 MB por vídeo.</p><button type="submit">Salvar como privado</button><p class="form-status" role="status"></p></form></section>
