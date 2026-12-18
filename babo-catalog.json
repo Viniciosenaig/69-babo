@@ -337,14 +337,14 @@
     }
   ],
   "finance": {
-    "platformPercent": 60,
-    "creatorPercent": 40,
+    "platformPercent": 70,
+    "creatorPercent": 30,
     "firstWithdrawalCents": 5000,
     "subsequentWithdrawalCents": 10000,
     "manual": true,
     "buyerCoinMicrosBRL": 45000,
-    "creatorCoinMicrosBRL": 18000,
-    "platformCoinMicrosBRL": 27000,
+    "creatorCoinMicrosBRL": 13500,
+    "platformCoinMicrosBRL": 31500,
     "transferFeesPaidBy": "creator",
     "firstPurchaseMinCoins": 100,
     "subsequentPurchaseMinCoins": 180,

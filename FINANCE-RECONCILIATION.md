@@ -4,7 +4,7 @@ Estado: operações reais bloqueadas. Este documento define requisitos pendentes
 
 ## Conciliação
 - Moedas compradas não são sacáveis.
-- Ganhos de presentes: 18.000 micros de BRL por moeda, antes de taxas.
+- Ganhos de presentes, na referência de 45.000 micros de BRL por moeda: 13.500 micros (30%) para o criador e 31.500 micros (70%) para a plataforma, antes de taxas.
 - Estorno integral: compensar débito do comprador e ganhos do destinatário exatamente uma vez.
 - Conciliar registros legados antes de calcular saldo sacável. Não misturar totais de origens diferentes sem rastreabilidade.
 - Serializar alterações de saldo por conta; testar concorrência, duplicidade e falhas.
