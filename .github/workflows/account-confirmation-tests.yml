@@ -1,0 +1,17 @@
+name: Account confirmation tests
+on:
+  push:
+    branches: [main, auditoria-seguranca-20261218]
+    paths: [conta.html, tests/account-confirmation.test.cjs, .github/workflows/account-confirmation-tests.yml]
+  pull_request:
+    branches: [main]
+    paths: [conta.html, tests/account-confirmation.test.cjs, .github/workflows/account-confirmation-tests.yml]
+permissions:
+  contents: read
+jobs:
+  confirmation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/account-confirmation.test.cjs
