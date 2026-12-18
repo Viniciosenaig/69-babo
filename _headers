@@ -5,7 +5,7 @@
   Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
   X-Robots-Tag: noindex, nofollow, noarchive
 
-# Preview account and administrative documents must not persist in HTTP caches.
+# Account and administrative routes must not persist in HTTP caches.
 /conta*
   Cache-Control: no-store
 /recuperar*
@@ -35,4 +35,21 @@
 /live*
   Cache-Control: no-store
 /ao-vivo*
+  Cache-Control: no-store
+
+/equipe*
+  Cache-Control: no-store
+/penalidades*
+  Cache-Control: no-store
+/recursos*
+  Cache-Control: no-store
+/connect*
+  Cache-Control: no-store
+/gifts*
+  Cache-Control: no-store
+/ranking*
+  Cache-Control: no-store
+/explorar*
+  Cache-Control: no-store
+/auth-gate.js
   Cache-Control: no-store
