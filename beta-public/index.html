@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0b15">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>69 BABO · Beta fechado</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/beta.css">
+<script src="/supabase.js" defer></script><script src="/beta.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/" aria-label="69 BABO, início"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span></header>
+<main>
+<section class="hero"><p class="eyebrow">ACESSO RESTRITO · 18+</p><h1>Seu primeiro acesso ao 69 BABO.</h1><p>Versão de teste, exclusiva para convidados. Use somente perfis fictícios e arquivos sem pessoas identificáveis ou informações pessoais.</p><ul class="chips"><li>Sem cobrança</li><li>Sem transmissão pública</li><li>Arquivos privados</li></ul></section>
+<noscript><p class="card">Ative o JavaScript para acessar o beta. O conteúdo privado não é entregue sem autenticação.</p></noscript>
+<p id="app-status" role="status" aria-live="polite">Verificando acesso…</p>
+<section id="auth-panel" class="card" hidden>
+<h2>Entrar com convite</h2><p>Use o e-mail autorizado para o beta. Não use sua senha do site principal.</p>
+<form id="sign-in"><label>E-mail <input id="login-email" name="email" type="email" autocomplete="username" required maxlength="254"></label><label>Senha <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit">Entrar</button></form>
+<details id="registration"><summary>Primeiro acesso? Criar conta convidada</summary><p>A conta só será criada para e-mails previamente autorizados. Se você não recebeu autorização, não tente cadastrar outro e-mail.</p>
+<form id="sign-up"><label>E-mail autorizado <input id="signup-email" name="email" type="email" autocomplete="username" required maxlength="254"></label><label>Crie uma senha exclusiva para o beta <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label class="check"><input id="signup-age" name="age" type="checkbox" required> Tenho 18 anos ou mais.</label><label class="check"><input id="signup-terms" name="terms" type="checkbox" required> Aceito usar apenas material fictício e manter minhas credenciais em sigilo. Não publicarei imagens de pessoas, conteúdo explícito ou dados pessoais.</label><button type="submit">Criar minha conta</button></form>
+</details></section>
+<section id="member-panel" hidden>
+<div class="member-bar"><h2>Minha área</h2><button id="sign-out" class="secondary" type="button">Sair</button></div>
+<div class="columns">
+<section class="card"><h2>Meu perfil</h2><form id="profile-form"><label>Nome fictício <input id="profile-name" name="display_name" required maxlength="40" placeholder="Ex.: Pessoa Teste"></label><label>Usuário <input id="profile-username" name="username" required minlength="3" maxlength="24" pattern="[a-z0-9_]+" autocapitalize="off" placeholder="exemplo_teste"></label><label>Bio fictícia <textarea id="profile-bio" name="bio" maxlength="280" rows="3"></textarea></label><button type="submit">Salvar perfil</button><p class="form-status" role="status"></p></form></section>
+<section class="card"><h2>Enviar arquivo de teste</h2><p>Somente material fictício. Não use fotos pessoais. Este envio ficará privado e só aparecerá na sua conta.</p><form id="post-form"><label>Título <input id="post-title" name="title" required maxlength="80"></label><label>Descrição <textarea id="post-description" name="description" maxlength="1000" rows="3"></textarea></label><label>Foto ou vídeo fictício <input id="post-file" name="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required></label><p class="tip">Até 15 MB por foto ou 50 MB por vídeo.</p><button type="submit">Salvar como privado</button><p class="form-status" role="status"></p></form></section>
+<section class="card"><h2>Minhas publicações privadas</h2><div id="my-posts" aria-live="polite"></div><p id="media-status" class="form-status" role="status"></p></section>
+<section class="card"><h2>Denunciar perfil de teste</h2><form id="report-form"><label>Usuário alvo <input id="report-target" name="username" required minlength="3" maxlength="24" pattern="[a-z0-9_]+" autocapitalize="off"></label><label>Motivo <select id="report-category" name="category" required><option value="">Selecione</option><option value="spam">Spam</option><option value="harassment">Assédio</option><option value="unsafe_content">Conteúdo inadequado</option><option value="impersonation">Falsidade de identidade</option><option value="underage">Suspeita de menor de idade</option><option value="other">Outro</option></select></label><label>Detalhes fictícios <textarea id="report-details" name="details" rows="3" minlength="5" maxlength="1000" required></textarea></label><button type="submit">Registrar denúncia</button><p class="form-status" role="status"></p></form><hr><form id="block-form"><label>Usuário para bloquear <input id="block-target" name="username" required minlength="3" maxlength="24" pattern="[a-z0-9_]+" autocapitalize="off"></label><button type="submit" class="secondary">Bloquear ou desbloquear perfil</button><p class="form-status" role="status"></p></form></section>
+<section id="staff-panel" class="card" hidden><h2>Moderação beta</h2>
+<p id="staff-status" role="status"></p>
+<form id="mfa-enroll" hidden><button type="submit">Configurar segundo fator</button></form>
+<div id="mfa-setup" hidden><img id="mfa-qr" alt="Código QR para configurar o autenticador" width="220" height="220"><p>Se a câmera não puder ler o QR, use o código de configuração no aplicativo autenticador. Não compartilhe esse código.</p><code id="mfa-secret"></code></div>
+<form id="mfa-verify" hidden><label>Código do autenticador <input id="mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><button type="submit">Verificar segundo fator</button></form>
+<div id="staff-reports"></div></section>
+</div></section>
+<details class="install card"><summary>Como usar pela tela inicial</summary><p><strong>Android:</strong> no Chrome, abra o menu e escolha “Adicionar à tela inicial” ou “Instalar app”, se aparecer.</p><p><strong>iPhone:</strong> no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p><p>O beta depende de internet. Não use em aparelho compartilhado.</p></details>
+</main><footer>69 BABO · Este ambiente é separado do site principal.</footer>
+</body></html>
