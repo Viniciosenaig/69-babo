@@ -7,3 +7,7 @@
 ## Validação interna aplicada
 - Migração `official_chat_media_closed_video_validation` aplicada no banco oficial: portão específico de mídia desligado, downloads nos três buckets de chat bloqueados para clientes, sem objetos existentes. Verificador privado valida identidade completa de criador, sessão, consentimento, bloqueio e preço dentro do catálogo por nível. Testes transacionais com contas sintéticas aprovados e revertidos; sem acesso a arquivo, cobrança ou saldo.
 - Não representa uma oferta transacional, recibo, monetização ou entrega. Falta integrar aceite de preço imutável, ledger/idempotência, confirmação de pagamento, estorno e autorização específica por vídeo e comprador, consentimento de participantes, validação de conteúdo, retenção, URLs curtas e revogação; também testar concorrência e aparelhos reais antes de qualquer abertura.
+
+## Referência de compra simulada (não operacional)
+- `node --test tests/chat-video-purchase.test.mjs`: 20 cenários locais aprovados. Oferta imutável e expiração, preço confirmado explicitamente pelo comprador, identificadores sintéticos, idempotência de operação e recibo, rejeição de terceiros, decisão por comprador/vídeo, revogação e rechecagem de elegibilidade.
+- Referência exclusivamente em memória, excluída dos assets públicos. Não é endpoint, ledger persistente, autorização real, integração com pagamento, acesso a bucket ou URL de reprodução. Não testa concorrência real, autenticação ou dispositivos; não substitui homologação transacional. Nenhum portão de produção deve ser alterado com base nestes testes.
