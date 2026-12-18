@@ -6,7 +6,7 @@ const api=window.supabase?.createClient(url,key,{auth:{storageKey:'69babo-beta-a
 const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
 const signed=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
 const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
-let account=null, epoch=0, verification=0, staffRevision=0, urls=new Set(), factor=null, loggingOut=false;
+let rotation=null, account=null, epoch=0, verification=0, staffRevision=0, urls=new Set(), factor=null, loggingOut=false;
 const visible=(id,allow)=>{$(id).hidden=!allow;};
 const appStatus=s=>{$('app-status').textContent=s;};
 const field=(form,k)=>form.elements.namedItem(k);
@@ -23,7 +23,11 @@ function betaOwnerLabel(isOwner){
  if(heading)heading.textContent=isOwner?'♛ OWNER · Minha área':'Minha área';
  if(staffHeading)staffHeading.textContent=isOwner?'Painel do proprietário · Moderação beta':'Moderação beta';
 }
+function clearRotation(){
+ rotation=null;visible('mfa-rotation',false);visible('mfa-rotation-setup',false);$('mfa-rotation-qr').removeAttribute('src');$('mfa-rotation-secret').textContent='';$('mfa-rotation-code').value='';$('mfa-rotation-status').textContent='';
+}
 function clearMember(){
+ clearRotation();
  betaChat?.reset();
  betaOwnerLabel(false);
  account=null;epoch++;verification++;staffRevision++;releaseMedia();factor=null;
@@ -100,11 +104,12 @@ async function loadStaff(run){
  betaOwnerLabel(false);
  try{
   const uid=account.id;
-  const p=error(await api.from('babo_staff_permissions').select('permission').eq('user_id',uid).eq('permission','reports.review').maybeSingle());assertStaff();if(!p){factor=null;visible('mfa-setup',false);visible('mfa-enroll',false);visible('mfa-verify',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';return;}
+  const p=error(await api.from('babo_staff_permissions').select('permission').eq('user_id',uid).eq('permission','reports.review').maybeSingle());assertStaff();if(!p){clearRotation();factor=null;visible('mfa-setup',false);visible('mfa-enroll',false);visible('mfa-verify',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';return;}
   visible('staff-panel',true);
   betaOwnerLabel(uid===BETA_OWNER_ID);
   const level=error(await api.auth.mfa.getAuthenticatorAssuranceLevel());assertStaff();
   if(level.currentLevel!=='aal2'){
+   clearRotation();
    $('staff-status').textContent='Confirme a autenticação em duas etapas para ver denúncias.';
    const list=error(await api.auth.mfa.listFactors());assertStaff();
    const enrolled=list.totp?.find(x=>x.status==='verified')?.id??null;
@@ -113,6 +118,7 @@ async function loadStaff(run){
    if(!pending||enrolled){visible('mfa-setup',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';}
    visible('mfa-enroll',!factor);visible('mfa-verify',!!factor);return;
   }
+  visible('mfa-rotation',true);
   visible('mfa-enroll',false);visible('mfa-verify',false);visible('mfa-setup',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';
   const rows=error(await api.from('babo_reports').select('id,category,details,status,created_at').in('status',['pending','reviewing']).order('created_at',{ascending:false}).limit(40));assertStaff();
   $('staff-status').textContent=rows.length?rows.length+' denúncia(s) em aberto.':'Nenhuma denúncia em aberto.';
@@ -126,7 +132,35 @@ async function loadStaff(run){
    form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;const t=epoch;try{assertExtent(t);error(await api.rpc('babo_decide_report',{p_report:row.id,p_status:select.value,p_reason:textarea.value.trim()}));assertExtent(t);await loadStaff(t);}catch{if(t===epoch)$('staff-status').textContent='A decisão não foi registrada.';}finally{button.disabled=false;}});
    el.append(h,detail,form);$('staff-reports').append(el);
   }
- }catch{if(run===epoch&&revision===staffRevision&& !$('staff-panel').hidden)$('staff-status').textContent='Não foi possível consultar a moderação.';}
+ }catch{if(run===epoch&&revision===staffRevision){clearRotation();if(!$('staff-panel').hidden)$('staff-status').textContent='Não foi possível consultar a moderação.';}}
+}
+// Never retire a verified factor until a new factor was verified with a real code.
+async function rotationFactors(t){
+ assertExtent(t);
+ const level=error(await api.auth.mfa.getAuthenticatorAssuranceLevel());assertExtent(t);
+ if(level.currentLevel!=='aal2'||level.nextLevel==='aal1')throw new Error('MFA required');
+ return error(await api.auth.mfa.listFactors()).totp?.filter(f=>f.status==='verified')||[];
+}
+async function startRotation(t){
+ const old=await rotationFactors(t);assertExtent(t);
+ if(old.length!==1||rotation)throw new Error('Choose a single verified authenticator before rotation');
+ const enrolled=error(await api.auth.mfa.enroll({factorType:'totp',friendlyName:'69 BABO '+new Date().toISOString()}));assertExtent(t);
+ if(enrolled.id===old[0].id)throw new Error('Invalid new factor');
+ rotation={old:old[0].id,newId:enrolled.id};return enrolled;
+}
+async function finishRotation(t,code){
+ assertExtent(t);
+ const item=rotation;
+ if(!item||!/^\d{6}$/.test(code))throw new Error('Invalid code');
+ // Verify only the new factor, never a code for the old one.
+ error(await api.auth.mfa.challengeAndVerify({factorId:item.newId,code}));assertExtent(t);
+ const verified=await rotationFactors(t);assertExtent(t);
+ if(!verified.some(f=>f.id===item.newId)||item.newId===item.old)throw new Error('Replacement not verified');
+ if(verified.some(f=>f.id===item.old)){
+  // Only the specific previous factor is removed; the replacement stays verified.
+  error(await api.auth.mfa.unenroll({factorId:item.old}));assertExtent(t);
+ }
+ rotation=null;
 }
 if(!api){appStatus('Não foi possível carregar o acesso ao beta. Atualize a página.');}
 else{
@@ -191,6 +225,17 @@ else{
   if(!profile||profile.user_id===account.id){tell(form,'Escolha outro perfil ativo deste beta.');return;}
   error(await api.from('babo_blocks').insert({blocked_id:profile.user_id}));assertExtent(run);
   tell(form,'Bloqueio registrado.');await betaChat?.refresh(account.id);
+ });
+ register('mfa-rotate-start',async form=>{
+  const t=epoch;const data=await startRotation(t);assertExtent(t);
+  if(data.totp.qr_code.startsWith('data:image/svg+xml'))$('mfa-rotation-qr').src=data.totp.qr_code;
+  $('mfa-rotation-secret').textContent=data.totp.secret;visible('mfa-rotation-setup',true);
+  $('mfa-rotation-status').textContent='Adicione a nova chave somente ao seu autenticador. Não compartilhe a chave ou QR.';
+ });
+ register('mfa-rotate-finish',async form=>{
+  const t=epoch,code=text(form,'code');
+  try{await finishRotation(t,code);assertExtent(t);clearRotation();await loadStaff(t);$('mfa-rotation-status').textContent='Nova chave verificada. Chave anterior removida.';}
+  catch{if(t===epoch)$('mfa-rotation-status').textContent='Não foi possível concluir. A chave anterior só é removida após a nova ser verificada. Confira o código ou tente novamente.';}
  });
  register('mfa-enroll',async form=>{
   const t=epoch;const data=error(await api.auth.mfa.enroll({factorType:'totp',friendlyName:'69 BABO Beta'}));assertExtent(t);factor=data.id;
