@@ -9,3 +9,8 @@ Antes de remover o bloqueio de mídia:
 - implementar retirada de autorização, denúncia, suspensão, exclusão e revogação de acesso, incluindo expiração curta de links assinados; revisar retenção e minimização de dados com responsável qualificado;
 - validar tentativas de contornar o servidor via API e armazenamento, inclusive upload direto e mudança de escopo; testar denúncia e remoção ponta a ponta;
 - não reutilizar o pedido de interesse como credencial ou aprovação. Nenhum pagamento ou live real é habilitado neste pacote.
+
+## Identidade única do criador
+- Uso comum e compra/uso de moedas não exigem a verificação completa de criador, sem prejuízo das regras de maioridade, antifraude e requisitos do provedor de pagamentos.
+- Criação de conteúdo e ganhos exigem verificação confiável de identidade. Preferir consulta cadastral por CPF e nascimento, comprovação do titular e selfie com prova de vida e comparação biométrica a referência validada; captura de documento apenas como alternativa. Um CPF válido ou selfie isolados não comprovam identidade.
+- A decisão positiva permanece associada à conta; rever apenas quando expirada, revogada ou suspeita de fraude. A revisão manual deve confirmar evidência independente, não ignorar incerteza. A ativação de monetização demanda ainda os controles de conteúdo e pagamentos.

@@ -1,3 +1,4 @@
+import {readCase,verificationLabel,creatorEligible} from './identity-review.mjs';
 export const REQUEST_VERSION='beta-identity-2026-12-18';
 export const ACK_VERSION='beta-safety-2026-12-18';
 export async function readIdentityState(client,id){
@@ -24,9 +25,10 @@ export function mountIdentity(client,doc){
   const v=++seq;account=null;hideActions();status.textContent='Consultando situação...';
   try{
    const {data,error}=await client.auth.getUser();if(error||!data?.user)throw Error('Entre na sua conta.');
-   const state=await readIdentityState(client,data.user.id);if(v!==seq)return;
+   const [state,verification]=await Promise.all([readIdentityState(client,data.user.id),readCase(client,data.user.id)]);if(v!==seq)return;
    account=data.user.id;
-   if(state.request){status.textContent='Solicitação registrada. Aguardando integração de verificação independente.';cancel.hidden=false;}
+   if(verification){status.textContent=verificationLabel(verification.access_status)+(creatorEligible(verification)?' · Requisito de identidade para criação e ganhos atendido; recursos reais ainda em homologação.':' · Não autoriza criação ou ganhos.');}
+   else if(state.request){status.textContent='Solicitação registrada. Aguardando integração de verificação independente.';cancel.hidden=false;}
    else if(!state.acknowledged){status.textContent='Primeiro, registre a declaração de maioridade e aceite as regras da versão beta.';ack.hidden=false;}
    else {status.textContent='Você pode registrar interesse em realizar a verificação.';request.hidden=false;}
   }catch(e){if(v===seq){status.textContent=e.message;hideActions();}}

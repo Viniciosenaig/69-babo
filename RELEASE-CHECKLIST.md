@@ -53,3 +53,9 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Minutas públicas da beta, links no cadastro e segurança, registro versionado por conta, central de solicitações e fila OWNER com AAL2.
 - [x] Testes de isolamento, bloqueio de resposta pelo próprio usuário, exigência de AAL2 e registro de responsável/data. Resposta não exclui conta nem realiza automaticamente o pedido.
 - [ ] Definir identidade do controlador, contato público (inclusive pessoas sem conta), finalidades e bases legais aplicáveis, retenção, fornecedores/transferências, atendimento com responsáveis e prazos, revisão jurídica final e aceite comercial específico. Minutas beta não são documentos definitivos.
+
+## Verificação única de criador
+- [x] Caso único por conta: estado derivado de comprovação de maioridade, cadastro, titularidade e selfie com prova de vida e correspondência facial. Teste/sandbox nunca libera recursos; verificação expirada/revogada não autoriza criação ou novos saques.
+- [x] Revisão de exceções com MFA: recusar ou solicitar nova confirmação; aprovação positiva exige confirmação confiável do fornecedor. Sem envio de CPF ou selfie nesta beta.
+- [x] Guardas no banco exigem identidade verificada para inserir conteúdo nas tabelas de criadores e solicitar novo saque. Compras e uso de moedas não receberam essa exigência. Os bloqueios comerciais antigos continuam ativos.
+- [ ] Autorizar e configurar fornecedor externo, verificação do titular com CPF/data de nascimento e selfie comparada a fonte confiável, teste do webhook autenticado e integração de retorno. Habilitar apenas após teste e revisão de privacidade, sem cobrança automática.
