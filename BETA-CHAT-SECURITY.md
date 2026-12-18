@@ -1,0 +1,9 @@
+# BABO Chat — integração isolada
+- Migração aplicada exclusivamente ao projeto Supabase Beta. Não executar no projeto principal.
+- Chave de liberação beta_internal.chat_release permanece false; frontend segue demonstração. Não habilitar antes de teste com duas contas convidadas reais e revisão de segurança/privacidade.
+- Solicitação única por par de contas; somente destinatário aceita/recusa. Usuários convidados confirmados; bloqueio bilateral impede novas solicitações e envios. Texto até 2.000 caracteres, limites de 20 solicitações/hora e 60 mensagens/minuto por conta. A leitura de histórico é limitada aos participantes e permanece possível para seus participantes autorizados quando o chat estiver liberado.
+- RLS nas duas tabelas; sem INSERT/UPDATE/DELETE direto para clientes. Funções públicas invoker delegam às implementações privadas com verificações de identidade, consentimento e limites. Sem acesso geral de moderadores à conversa; eventual revisão de conteúdo denunciado exige fluxo específico, justificado e auditável.
+- Teste transacional com três contas sintéticas: bloqueio padrão, aceite pelo destinatário, isolamento de terceiros (inclusive staff), envio após aceite, bloqueio bilateral e resposta somente na mesma conversa; todos passaram. Rollback confirmado: zero mensagens, conversas e contas sintéticas; chave false.
+- Advisor: nenhuma advertência de SECURITY DEFINER público; RLS sem política nas tabelas internas é intencional. Proteção contra senhas comprometidas ainda pendente.
+- Não há processamento de anexos, vídeo, presentes, moedas, cobrança ou dinheiro real neste backend. Atalho de cobranças não consta no menu de mídia. Regras financeiras do projeto preservadas.
+- Próximos: integração do frontend beta com RPCs, testes em Android/iPhone, revogação/sessões, política de retenção, denúncia específica, teste de limites e concorrência (inclusive corrida entre bloqueio e envio), e revisão antes de habilitar.
