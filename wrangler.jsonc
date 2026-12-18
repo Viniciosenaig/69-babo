@@ -1,6 +1,11 @@
 {
-  "name": "69-babo",
+  "name": "69-babo-beta",
   "compatibility_date": "2026-12-16",
-  "assets": {"directory":"./beta-public","html_handling":"auto-trailing-slash","not_found_handling":"404-page"},
-  "previews": {}
+  "assets": {
+    "directory": "./beta-public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "previews": {},
+  "workers_dev": true
 }

@@ -3,6 +3,7 @@ const url='https://qbqwppcpihcunmdbcodv.supabase.co';
 const key='sb_publishable_Ow2-U3a_DLTFjAszR1Otig_MQLlEPCG';
 const $=id=>document.getElementById(id);
 const api=window.supabase?.createClient(url,key,{auth:{storageKey:'69babo-beta-auth',detectSessionInUrl:true}});
+const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
 const signed=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
 const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
 let account=null, epoch=0, verification=0, staffRevision=0, urls=new Set(), factor=null, loggingOut=false;
@@ -23,6 +24,7 @@ function betaOwnerLabel(isOwner){
  if(staffHeading)staffHeading.textContent=isOwner?'Painel do proprietário · Moderação beta':'Moderação beta';
 }
 function clearMember(){
+ betaChat?.reset();
  betaOwnerLabel(false);
  account=null;epoch++;verification++;staffRevision++;releaseMedia();factor=null;
  for(const id of ['member-panel','staff-panel','mfa-setup','mfa-verify','mfa-enroll'])visible(id,false);
@@ -40,10 +42,10 @@ async function session(force=false){
   const user=error(await api.auth.getUser()).user;
   if(!user||error(await api.rpc('beta_status'))!==true)throw new Error('invite_required');
   if(check!==verification||loggingOut)return;
-  if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await loadStaff(epoch);return;}
+  if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await Promise.allSettled([loadStaff(epoch),betaChat?.refresh(user.id)]);return;}
   if(account&&account.id!==user.id)clearMember();
   account=user;const run=++epoch;visible('auth-panel',false);visible('member-panel',true);appStatus('Você está na versão de teste.');
-  await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run)]);
+  await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run),betaChat?.refresh(user.id)]);
  }catch{
   if(check!==verification||loggingOut)return;
   clearMember();visible('auth-panel',true);appStatus('Não foi possível confirmar seu convite. Entre novamente ou fale com quem convidou você.');
@@ -183,12 +185,12 @@ else{
   const existing=error(await api.rpc('beta_own_block_for',{p_username:username}));assertExtent(run);
   if(existing){
    error(await api.from('babo_blocks').delete().eq('blocker_id',account.id).eq('blocked_id',existing));assertExtent(run);
-   tell(form,'Bloqueio removido.');return;
+   tell(form,'Bloqueio removido.');await betaChat?.refresh(account.id);return;
   }
   const profile=error(await api.from('profiles').select('user_id').eq('username',username).maybeSingle());assertExtent(run);
   if(!profile||profile.user_id===account.id){tell(form,'Escolha outro perfil ativo deste beta.');return;}
   error(await api.from('babo_blocks').insert({blocked_id:profile.user_id}));assertExtent(run);
-  tell(form,'Bloqueio registrado.');
+  tell(form,'Bloqueio registrado.');await betaChat?.refresh(account.id);
  });
  register('mfa-enroll',async form=>{
   const t=epoch;const data=error(await api.auth.mfa.enroll({factorType:'totp',friendlyName:'69 BABO Beta'}));assertExtent(t);factor=data.id;
