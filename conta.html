@@ -32,6 +32,7 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 <label class="check"><input id="termsConfirm" type="checkbox"><span>Li e aceito as <a href="/termos-moedas.html" target="_blank" rel="noopener" style="color:#ff9ac5">condições de compra e utilização de moedas</a>. Compras e gastos são voluntários.</span></label>
 </div>
 <button id="submitButton" type="submit">Entrar</button>
+<p id="forgotPassword" style="text-align:center;margin:14px 0 4px"><a href="/recuperar.html" style="color:#ffc8e0">Esqueci minha senha</a></p>
 <p id="message" role="status" aria-live="polite"></p>
 </form>
 <p class="foot">Sua conta é única para todas as funções. A publicação, monetização e lives dependerão da verificação de idade e identidade e da liberação segura desses recursos.</p>
@@ -69,6 +70,7 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
     loginTab.setAttribute('aria-pressed', String(mode === 'login'));
     signupTab.setAttribute('aria-pressed', String(mode === 'signup'));
     ageBox.hidden = mode !== 'signup';
+    document.getElementById('forgotPassword').hidden=mode==='signup';
     ageConfirm.required = mode === 'signup';
     termsConfirm.required = mode === 'signup';
     syncSubmit();

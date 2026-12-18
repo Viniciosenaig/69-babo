@@ -24,3 +24,15 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 ## Integração visual em 18/12
 - A interface completa Obsidian e demonstrações são integradas no domínio oficial, com o envio real de mensagens e anexos pausado nesta compilação. Chat funciona apenas como simulação local. A implementação de chat real permanece no commit candidato c7736006 e na branch de origem.
 - Conta, ambiente privado e moderação ainda requerem os testes com contas convidadas e aparelhos reais. Não disponibilizar publicações privadas, transmissão pela internet, pagamento real ou saque.
+
+## Avanços de homologação — 18/12/2026
+- [x] Testes automáticos de presença, seleção de perfil, seguir/deixar de seguir e privacidade do estúdio (6 cenários de interface simulada). A presença compartilhada não transmite vídeo; o OWNER não é listado.
+- [x] Funções administrativas públicas alteradas para invocadores; implementação protegida em schema interno. Testes transacionais verificam bloqueio de visitantes, conta comum e exigência AAL2 para decisão de denúncia, sem alterar dados. Avisos anteriores de SECURITY DEFINER público removidos no advisor.
+- [x] Interface de recuperação de senha adicionada; testes com serviço simulado. Não envia e-mails nos testes.
+- [ ] Confirmar em Auth > URL Configuration o Site URL https://69babo.com.br e os redirects https://69babo.com.br/recuperar.html e https://69babo.com.br/recuperar; confirmar remetente e entrega com conta convidada, inclusive clique no link e nova senha.
+- [ ] Habilitar proteção contra senhas comprometidas, se disponível no plano contratado; manter senha forte e MFA. O advisor ainda sinaliza esse item.
+- [ ] Confirmar login Google OAuth se realmente necessário; exige provedor e configuração específicos. Não ativado automaticamente.
+- [ ] Validar visual da LIVE com duas contas autenticadas em aparelhos reais.
+- [ ] Confirmar as políticas aplicáveis de conteúdo e consentimento, backups, monitoramento, transmissão real e pagamentos antes da liberação comercial.
+
+- Privacidade beta: políticas restritivas de leitura legado e atualização de conteúdos privados confirmadas no banco principal; buckets post-images e post-videos confirmados como privados. Liberação futura exige gestão de visibilidade auditada.
