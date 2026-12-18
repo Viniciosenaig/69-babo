@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const api=window.supabase?.createClient(url,key,{auth:{storageKey:'69babo-beta-auth',detectSessionInUrl:true}});
 const signed=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
 const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
-let account=null, epoch=0, verification=0, urls=new Set(), factor=null, loggingOut=false;
+let account=null, epoch=0, verification=0, staffRevision=0, urls=new Set(), factor=null, loggingOut=false;
 const visible=(id,allow)=>{$(id).hidden=!allow;};
 const appStatus=s=>{$('app-status').textContent=s;};
 const field=(form,k)=>form.elements.namedItem(k);
@@ -16,7 +16,7 @@ function error(result){if(result.error)throw result.error;return result.data;}
 function assertExtent(epochAtStart){if(epochAtStart!==epoch||!account)throw new Error('session changed');}
 function releaseMedia(){for(const file of urls) URL.revokeObjectURL(file);urls.clear();}
 function clearMember(){
- account=null;epoch++;verification++;releaseMedia();factor=null;
+ account=null;epoch++;verification++;staffRevision++;releaseMedia();factor=null;
  for(const id of ['member-panel','staff-panel','mfa-setup','mfa-verify','mfa-enroll'])visible(id,false);
  for(const id of ['my-posts','staff-reports'])$(id).replaceChildren();
  for(const id of ['profile-form','post-form','report-form','block-form','mfa-verify']){$(id).reset();const m=$(id).querySelector('.form-status');if(m)m.textContent='';}
@@ -32,7 +32,8 @@ async function session(force=false){
   const user=error(await api.auth.getUser()).user;
   if(!user||error(await api.rpc('beta_status'))!==true)throw new Error('invite_required');
   if(check!==verification||loggingOut)return;
-  if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');return;}
+  if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await loadStaff(epoch);return;}
+  if(account&&account.id!==user.id)clearMember();
   account=user;const run=++epoch;visible('auth-panel',false);visible('member-panel',true);appStatus('Você está na versão de teste.');
   await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run)]);
  }catch{
@@ -80,19 +81,28 @@ async function loadPosts(run){
  }catch{if(run===epoch)$('my-posts').textContent='Não foi possível carregar seus envios privados.';}
 }
 async function loadStaff(run){
+ if(run!==epoch||!account)return;
+ const revision=++staffRevision;
+ const assertStaff=()=>{assertExtent(run);if(revision!==staffRevision)throw new Error('staff check changed');};
+ // Do not retain reports or MFA secrets when permission or assurance changes.
+ $('staff-reports').replaceChildren();
+ visible('staff-panel',false);
  try{
   const uid=account.id;
-  const p=error(await api.from('babo_staff_permissions').select('permission').eq('user_id',uid).eq('permission','reports.review').maybeSingle());assertExtent(run);if(!p)return;
+  const p=error(await api.from('babo_staff_permissions').select('permission').eq('user_id',uid).eq('permission','reports.review').maybeSingle());assertStaff();if(!p){factor=null;visible('mfa-setup',false);visible('mfa-enroll',false);visible('mfa-verify',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';return;}
   visible('staff-panel',true);
-  const level=error(await api.auth.mfa.getAuthenticatorAssuranceLevel());assertExtent(run);
+  const level=error(await api.auth.mfa.getAuthenticatorAssuranceLevel());assertStaff();
   if(level.currentLevel!=='aal2'){
    $('staff-status').textContent='Confirme a autenticação em duas etapas para ver denúncias.';
-   const list=error(await api.auth.mfa.listFactors());assertExtent(run);
-   factor=list.totp?.find(x=>x.status==='verified')?.id??null;
+   const list=error(await api.auth.mfa.listFactors());assertStaff();
+   const enrolled=list.totp?.find(x=>x.status==='verified')?.id??null;
+   const pending=!!factor&&!$('mfa-setup').hidden&&list.totp?.some(x=>x.id===factor&&x.status==='unverified');
+   factor=enrolled||(pending?factor:null);
+   if(!pending||enrolled){visible('mfa-setup',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';}
    visible('mfa-enroll',!factor);visible('mfa-verify',!!factor);return;
   }
   visible('mfa-enroll',false);visible('mfa-verify',false);visible('mfa-setup',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';
-  const rows=error(await api.from('babo_reports').select('id,category,details,status,created_at').in('status',['pending','reviewing']).order('created_at',{ascending:false}).limit(40));assertExtent(run);
+  const rows=error(await api.from('babo_reports').select('id,category,details,status,created_at').in('status',['pending','reviewing']).order('created_at',{ascending:false}).limit(40));assertStaff();
   $('staff-status').textContent=rows.length?rows.length+' denúncia(s) em aberto.':'Nenhuma denúncia em aberto.';
   $('staff-reports').replaceChildren();
   for(const row of rows){
@@ -104,7 +114,7 @@ async function loadStaff(run){
    form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;const t=epoch;try{assertExtent(t);error(await api.rpc('babo_decide_report',{p_report:row.id,p_status:select.value,p_reason:textarea.value.trim()}));assertExtent(t);await loadStaff(t);}catch{if(t===epoch)$('staff-status').textContent='A decisão não foi registrada.';}finally{button.disabled=false;}});
    el.append(h,detail,form);$('staff-reports').append(el);
   }
- }catch{if(run===epoch&& !$('staff-panel').hidden)$('staff-status').textContent='Não foi possível consultar a moderação.';}
+ }catch{if(run===epoch&&revision===staffRevision&& !$('staff-panel').hidden)$('staff-status').textContent='Não foi possível consultar a moderação.';}
 }
 if(!api){appStatus('Não foi possível carregar o acesso ao beta. Atualize a página.');}
 else{
@@ -162,6 +172,6 @@ else{
   error(await api.auth.mfa.challengeAndVerify({factorId:factor,code}));assertExtent(t);
   form.reset();await loadStaff(t);
  });
- api.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){clearMember();visible('auth-panel',true);}else if(event==='INITIAL_SESSION'||event==='SIGNED_IN')setTimeout(()=>session(),0);});
+ api.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){clearMember();visible('auth-panel',true);}else if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='USER_UPDATED')setTimeout(()=>session(),0);});
  session(true);
 }
