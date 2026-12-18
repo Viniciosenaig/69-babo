@@ -42,3 +42,9 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Registro de denúncias restaurado com permissão limitada a três campos, estado inicial pendente, limite de 20/hora por conta, auditoria de decisões mantida; testes transacionais sem dados persistidos.
 - [x] Protocolos e acompanhamento de denúncias da própria conta, filtros de categoria na moderação.
 - [ ] Validar a entrega dos e-mails, a verificação independente de idade/identidade, o fluxo de consentimento de terceiros e a revisão dos termos definitivos. Regras beta não substituem esses controles.
+
+## Identidade e bloqueio de mídia
+- [x] Registro de interesse individual, exige autodeclaração prévia e pode ser cancelado; nenhum documento coletado e nenhuma verificação aprovada pelo usuário.
+- [x] Bloqueio restritivo de upload/alteração direto nos buckets de criadores, bem como inserção e edição nas tabelas de publicações. Leitura privada e exclusão existentes preservadas; avatares fora do bloqueio.
+- [x] Interface comunica a suspensão de envios/edições; rota de verificação e guia de critérios de autorização adicionados.
+- [ ] Integrar e homologar verificação externa e consentimento independente de participantes. CONTENT-REVIEW.md documenta condições de desbloqueio; não constitui uma implementação completa de verificação.
