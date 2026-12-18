@@ -11,3 +11,7 @@
 ## Referência de compra simulada (não operacional)
 - `node --test tests/chat-video-purchase.test.mjs`: 20 cenários locais aprovados. Oferta imutável e expiração, preço confirmado explicitamente pelo comprador, identificadores sintéticos, idempotência de operação e recibo, rejeição de terceiros, decisão por comprador/vídeo, revogação e rechecagem de elegibilidade.
 - Referência exclusivamente em memória, excluída dos assets públicos. Não é endpoint, ledger persistente, autorização real, integração com pagamento, acesso a bucket ou URL de reprodução. Não testa concorrência real, autenticação ou dispositivos; não substitui homologação transacional. Nenhum portão de produção deve ser alterado com base nestes testes.
+
+## Confirmação visual na demonstração autenticada
+- O contato fictício Lua mostra um cartão de vídeo privado. O valor fictício aparece somente ao abrir a confirmação; cancelar não modifica o estado, e confirmar não acessa arquivos, saldo, rede ou pagamentos. O exemplo fica em memória e desaparece ao recarregar.
+- Sete testes adicionais de modelo; o teste em aparelho real e a autorização persistente com vínculo ao ativo, comprador, consentimento e liquidação verificada ainda são pendentes. A leitura no banco oficial confirmou portões fechados, três buckets privados, zero objetos de chat e política restritiva de download ativa. Nenhuma migração ou alteração financeira nesta etapa.
