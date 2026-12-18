@@ -108,7 +108,7 @@ async function loadStaff(run){
    $('staff-status').textContent='Confirme a autenticação em duas etapas para ver denúncias.';
    const list=error(await api.auth.mfa.listFactors());assertStaff();
    const enrolled=list.totp?.find(x=>x.status==='verified')?.id??null;
-   const pending=!!factor&&!$('mfa-setup').hidden&&list.totp?.some(x=>x.id===factor&&x.status==='unverified');
+   const pending=!!factor&&!$('mfa-setup').hidden&&list.all?.some(x=>x.id===factor&&x.factor_type==='totp'&&x.status==='unverified');
    factor=enrolled||(pending?factor:null);
    if(!pending||enrolled){visible('mfa-setup',false);$('mfa-qr').removeAttribute('src');$('mfa-secret').textContent='';}
    visible('mfa-enroll',!factor);visible('mfa-verify',!!factor);return;

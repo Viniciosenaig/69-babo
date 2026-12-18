@@ -41,8 +41,8 @@
 <section id="staff-panel" class="card" hidden><h2>Moderação beta</h2>
 <p id="staff-status" role="status"></p>
 <form id="mfa-enroll" hidden><button type="submit">Configurar segundo fator</button></form>
-<div id="mfa-setup" hidden><img id="mfa-qr" alt="Código QR para configurar o autenticador" width="220" height="220"><p>Se a câmera não puder ler o QR, use o código de configuração no aplicativo autenticador. Não compartilhe esse código.</p><code id="mfa-secret"></code></div>
-<form id="mfa-verify" hidden><label>Código do autenticador <input id="mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><button type="submit">Verificar segundo fator</button></form>
+<div id="mfa-setup" hidden><img id="mfa-qr" alt="Código QR para configurar o autenticador" width="220" height="220"><p>Se estiver usando o mesmo celular, adicione esta chave de configuração ao seu aplicativo autenticador. Não compartilhe a chave nem o QR.</p><code id="mfa-secret"></code></div>
+<form id="mfa-verify" hidden><label>Código de 6 números gerado pelo aplicativo autenticador (não é a chave de configuração) <input id="mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><button type="submit">Verificar segundo fator</button></form>
 <div id="staff-reports"></div></section>
 </div></section>
 <details class="install card"><summary>Como usar pela tela inicial</summary><p><strong>Android:</strong> no Chrome, abra o menu e escolha “Adicionar à tela inicial” ou “Instalar app”, se aparecer.</p><p><strong>iPhone:</strong> no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p><p>O beta depende de internet. Não use em aparelho compartilhado.</p></details>
