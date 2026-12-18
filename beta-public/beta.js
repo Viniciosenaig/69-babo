@@ -119,6 +119,24 @@ async function loadStaff(run){
 if(!api){appStatus('Não foi possível carregar o acesso ao beta. Atualize a página.');}
 else{
  register('sign-in',async form=>{appStatus('Entrando…');error(await api.auth.signInWithPassword({email:text(form,'email'),password:field(form,'password').value}));form.reset();await session(true);});
+ // Allow a previously invited user to request a new confirmation without entering a password.
+ const resend=document.createElement('button');
+ resend.type='button';resend.className='secondary';resend.textContent='Reenviar confirmação de e-mail';
+ $('sign-in').append(resend);
+ let resendAvailableAt=0;
+ resend.addEventListener('click',async()=>{
+  const email=$('login-email');
+  if(!email.reportValidity())return;
+  if(resend.disabled||Date.now()<resendAvailableAt)return;
+  resend.disabled=true;resendAvailableAt=Date.now()+60000;
+  appStatus('Solicitando novo e-mail de confirmação…');
+  try{
+   const result=await api.auth.resend({type:'signup',email:email.value.trim(),options:{emailRedirectTo:location.origin+'/'}});
+   if(result.error)throw result.error;
+   appStatus('Se o endereço estiver autorizado e houver confirmação pendente, verifique sua caixa de entrada e o spam.');
+  }catch{appStatus('Não foi possível concluir o reenvio agora. Confira o e-mail e tente novamente mais tarde.');}
+  finally{setTimeout(()=>{resend.disabled=false;},Math.max(0,resendAvailableAt-Date.now()));}
+ });
  register('sign-up',async form=>{
   if(!field(form,'age').checked||!field(form,'terms').checked)return;
   appStatus('Verificando convite…');
