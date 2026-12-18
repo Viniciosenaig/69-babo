@@ -1,0 +1,15 @@
+name: Auth gate tests
+on:
+  push:
+    branches: [auditoria-seguranca-20261218, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  auth-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/auth-gate.test.cjs tests/finance-model.test.mjs
