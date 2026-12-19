@@ -1,0 +1,28 @@
+# 69 BABO — roteiro de lançamento
+## 18/12/2026 — candidato
+- Revisão nº 3: 11 rotinas GitHub concluídas com sucesso no commit 937d71e9. Não promovida para main.
+- Banco principal: divisão 70/30, saque por aprovação. RPC legado de saque indisponível a anon/authenticated. A API antiga de chat permitia inserir mensagens e metadados de anexo mesmo com UI pausada: seis políticas restritivas aplicadas para bloquear escrita em mensagens, anexos e buckets de chat. Leitura/deleção existentes preservadas. Teste de texto/anexo negados e leitura do participante preservada com rollback. Contagens posteriores: zero mensagens/anexos. Não houve transferência.
+- Beta isolada: backend de solicitações/consentimento e mensagens aprovado com contas sintéticas; chave de liberação continua false. Sem anexos reais, chamadas, presentes ou cobranças.
+## Portões de lançamento
+1. Validar o candidato em preview privado no Cloudflare (sem publicar a beta), origens Auth, headers e domínio. Não alterar o DNS ativo automaticamente; conferir versão atual e rollback.
+2. Homologar duas contas confirmadas: uma comum e uma moderadora. Testar cadastro, login, confirmação de e-mail, recuperação, logout, perfil, bloqueio, denúncia, MFA e isolamento em Android/iPhone; não usar e-mails de terceiros sem autorização.
+3. Integrar UI do chat beta ao backend; testar consentimento, envio, isolamento, limites, concorrência, expiração/revogação, denúncias específicas, política de retenção e revogação de sessão. Sem monitoramento geral de conversas privadas. Validar controles no servidor, não apenas na tela.
+4. Verificação independente 18+ e identidade dos criadores; fornecedor autorizado, autenticação de webhook, expiração e consentimento de todas as pessoas retratadas. Não armazenar documentos/biometria sem desenho e revisão adequados.
+5. Homologar transmissão e moderação, anexos e chamadas; usar provedor permitido e autorizado. Não ativar serviços pagos automaticamente.
+6. Testar conciliação, estorno, idempotência, saldos, taxas, saque manual e limites, sempre em sandbox antes de transações reais. Preservar 70/30.
+7. Finalizar termos e privacidade com controlador/contato, bases e finalidade, retenção e atendimento; revisão de política dos provedores e lojas; confirmar backups/restauração, monitoramento, abuso e rollback.
+8. Aprovar lançamento em etapas: primeiro acesso limitado sem comercialização; depois habilitar apenas funcionalidades verificadas. Produção comercial permanece bloqueada até aceite dos portões aplicáveis.
+
+## 18/12/2026 — isolamento do ambiente de homologação
+- Comparação atual: main permanece no commit 1e693f31; a branch fix/perfil-login-seguranca está 13 commits atrás e sem alterações exclusivas. O PR #3 continua separado; último head auditado 49dd086b, oito workflows de push concluídos com sucesso.
+- PR #4 integrado somente a beta-fechado (merge 20443770703ecce004c4eb6cd81e4cdff10584fb). O Worker no código da beta agora se chama `69-babo-beta`, usa somente `beta-public`, não inclui rotas do domínio oficial, e usa Supabase beta e armazenamento de sessão próprios. O Worker de produção continua `69-babo`. O teste automático verifica essas condições. 8/8 testes locais e GitHub Actions push/PR aprovados no head ac26b5b1.
+- Auditoria Supabase: 42/42 tabelas públicas com RLS em produção e 7/7 na beta; nenhuma tabela pública legível por anon/authenticated sem RLS. Advisors não retornaram erros, mas a proteção contra senhas vazadas continua desabilitada nos dois projetos; tabelas fechadas por RLS sem política constam como INFO. Não liberar políticas para silenciar INFO. A disponibilidade da proteção de senha depende de configuração/plano; não contratar serviço.
+- Duas autorizações ativas, duas contas registradas, uma confirmação de e-mail e nenhuma confirmação de moderador; não promover até validar e-mail/MFA da conta moderadora. Não aprovar e-mails pelo banco sem comprovação do titular.
+- Decisão do proprietário: não publicar beta; manter `beta-fechado` e o Supabase beta exclusivamente internos. Não criar novo Worker beta público. O Worker oficial `69-babo` continua apontando para main até aceite do candidato. Não reutilizar o banco beta em produção nem configurar wildcard abrangente nos redirects. Não substituir o domínio 69babo.com.br.
+- Verificar acesso de convidado e não convidado; teste em dois aparelhos e em duas contas; depois reavaliar a liberação do chat somente para a beta. O gate de chat continua falso. Transmissão, pagamentos, saques e conteúdo real não são autorizados.
+
+## 18/12/2026 — preparação da versão oficial, sem lançamento beta
+- Duas contas beta confirmadas, com perfil salvo; teste de isolamento de conteúdo, bloqueios bilaterais e denúncias aprovado. Não equivale à homologação do banco oficial.
+- Acesso HTTPS ao formulário oficial observado no navegador (https://69babo.com.br/conta?required=1). A página ainda contém referência aos termos beta; não é comprovação de lançamento final nem de login ponta a ponta.
+- Banco oficial: migração `official_active_mfa_session_guard` aplicada; 17 políticas e 4 funções exigem sessão AAL2 existente, pertencente ao usuário, não expirada e vinculada a fator verificado. Testes antes/depois aprovados com rollback e zero registros QA residuais. 42/42 tabelas públicas com RLS; advisor mantém aviso de senha vazada desabilitada. A conta administrativa oficial precisa validar o MFA no próprio projeto; não reutilizar fator da beta.
+- Gate de lançamento: não promover o PR #3 até validar a versão candidata, autenticação oficial, termos definitivos, privacidade, idade e as demais condições de aceite. Sem dinheiro real, publicação de mídia real, live pública ou contratação de serviço.
