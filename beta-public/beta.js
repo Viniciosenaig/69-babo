@@ -2,7 +2,11 @@
 const url='https://qbqwppcpihcunmdbcodv.supabase.co';
 const key='sb_publishable_Ow2-U3a_DLTFjAszR1Otig_MQLlEPCG';
 const $=id=>document.getElementById(id);
-const api=window.supabase?.createClient(url,key,{auth:{storageKey:'69babo-beta-auth',detectSessionInUrl:true}});
+// Two intentionally isolated browser sessions for the same closed beta, never production.
+function betaStorageKey(search=''){
+ return new URLSearchParams(search).get('sessao')==='2'?'69babo-beta-auth-secondary':'69babo-beta-auth';
+}
+const api=window.supabase?.createClient(url,key,{auth:{storageKey:betaStorageKey(window.location?.search),detectSessionInUrl:true}});
 const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
 const liveLab=api?window.BaboBetaLiveLab?.mount(api,document):null;
 const betaWallet=api?window.BaboBetaWallet?.mount(api,document,key):null;
@@ -58,6 +62,24 @@ async function session(force=false){
   if(check!==verification||loggingOut)return;
   clearMember();visible('auth-panel',true);appStatus('Não foi possível confirmar seu convite. Entre novamente ou fale com quem convidou você.');
  }
+}
+async function logoutBeta(){
+ if(loggingOut)return;
+ loggingOut=true;
+ try{
+  clearMember();visible('auth-panel',false);appStatus('Encerrando esta sessão…');
+  const result=await api.auth.signOut({scope:'local'});
+  if(result.error){
+   // Some SDK versions clear local storage even if server revocation fails.
+   const current=await api.auth.getSession();
+   if(current.error||current.data?.session)throw result.error;
+   appStatus('Sessão local encerrada. A revogação no servidor não foi confirmada.');
+  }else{appStatus('Sessão encerrada.');}
+  visible('auth-panel',true);$('auth-panel').scrollIntoView?.({block:'start'});$('login-email').focus?.();
+ }catch{
+  loggingOut=false;await session(true);
+  appStatus('Não foi possível encerrar esta sessão. Tente novamente.');
+ }finally{loggingOut=false;}
 }
 function register(id,callback){
  const form=$(id);
@@ -168,6 +190,10 @@ async function finishRotation(t,code){
 }
 if(!api){appStatus('Não foi possível carregar o acesso ao beta. Atualize a página.');}
 else{
+ if(betaStorageKey(window.location?.search)==='69babo-beta-auth-secondary'){
+  const badge=document.querySelector('.top .badge');
+  if(badge)badge.textContent='BETA FECHADO · SESSÃO 2';
+ }
  register('sign-in',async form=>{appStatus('Entrando…');error(await api.auth.signInWithPassword({email:text(form,'email'),password:field(form,'password').value}));form.reset();await session(true);});
  // Allow a previously invited user to request a new confirmation without entering a password.
  const resend=document.createElement('button');
@@ -193,7 +219,7 @@ else{
   error(await api.auth.signUp({email:text(form,'email'),password:field(form,'password').value,options:{emailRedirectTo:location.origin+'/',data:{beta_age_confirmed:true,beta_terms_version:'1'}}}));
   form.reset();appStatus('Confira seu e-mail para confirmar o cadastro. O beta só é liberado para e-mails convidados.');
  });
- $('sign-out').addEventListener('click',async()=>{if(loggingOut)return;loggingOut=true;clearMember();visible('auth-panel',false);appStatus('Encerrando sessão…');try{error(await api.auth.signOut());appStatus('Sessão encerrada.');visible('auth-panel',true);}catch{loggingOut=false;await session(true);appStatus('A sessão não pôde ser encerrada. Tente novamente antes de sair do aparelho.');}finally{loggingOut=false;}});
+ $('sign-out').addEventListener('click',logoutBeta);
  register('profile-form',async form=>{if(!account)return;const run=epoch, display_name=text(form,'display_name'),username=text(form,'username'),bio=text(form,'bio');if(!display_name||!/^[a-z0-9_]{3,24}$/.test(username)){tell(form,'Confira o nome fictício e o usuário.');return;}error(await api.from('profiles').upsert({user_id:account.id,display_name,username,bio},{onConflict:'user_id'}));assertExtent(run);tell(form,'Perfil salvo.');});
  register('post-form',async form=>{
   if(!account)return;
