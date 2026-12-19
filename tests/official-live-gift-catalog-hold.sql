@@ -1,0 +1,22 @@
+-- Read-only verification: all flags must be true; no tests write to the live or wallet ledger.
+select
+ (select count(*)=40 from babo_internal.official_live_gift_catalog where revision=1) all_gifts,
+ (select count(*)=40 from babo_internal.official_live_gift_catalog g where babo_internal.official_live_gift_catalog_matches(g.revision,g.gift_id,g.coins)) exact_price_matches,
+ (select count(*)=0 from babo_internal.official_live_gift_catalog g where babo_internal.official_live_gift_catalog_matches(g.revision,g.gift_id,g.coins+1)) rejects_wrong_prices,
+ not babo_internal.official_live_gift_catalog_matches(1,999,100) rejects_unknown_gift,
+ not babo_internal.official_live_gift_catalog_matches(2,10,100) rejects_wrong_revision,
+ not babo_internal.official_live_gift_catalog_matches(1,10,null) rejects_null_price,
+ not babo_internal.official_live_gift_transport_authorized(gen_random_uuid(),gen_random_uuid(),gen_random_uuid()) transport_hold,
+ babo_internal.official_live_gift_preflight(gen_random_uuid(),1,10,100,gen_random_uuid()) is false preflight_hold,
+ (select not enabled from babo_internal.official_live_gift_release where singleton) release_closed,
+ (select count(*)=0 from babo_internal.official_live_gift_allocations) no_attributions,
+ (select count(*)=0 from babo_internal.live_broadcasts where status='live') no_live_broadcasts,
+ (select creator_share=30 and platform_commission=70 from public.bab_finance_settings where id) split_unchanged,
+ not has_table_privilege('authenticated','babo_internal.official_live_gift_catalog','SELECT') client_catalog_denied,
+ not has_function_privilege('authenticated','babo_internal.official_live_gift_preflight(uuid,integer,integer,integer,uuid)','EXECUTE') client_preflight_denied,
+ not has_function_privilege('service_role','babo_internal.official_live_gift_preflight(uuid,integer,integer,integer,uuid)','EXECUTE') service_role_preflight_denied,
+ (select relrowsecurity and relforcerowsecurity from pg_class where oid='babo_internal.official_live_gift_catalog'::regclass) catalog_forced_rls,
+ exists(select 1 from pg_constraint where conrelid='babo_internal.official_live_gift_allocations'::regclass and conname='official_live_gift_allocations_catalog_price_fkey' and convalidated) catalog_fk,
+ exists(select 1 from pg_trigger where tgrelid='babo_internal.official_live_gift_allocations'::regclass and tgname='official_live_gift_allocations_write_hold' and tgenabled<>'D') allocation_hold,
+ exists(select 1 from pg_trigger where tgrelid='babo_internal.official_live_gift_catalog'::regclass and tgname='official_live_gift_catalog_immutable' and tgenabled<>'D') catalogue_immutable,
+ position('r.coins=a.catalog_coins' in pg_get_functiondef('babo_internal.official_live_net_summary(uuid)'::regprocedure))>0 summary_checks_catalog;
