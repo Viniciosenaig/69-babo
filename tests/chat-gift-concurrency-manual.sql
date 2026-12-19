@@ -1,0 +1,15 @@
+-- Manual concurrency rehearsal; needs TWO independent SQL sessions connected to the same test database.
+-- No account data, wallet writes or persistent objects. Run the blocks separately, not as one script.
+-- Session A:
+-- BEGIN;
+-- SELECT pg_backend_pid(), pg_advisory_xact_lock(hashtextextended('qa-babo-independent-concurrency-only',6901));
+-- Keep this transaction open until B has completed its first attempt.
+-- Session B:
+-- SELECT pg_backend_pid(), pg_try_advisory_xact_lock(hashtextextended('qa-babo-independent-concurrency-only',6901)) AS acquired;
+-- Expected false and a different backend PID while A is open.
+-- Session A: ROLLBACK;
+-- Session B:
+-- SELECT pg_try_advisory_xact_lock(hashtextextended('qa-babo-independent-concurrency-only',6901)) AS acquired;
+-- Expected true after A releases the lock.
+-- Do not use actual buyer UUIDs. This verifies acquisition behavior only, not the full financial transaction.
+-- Full end-to-end competing gifts need the dedicated synthetic test environment with independent sessions.
