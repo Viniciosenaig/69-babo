@@ -10,7 +10,7 @@ function fixture({level='aal2',badCode=false,validAfter=true}={}){
  unenroll:async({factorId})=>{calls.push('remove:'+factorId);factors=factors.filter(f=>f.id!==factorId);return {data:{}};}
  }}};
  const c=vm.createContext({window:{},document:{},globalApi:api});
- vm.runInContext(source.slice(0,source.indexOf('if(!api){appStatus')).replace(/^const api=window\.supabase\?\.createClient\([^\n]+;/m,"const api=globalApi;"),c);
+ vm.runInContext(source.slice(0,source.indexOf('if(!api){appStatus')).replace(/^const api=.*?window\.supabase\?\.createClient\([^\n]+;/m,"const api=globalApi;"),c);
  vm.runInContext("account={id:'owner'};epoch=1;",c);return {calls,c};
 }
 test('AAL1 never enrolls a replacement',async()=>{const {calls,c}=fixture({level:'aal1'});await assert.rejects(vm.runInContext('startRotation(1)',c));assert.deepEqual(calls,[]);});

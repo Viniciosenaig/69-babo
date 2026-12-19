@@ -6,7 +6,7 @@ let currentUser={id:'new'},permission=false;
 const api={auth:{getSession:async()=>({data:{session:{}}}),getUser:async()=>({data:{user:currentUser}}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1'}}),listFactors:async()=>({data:{totp:[]}})}},rpc:async()=>({data:true}),from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:permission?{permission:'reports.review'}:null})})};
 const ctx=vm.createContext({window:{},document:{getElementById:el},URL:{revokeObjectURL(){}},URLSearchParams,console,Promise});
 const cut=source.slice(0,source.indexOf('if(!api){appStatus'));
-vm.runInContext(cut.replace(/^const api=window\.supabase\?\.createClient\([^\n]+;/m,"const api=globalApi;"),Object.assign(ctx,{globalApi:api}));
+vm.runInContext(cut.replace(/^const api=.*?window\.supabase\?\.createClient\([^\n]+;/m,"const api=globalApi;"),Object.assign(ctx,{globalApi:api}));
 (async()=>{
 vm.runInContext("account={id:'old'}; epoch=1; loadProfile=async()=>{};loadPosts=async()=>{}",ctx);
 el('my-posts').children=['old media'];el('staff-reports').children=['old report'];el('mfa-secret').textContent='secret';el('mfa-qr').src='data:old';

@@ -2,7 +2,7 @@
 (function(){
  const url='https://qbqwppcpihcunmdbcodv.supabase.co';
  const key='sb_publishable_Ow2-U3a_DLTFjAszR1Otig_MQLlEPCG';
- const api=window.supabase?.createClient(url,key,{auth:{storageKey:'69babo-beta-auth-recovery',detectSessionInUrl:true}});
+ const api=window.supabase?.createClient(url,key,{auth:{storageKey:'69babo-beta-auth-recovery',detectSessionInUrl:true,flowType:'implicit',persistSession:false,autoRefreshToken:false}});
  const request=document.getElementById('request-reset'), reset=document.getElementById('set-password'), status=document.getElementById('recovery-status');
  let authorizedUser=null, revision=0, busy=false, availableAt=0;
  const message=t=>{status.textContent=t;};
@@ -19,6 +19,7 @@
    authorizedUser=session.user.id;request.hidden=true;reset.hidden=false;message('Link confirmado. Escolha uma senha exclusiva para o beta.');
   }catch{if(t===revision){showRequest();message('Não foi possível confirmar o link. Solicite uma nova recuperação.');}}
  }
+ if(new URLSearchParams(location.search||'').get('estado')==='link-invalido')message('Este link está inválido, expirado ou já foi utilizado. Solicite um novo link abaixo.');
  if(!api){request.hidden=true;message('Não foi possível carregar o serviço de autenticação.');return;}
  api.auth.onAuthStateChange((event,session)=>{
   if(event==='PASSWORD_RECOVERY'&&session?.user?.id){
@@ -34,7 +35,7 @@
   busy=true;availableAt=Date.now()+60000;submit(request).disabled=true;
   message('Solicitando recuperação…');
   try{
-   const result=await api.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/recuperar'});
+   const result=await api.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});
    if(result.error)throw result.error;
    message('Se o e-mail estiver cadastrado, verifique sua caixa de entrada e spam. Abra somente o link de recuperação recebido.');
   }catch{message('Não foi possível solicitar o envio agora. Verifique o e-mail e aguarde antes de tentar novamente.');}

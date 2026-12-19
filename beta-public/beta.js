@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 function betaStorageKey(search=''){
  return new URLSearchParams(search).get('sessao')==='2'?'69babo-beta-auth-secondary':'69babo-beta-auth';
 }
-const api=window.supabase?.createClient(url,key,{auth:{storageKey:betaStorageKey(window.location?.search),detectSessionInUrl:true}});
+const api=window.BaboBetaRecoveryRedirecting?null:window.supabase?.createClient(url,key,{auth:{storageKey:betaStorageKey(window.location?.search),detectSessionInUrl:true}});
 const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
 const liveLab=api?window.BaboBetaLiveLab?.mount(api,document):null;
 const betaWallet=api?window.BaboBetaWallet?.mount(api,document,key):null;
@@ -188,7 +188,7 @@ async function finishRotation(t,code){
  }
  rotation=null;
 }
-if(!api){appStatus('Não foi possível carregar o acesso ao beta. Atualize a página.');}
+if(!api){appStatus(window.BaboBetaRecoveryRedirecting?'Abrindo recuperação de senha…':'Não foi possível carregar o acesso ao beta. Atualize a página.');}
 else{
  if(betaStorageKey(window.location?.search)==='69babo-beta-auth-secondary'){
   const badge=document.querySelector('.top .badge');
