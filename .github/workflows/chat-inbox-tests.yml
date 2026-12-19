@@ -12,4 +12,4 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - run: node --test tests/chat-inbox.test.mjs tests/official-chat.test.mjs tests/chat-video-purchase.test.mjs tests/chat-video-demo.test.mjs
+      - run: node --test tests/chat-inbox.test.mjs tests/official-chat.test.mjs tests/chat-video-purchase.test.mjs tests/chat-video-demo.test.mjs tests/live-net-summary.test.mjs
