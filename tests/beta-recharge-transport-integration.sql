@@ -5,7 +5,10 @@ do $$declare a uuid;b uuid;sa uuid:=gen_random_uuid();sb uuid:=gen_random_uuid()
  or (select enabled from beta_internal.recharge_lab_release where singleton) is distinct from false
  or (select count(*) from beta_internal.invites where email in ('qa-author@example.test','qa-moderator@example.test') and not active)<>2 then raise exception 'Unexpected beta state';end if;
  for f in select p.oid,p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid=p.pronamespace where (n.nspname='public' and p.proname like 'babo_beta_recharge_%') or (n.nspname='beta_internal' and p.proname like 'recharge_transport_%') loop
- if has_function_privilege('anon',f.oid,'EXECUTE') or has_function_privilege('authenticated',f.oid,'EXECUTE') or not has_function_privilege('service_role',f.oid,'EXECUTE') then raise exception 'Wrong transport permission %',f.sig;end if;
+ -- The client status RPC is intentionally authenticated-only; every other transport RPC remains service-role-only.
+ if f.oid='public.babo_beta_recharge_status()'::regprocedure::oid then
+  if has_function_privilege('anon',f.oid,'EXECUTE') or not has_function_privilege('authenticated',f.oid,'EXECUTE') or has_function_privilege('service_role',f.oid,'EXECUTE') then raise exception 'Wrong client status permission %',f.sig;end if;
+ elsif has_function_privilege('anon',f.oid,'EXECUTE') or has_function_privilege('authenticated',f.oid,'EXECUTE') or not has_function_privilege('service_role',f.oid,'EXECUTE') then raise exception 'Wrong transport permission %',f.sig;end if;
  end loop;
  if has_table_privilege('service_role','beta_internal.recharge_lab_notifications','INSERT') or has_table_privilege('service_role','beta_internal.recharge_lab_credits','SELECT') then raise exception 'Unexpected direct table access';end if;
  select id into strict a from auth.users where email='qa-author@example.test';
