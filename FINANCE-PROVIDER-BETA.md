@@ -19,3 +19,8 @@
 3. Executar a homologação de presentes entre contas, concorrência real e Android/iPhone; concluir integração de transporte e regras de elegibilidade. Manter media e saques separados.
 4. Homologar cálculo líquido de ganhos, reservas, titularidade do PIX, AAL2 OWNER, transições de análise, evidência de liquidação manual, devolução de reservas e auditoria. Primeiro saque R$50, posteriores R$100 conforme regras vigentes. Não tratar aprovação como transferência.
 5. Somente após aprovação técnica e comercial, habilitar a recarga de produção por etapas, verificar uma operação consentida e os registros, liberar presentes e, separadamente, saques. Não alterar os portões da LIVE nem de mídia para habilitar só recarga.
+
+## Teste transacional local da recarga
+- `finance/sandbox-wallet-lab.sql` e `tests/sandbox-wallet-lab.test.mjs`: registrados para reprodução em PostgreSQL local (PGlite). Todas as tabelas são temporárias, sem função pública, conta real, acesso à carteira ou chamada ao provedor.
+- Duas identidades/duas ofertas fictícias: preço e moedas ficam gravados na ordem; segunda reserva do pacote de boas-vindas bloqueada; repetição do pedido e do pagamento não credita duas vezes; pagamento reutilizado em outra conta e ambiente real são rejeitados. Rollback deixa pedido e crédito íntegros.
+- Resultado: 27 testes do adaptador e um ensaio transacional com múltiplas verificações. Não demonstra concorrência no Supabase, entrega de webhook, checkout de teste do Mercado Pago, estorno ou PIX.
