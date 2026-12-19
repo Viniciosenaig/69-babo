@@ -13,3 +13,18 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 @media(max-width:700px){.columns{grid-template-columns:1fr}button{width:100%}.member-bar button{width:auto;min-width:70px}.top{flex-wrap:wrap}}
 
 .beta-chat{background:#150e20;border:1px solid #a54c8666;border-radius:20px}.beta-chat #chat-request{margin:12px 0}.beta-chat #chat-list{margin-top:10px;display:grid;gap:4px}.beta-chat .chat-contact{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#23172e;border:1px solid #9b64952c;color:#fff;padding:13px}.chat-avatar{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:50%;background:linear-gradient(140deg,#c83a8e,#6b3d9f);font-weight:900}.chat-contact-info{min-width:0;display:grid;gap:3px}.chat-contact-info small{color:#debfdf;overflow-wrap:anywhere}.chat-top{display:flex;align-items:center;gap:12px}.chat-top h3{margin:0;overflow-wrap:anywhere}.chat-top button{width:auto}.beta-chat #chat-messages{display:flex;flex-direction:column;gap:10px;min-height:200px;max-height:55vh;overflow:auto;padding:12px 0}.chat-bubble{align-self:flex-start;width:fit-content;max-width:85%;background:#241b33;padding:10px 14px;border-radius:4px 16px 16px 16px;white-space:pre-wrap;overflow-wrap:anywhere}.chat-bubble.mine{align-self:flex-end;background:#59234d;border-radius:16px 4px 16px 16px}.chat-bubble p{margin:0 0 4px}.chat-bubble button{width:auto;min-height:44px;font-size:.8rem}.chat-quote{display:block;border-left:3px solid #ff8fc8;padding-left:8px;color:#f7d0eb}.beta-chat #chat-compose{border-top:1px solid #946b9c55;padding-top:10px}.beta-chat #chat-reply:empty{display:none}
+
+/* Isolated LIVE gift rehearsal, using the existing beta palette. */
+.beta-live-lab #lab-rooms,.beta-live-lab #lab-events{display:grid;gap:8px;margin:12px 0}
+.beta-live-lab .lab-room{width:100%;text-align:left;min-height:46px}
+.beta-live-lab .lab-room[aria-pressed="true"]{border-color:#ff92c4;background:#a4366c44}
+.beta-live-lab #lab-detail{position:relative;border-top:1px solid #f57db233;padding-top:16px;margin-top:16px}
+.beta-live-lab .lab-gift-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.beta-live-lab .lab-gift{min-height:64px;font-weight:700;border:1px solid #f8cc875e;background:linear-gradient(135deg,#64304b,#2e1b43)}
+.beta-live-lab .lab-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.beta-live-lab .lab-event{margin:0;padding:8px 12px;border-left:2px solid #ed71a4;background:#ffffff09;border-radius:6px}
+.beta-live-lab .lab-summary{padding:18px;border:1px solid #ffd6a276;border-radius:14px;color:#ffe0b0;font-size:1.3rem;font-weight:800;text-align:center}
+.beta-live-lab #lab-effect{position:absolute;inset:44px 0 auto;pointer-events:none;text-align:center;z-index:2}
+.lab-celebration{display:inline-block;color:#ffe1a2;text-shadow:0 0 18px #ff97b7;animation:lab-celebrate 2.5s ease both;font-size:1.4rem;font-weight:800}
+@keyframes lab-celebrate{0%,100%{opacity:0;transform:scale(.8)}25%,75%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.lab-celebration{animation:none;font-size:1rem}}

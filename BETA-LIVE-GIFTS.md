@@ -1,0 +1,15 @@
+# Ensaio fechado de presentes da LIVE — 19/12/2026
+
+Este laboratório pertence exclusivamente ao Supabase **69 BABO Beta** e à branch `beta-fechado`, não à plataforma oficial. As quatro opções de presentes (Estrela 30, Diamante 100, Show de fogos 400 e Foguete 500) seguem o catálogo de referência. Não existe saldo de carteira, débito financeiro, saque, transmissão, câmera, microfone ou upload neste ensaio. Recebimentos e ganhos são moedas fictícias.
+
+## Fluxo preparado
+- Uma conta explicitamente autorizada no beta cria uma sala para outro usuário fictício autorizado no laboratório; o convidado aceita antes de enviar. Um bloqueio em qualquer direção ou revogação do convite impede consultas e novas ações.
+- O servidor fixa o valor do presente, não aceita preço do cliente, serializa aceitação/envios/encerramento na linha da sala, usa operação única por sala, limita duração (2 h), salas e quantidade de presentes. O criador não pode enviar a si mesmo. Uma nova tentativa com a mesma operação e o mesmo presente retorna o mesmo recibo de teste.
+- Interface atualiza a lista e eventos a cada quatro segundos enquanto visível e autorizada; uma animação especial aparece para novos presentes de destaque. Ao encerrar, apenas o criador recebe o total líquido de 30%; nenhuma linha de eventos ou saldo bruto retorna na consulta encerrada. Não há som ou câmera nesta tela separada.
+- O cliente guarda o identificador de uma tentativa incerta em memória enquanto a mesma sessão está em uso; o botão de repetição reaproveita o ID. Recarregar a página perde esse estado local. Qualquer implementação comercial exigirá idempotência persistente e reconciliação, além de transações de carteira, verificação e consentimento.
+
+## Implementação e verificação
+- Migração `beta_live_gift_lab_closed` aplicada somente ao projeto beta, com quatro tabelas privadas, RLS forçada, nenhum acesso direto para cliente/service_role, autorização bilateral verificada em cada RPC. O wrapper público é SECURITY INVOKER. O portão permanece desligado, a lista exclusiva do laboratório vazia; zero salas e eventos reais. Consulta de estado fechado confirmou todos esses controles; advisor sem novos avisos (permanece o aviso anterior de proteção de senhas vazadas).
+- Testes Node: 20 aprovados na suíte beta, 7 novos para o laboratório, usando API simulada e sem acessar contas ou rede. Incluem aceite, presentes, resumo, revogação, logout, idempotência e polling. Não são testes ponta a ponta de navegador ou do PostgREST.
+- `tests/beta-live-gift-lab-integration.sql` contém ensaio transacional para as duas fixtures QA inativas, com rollback. A tentativa de executá-lo pelo conector exigiu confirmação que expirou; o fluxo positivo no banco ainda não foi validado. As fixtures continuam inativas.
+- Antes de abrir qualquer acesso: executar o ensaio SQL com autorização, conferir contagens zero após rollback, designar especificamente duas contas convidadas autorizadas, testar em Android e iPhone, e só então considerar liberação do laboratório. Não habilitar transmissão ou dinheiro por causa deste ensaio. A branch principal e o Supabase oficial ficam intactos.

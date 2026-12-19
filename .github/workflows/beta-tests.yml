@@ -15,4 +15,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: node --check beta-public/beta.js
       - run: node --check beta-public/beta-chat.js
-      - run: node --test tests/beta-session.test.cjs tests/beta-chat.test.cjs tests/beta-deploy.test.cjs tests/beta-mfa-rotation.test.cjs
+      - run: node --check beta-public/beta-live-gifts.js
+      - run: node --test tests/beta-session.test.cjs tests/beta-chat.test.cjs tests/beta-deploy.test.cjs tests/beta-mfa-rotation.test.cjs tests/beta-live-gifts.test.cjs

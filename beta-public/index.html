@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/beta.css">
-<script src="/supabase.js" defer></script><script src="/beta-chat.js" defer></script><script src="/beta.js" defer></script>
+<script src="/supabase.js" defer></script><script src="/beta-chat.js" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta.js" defer></script>
 </head>
 <body>
 <header class="top"><a class="brand" href="/" aria-label="69 BABO, início"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span></header>
@@ -32,6 +32,22 @@
 <div id="chat-workspace" hidden>
 <div id="chat-inbox"><form id="chat-request"><label>Nova conversa <input id="chat-username" placeholder="Nome de usuário" maxlength="25" autocomplete="off" required></label><button type="submit">Solicitar conversa</button></form><button type="button" id="chat-refresh" class="secondary">Atualizar conversas</button><div id="chat-list"></div></div>
 <div id="chat-detail" hidden><div class="chat-top"><button type="button" id="chat-back" class="secondary" aria-label="Voltar às conversas">‹ Voltar</button><h3 id="chat-title"></h3></div><div id="chat-decisions" hidden><button type="button" id="chat-accept">Aceitar</button><button type="button" id="chat-decline" class="secondary">Recusar</button></div><div id="chat-messages" aria-live="polite"></div><form id="chat-compose" hidden><p id="chat-reply"></p><button type="button" id="chat-cancel-reply" class="secondary" hidden>Cancelar resposta</button><label>Mensagem de teste <textarea id="chat-body" maxlength="2000" rows="2" required placeholder="Escreva uma mensagem fictícia"></textarea></label><button type="submit">Enviar</button></form></div>
+</div></section>
+<section class="card beta-live-lab" aria-labelledby="lab-heading">
+<h2 id="lab-heading">Presentes da LIVE · teste entre contas</h2>
+<p id="lab-status" role="status" aria-live="polite">Presentes entre contas aguardando homologação.</p>
+<button type="button" class="secondary" id="lab-refresh">Verificar ensaio</button>
+<div id="lab-workspace" hidden>
+<p>Somente convidados autorizados. Todos os presentes usam moedas fictícias; nenhuma câmera, cobrança ou retirada de saldo.</p>
+<form id="lab-create"><label>Convidar um perfil de teste <input id="lab-peer" placeholder="Nome de usuário" maxlength="24" autocomplete="off" required></label><button type="submit">Preparar sala de ensaio</button></form>
+<div id="lab-rooms"></div>
+<section id="lab-detail" hidden aria-label="Sala de ensaio">
+<button type="button" class="secondary" id="lab-back">Voltar às salas</button><h3 id="lab-room-name"></h3>
+<div id="lab-effect" aria-live="polite"></div>
+<div id="lab-events" aria-label="Presentes confirmados"></div>
+<div id="lab-gifts" class="lab-gift-grid"></div><div id="lab-actions" class="lab-actions"></div>
+<p id="lab-summary" class="lab-summary" aria-live="polite" hidden></p>
+</section>
 </div></section>
 <div class="columns">
 <section class="card"><h2>Meu perfil</h2><form id="profile-form"><label>Nome fictício <input id="profile-name" name="display_name" required maxlength="40" placeholder="Ex.: Pessoa Teste"></label><label>Usuário <input id="profile-username" name="username" required minlength="3" maxlength="24" pattern="[a-z0-9_]+" autocapitalize="off" placeholder="exemplo_teste"></label><label>Bio fictícia <textarea id="profile-bio" name="bio" maxlength="280" rows="3"></textarea></label><button type="submit">Salvar perfil</button><p class="form-status" role="status"></p></form></section>
