@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createLiveEarnings,isCelebrationGift} from '../live-net-summary.mjs';
+const catalog=JSON.parse(fs.readFileSync(new URL('../babo-catalog.json',import.meta.url)));
+test('creator sees only net coins, not gifts, gross or share',()=>{const x=createLiveEarnings(catalog.finance.creatorPercent);assert.equal(x.acceptTestGift('a',100),true);assert.equal(x.acceptTestGift('b',30),true);assert.deepEqual(x.finish(),{netCoins:'39'});});
+test('precise fractional coin balance with no loss',()=>{const x=createLiveEarnings(30);x.acceptTestGift('a',1);assert.deepEqual(x.finish(),{netCoins:'0,3'});});
+test('duplicate gift is never counted twice and after closing no new gift is accepted',()=>{const x=createLiveEarnings(30);x.acceptTestGift('a',100);assert.equal(x.acceptTestGift('a',100),false);assert.equal(x.finish().netCoins,'30');assert.equal(x.acceptTestGift('b',100),false);assert.equal(x.finish().netCoins,'30');});
+test('no audience gifts yields zero in local preview',()=>assert.deepEqual(createLiveEarnings(30).finish(),{netCoins:'0'}));
+test('invalid coins and configuration reject',()=>{assert.throws(()=>createLiveEarnings(101));const x=createLiveEarnings(30);for(const n of [0,-1,1.2,NaN,Infinity])assert.equal(x.acceptTestGift('x',n),false);});
+test('creator can see gifts and net summary appears at end',()=>{const h=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');assert.doesNotMatch(h,/creator-live-mode #openGifts/);assert.match(h,/studioEndMenu'\).onclick=finishCreatorLive/);assert.match(h,/summary.netCoins\+' moedas'/);assert.match(h,/studioEarnings\?\.acceptTestGift/);});
+test('selected higher value gifts celebrate without hiding stream',()=>{assert.equal(isCelebrationGift({id:17,coins:400}),true);assert.equal(isCelebrationGift({id:18,coins:500}),true);assert.equal(isCelebrationGift({id:10,coins:100}),false);assert.equal(isCelebrationGift({id:40,coins:20000}),true);const h=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');assert.match(h,/\.babo-fireworks\{[^}]*pointer-events:none[^}]*background:transparent/);assert.match(h,/celebrateGift\(\);applauseGift\(\)/);});
