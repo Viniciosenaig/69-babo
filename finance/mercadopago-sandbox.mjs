@@ -1,6 +1,7 @@
 // Server-only candidate for homologation. Not an endpoint or a wallet writer.
 // Only test-mode responses may be evaluated. No production switch is provided.
 import {createHmac, timingSafeEqual} from 'node:crypto';
+import {Buffer} from 'node:buffer';
 
 const PAYMENT_ID = /^[1-9][0-9]{0,24}$/;
 const ORDER_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
