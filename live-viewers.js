@@ -4,7 +4,7 @@
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
  const studio=new URLSearchParams(location.search).get('studio')==='1';
  let user=null,viewers=[],total=0,joined=false,busy=false,revision=0,selected=null,followed=false,profileRevision=0,connectionFailed=false;
- const privateMode=()=>studio||stage.classList.contains('camera-on');
+ const privateMode=()=>studio||stage.classList.contains('private-studio')||stage.classList.contains('camera-on');
  function updateToggle(){ $('viewerCount').textContent=String(total);toggle.setAttribute('aria-label','Ver quem está assistindo: '+total+' na sala de testes');}
  function openSheet(){sheet.hidden=false;toggle.setAttribute('aria-expanded','true');$('supportProfile').hidden=true;$('safetyPanel').hidden=true;if(!$('giftPanel').hidden)$('closeGifts').click();}
  function closeSheet(restore=false){sheet.hidden=true;toggle.setAttribute('aria-expanded','false');profileRevision++;selected=null;if(restore)toggle.focus();}

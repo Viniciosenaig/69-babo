@@ -20,8 +20,8 @@ async function setup({studio=false,restricted=false}={}){
  for(const id of ids)els.set(id,new Element(id));
  for(const id of ['viewerSheet','viewerPreview','viewerFollow','viewerProfileStats','supportProfile','safetyPanel','giftPanel'])els.get(id).hidden=true;
  const node=id=>{assert.ok(els.has(id),'missing element '+id);return els.get(id);};
- let following=false,heartbeat=0,leaves=0,camera=false,observeCallback=null,authCallback=null;
- node('liveStage').classList.contains=name=>name==='camera-on'&&camera;
+ let following=false,heartbeat=0,leaves=0,camera=false,privateStudio=false,observeCallback=null,authCallback=null;
+ node('liveStage').classList.contains=name=>(name==='camera-on'&&camera)||(name==='private-studio'&&privateStudio);
  const target={user_id:'fixture-creator',username:'teste_criador',display_name:'Criador Teste',bio:'Descrição fictícia'};
  const user={id:'fixture-viewer'};
  const client={auth:{getUser:async()=>({data:{user},error:null}),onAuthStateChange(fn){authCallback=fn;}},
@@ -44,7 +44,7 @@ async function setup({studio=false,restricted=false}={}){
  vm.runInNewContext(source,{window:win,document:doc,location,URL,URLSearchParams,MutationObserver:class{constructor(fn){observeCallback=fn;}observe(){}},setInterval:()=>1,clearInterval:()=>{}});
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
  await flush();
- return {node,flush,counts:()=>({heartbeat,leaves}),following:()=>following,activateCamera:()=>{camera=true;observeCallback();},signOut:()=>authCallback('SIGNED_OUT')};
+ return {node,flush,counts:()=>({heartbeat,leaves}),following:()=>following,activateCamera:()=>{camera=true;observeCallback();},setPrivateStudio:(value)=>{privateStudio=value;observeCallback();},deactivateCamera:()=>{camera=false;observeCallback();},signOut:()=>authCallback('SIGNED_OUT')};
 }
 
 test('all viewer controls are wired to real HTML ids',()=>{
@@ -104,4 +104,17 @@ test('sign-out closes the viewer sheet and releases presence',async()=>{
  assert.equal(app.counts().leaves,1);
  assert.equal(app.node('viewerSheet').hidden,true);
  assert.equal(app.node('viewerCount').textContent,'0');
+});
+
+
+test('a private preview does not rejoin shared presence while switching or disabling camera',async()=>{
+ const app=await setup();assert.equal(app.counts().heartbeat,1);
+ app.setPrivateStudio(true);await app.flush();
+ app.activateCamera();await app.flush();
+ app.deactivateCamera();await app.flush();
+ app.node('viewerToggle').click();await app.flush();
+ assert.deepEqual(app.counts(),{heartbeat:1,leaves:1});
+ assert.match(app.node('viewerListNote').textContent,/prévia é privada/);
+ app.setPrivateStudio(false);await app.flush();
+ assert.equal(app.counts().heartbeat,2);
 });
