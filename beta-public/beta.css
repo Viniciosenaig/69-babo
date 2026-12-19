@@ -28,3 +28,22 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .lab-celebration{display:inline-block;color:#ffe1a2;text-shadow:0 0 18px #ff97b7;animation:lab-celebrate 2.5s ease both;font-size:1.4rem;font-weight:800}
 @keyframes lab-celebrate{0%,100%{opacity:0;transform:scale(.8)}25%,75%{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.lab-celebration{animation:none;font-size:1rem}}
+
+/* Beta wallet, matching the existing dark BABO palette. */
+.beta-wallet{border:1px solid #db8da956;background:linear-gradient(148deg,#211124,#120d1b 60%);border-radius:20px}
+.wallet-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wallet-top h2{margin:0}.wallet-top p{margin:0 0 4px}.wallet-top button{width:auto;flex:none}
+.wallet-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.wallet-metrics>div{min-width:0;display:grid;gap:2px;padding:12px 10px;border:1px solid #c67ea848;background:#321b37;border-radius:12px}
+.wallet-metrics small{color:#e4c9e5;font-size:.8rem;overflow-wrap:anywhere}
+.wallet-metrics strong{font-size:clamp(1.1rem,4vw,1.55rem);color:#ffd4a3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wallet-packages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.wallet-package{width:100%;min-height:78px;text-align:left;display:grid;gap:3px;justify-items:start;background:#2b1b35;color:#f9e9f4;border:1px solid #a971aa55;padding:12px}
+.wallet-package strong,.wallet-package span{overflow-wrap:anywhere}.wallet-package span{color:#ffd2a3}.wallet-package small{font-size:.72rem;color:#d1a8da}
+.wallet-package[aria-pressed="true"]{outline:2px solid #ff92bd;background:#5b294c}
+.wallet-package:disabled{opacity:.64;cursor:not-allowed}
+#wallet-pending{background:#442334;border:1px solid #dca77e77;padding:10px;border-radius:10px}
+#wallet-form{padding:14px;background:#ffffff09;border:1px solid #cc9cc35a;border-radius:12px;margin:12px 0}
+.wallet-checkout{display:block;text-align:center;background:#e86c9d;color:#140c18;border-radius:12px;padding:12px;font-weight:800;text-decoration:none;margin:12px 0;min-height:44px}
+.wallet-order{display:grid;gap:2px;border-top:1px solid #af7ca13d;padding:10px 0}.wallet-order span,.wallet-order small{color:#dfc7e1}
+@media(max-width:600px){.wallet-packages{grid-template-columns:repeat(2,minmax(0,1fr))}.wallet-metrics>div{padding:9px 7px}}

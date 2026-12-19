@@ -16,4 +16,6 @@ jobs:
       - run: node --check beta-public/beta.js
       - run: node --check beta-public/beta-chat.js
       - run: node --check beta-public/beta-live-gifts.js
-      - run: node --test tests/beta-session.test.cjs tests/beta-chat.test.cjs tests/beta-deploy.test.cjs tests/beta-mfa-rotation.test.cjs tests/beta-live-gifts.test.cjs
+      - run: node --check beta-public/beta-wallet.js
+      - run: node --test tests/beta-session.test.cjs tests/beta-chat.test.cjs tests/beta-deploy.test.cjs tests/beta-mfa-rotation.test.cjs tests/beta-live-gifts.test.cjs tests/beta-wallet.test.cjs
+      - run: node --test tests/mercadopago-sandbox.test.mjs tests/mercadopago-checkout-beta.test.mjs tests/beta-recharge-edge.test.mjs

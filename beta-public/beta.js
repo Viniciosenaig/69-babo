@@ -5,6 +5,7 @@ const $=id=>document.getElementById(id);
 const api=window.supabase?.createClient(url,key,{auth:{storageKey:'69babo-beta-auth',detectSessionInUrl:true}});
 const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
 const liveLab=api?window.BaboBetaLiveLab?.mount(api,document):null;
+const betaWallet=api?window.BaboBetaWallet?.mount(api,document,key):null;
 const signed=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
 const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
 let rotation=null, account=null, epoch=0, verification=0, staffRevision=0, urls=new Set(), factor=null, loggingOut=false;
@@ -31,6 +32,7 @@ function clearMember(){
  clearRotation();
  betaChat?.reset();
  liveLab?.reset();
+ betaWallet?.reset();
  betaOwnerLabel(false);
  account=null;epoch++;verification++;staffRevision++;releaseMedia();factor=null;
  for(const id of ['member-panel','staff-panel','mfa-setup','mfa-verify','mfa-enroll'])visible(id,false);
@@ -48,10 +50,10 @@ async function session(force=false){
   const user=error(await api.auth.getUser()).user;
   if(!user||error(await api.rpc('beta_status'))!==true)throw new Error('invite_required');
   if(check!==verification||loggingOut)return;
-  if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await Promise.allSettled([loadStaff(epoch),betaChat?.refresh(user.id),liveLab?.refresh(user.id)]);return;}
+  if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await Promise.allSettled([loadStaff(epoch),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);return;}
   if(account&&account.id!==user.id)clearMember();
   account=user;const run=++epoch;visible('auth-panel',false);visible('member-panel',true);appStatus('Você está na versão de teste.');
-  await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run),betaChat?.refresh(user.id),liveLab?.refresh(user.id)]);
+  await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);
  }catch{
   if(check!==verification||loggingOut)return;
   clearMember();visible('auth-panel',true);appStatus('Não foi possível confirmar seu convite. Entre novamente ou fale com quem convidou você.');
