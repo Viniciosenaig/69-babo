@@ -3,8 +3,9 @@ const url='https://qbqwppcpihcunmdbcodv.supabase.co';
 const key='sb_publishable_Ow2-U3a_DLTFjAszR1Otig_MQLlEPCG';
 const $=id=>document.getElementById(id);
 // Two intentionally isolated browser sessions for the same closed beta, never production.
+function betaSessionSlot(search=''){return new URLSearchParams(search).get('sessao')==='2'?'2':'1';}
 function betaStorageKey(search=''){
- return new URLSearchParams(search).get('sessao')==='2'?'69babo-beta-auth-secondary':'69babo-beta-auth';
+ return betaSessionSlot(search)==='2'?'69babo-beta-auth-secondary':'69babo-beta-auth';
 }
 const api=window.BaboBetaRecoveryRedirecting?null:window.supabase?.createClient(url,key,{auth:{storageKey:betaStorageKey(window.location?.search),detectSessionInUrl:true}});
 const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
@@ -29,6 +30,19 @@ function betaOwnerLabel(isOwner){
  if(heading)heading.textContent=isOwner?'♛ OWNER · Minha área':'Minha área';
  if(staffHeading)staffHeading.textContent=isOwner?'Painel do proprietário · Moderação beta':'Moderação beta';
 }
+function showSessionAccount(username=null,connected=false){
+ const label=$('session-account');
+ if(label)label.textContent=username?'Conectado: @'+username:(connected?'Conectado · perfil a confirmar':'Nenhuma conta conectada');
+}
+function configureSessionNavigation(){
+ const slot=betaSessionSlot(window.location?.search);
+ const home=$('beta-home');if(home)home.href='/?sessao='+slot;
+ for(const n of ['1','2']){
+  const link=$('session-link-'+n);
+  if(link){if(n===slot)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
+ }
+ const note=$('login-session-note');if(note)note.textContent='Sessão '+slot+' · entre com a conta que deseja usar neste acesso.';
+}
 function clearRotation(){
  rotation=null;visible('mfa-rotation',false);visible('mfa-rotation-setup',false);$('mfa-rotation-qr').removeAttribute('src');$('mfa-rotation-secret').textContent='';$('mfa-rotation-code').value='';$('mfa-rotation-status').textContent='';
 }
@@ -38,6 +52,7 @@ function clearMember(){
  liveLab?.reset();
  betaWallet?.reset();
  betaOwnerLabel(false);
+ showSessionAccount();
  account=null;epoch++;verification++;staffRevision++;releaseMedia();factor=null;
  for(const id of ['member-panel','staff-panel','mfa-setup','mfa-verify','mfa-enroll'])visible(id,false);
  for(const id of ['my-posts','staff-reports'])$(id).replaceChildren();
@@ -56,7 +71,7 @@ async function session(force=false){
   if(check!==verification||loggingOut)return;
   if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await Promise.allSettled([loadStaff(epoch),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);return;}
   if(account&&account.id!==user.id)clearMember();
-  account=user;const run=++epoch;visible('auth-panel',false);visible('member-panel',true);appStatus('Você está na versão de teste.');
+  account=user;showSessionAccount(null,true);const run=++epoch;visible('auth-panel',false);visible('member-panel',true);appStatus('Você está na versão de teste.');
   await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);
  }catch{
   if(check!==verification||loggingOut)return;
@@ -94,8 +109,8 @@ function register(id,callback){
 }
 async function loadProfile(run){
  try{const data=error(await api.from('profiles').select('username,display_name,bio').eq('user_id',account.id).maybeSingle());assertExtent(run);
- if(data){for(const k of ['username','display_name','bio'])field($('profile-form'),k).value=data[k]||'';}}
- catch{if(run===epoch)tell($('profile-form'),'Não foi possível carregar seu perfil.');}
+ if(data){for(const k of ['username','display_name','bio'])field($('profile-form'),k).value=data[k]||'';showSessionAccount(data.username||null,true);}else showSessionAccount(null,true);}
+ catch{if(run===epoch){showSessionAccount(null,true);tell($('profile-form'),'Não foi possível carregar seu perfil.');}}
 }
 async function loadPosts(run){
  try{
@@ -190,10 +205,7 @@ async function finishRotation(t,code){
 }
 if(!api){appStatus(window.BaboBetaRecoveryRedirecting?'Abrindo recuperação de senha…':'Não foi possível carregar o acesso ao beta. Atualize a página.');}
 else{
- if(betaStorageKey(window.location?.search)==='69babo-beta-auth-secondary'){
-  const badge=document.querySelector('.top .badge');
-  if(badge)badge.textContent='BETA FECHADO · SESSÃO 2';
- }
+ configureSessionNavigation();
  register('sign-in',async form=>{appStatus('Entrando…');error(await api.auth.signInWithPassword({email:text(form,'email'),password:field(form,'password').value}));form.reset();await session(true);});
  // Allow a previously invited user to request a new confirmation without entering a password.
  const resend=document.createElement('button');
@@ -220,7 +232,7 @@ else{
   form.reset();appStatus('Confira seu e-mail para confirmar o cadastro. O beta só é liberado para e-mails convidados.');
  });
  $('sign-out').addEventListener('click',logoutBeta);
- register('profile-form',async form=>{if(!account)return;const run=epoch, display_name=text(form,'display_name'),username=text(form,'username'),bio=text(form,'bio');if(!display_name||!/^[a-z0-9_]{3,24}$/.test(username)){tell(form,'Confira o nome fictício e o usuário.');return;}error(await api.from('profiles').upsert({user_id:account.id,display_name,username,bio},{onConflict:'user_id'}));assertExtent(run);tell(form,'Perfil salvo.');});
+ register('profile-form',async form=>{if(!account)return;const run=epoch, display_name=text(form,'display_name'),username=text(form,'username'),bio=text(form,'bio');if(!display_name||!/^[a-z0-9_]{3,24}$/.test(username)){tell(form,'Confira o nome fictício e o usuário.');return;}error(await api.from('profiles').upsert({user_id:account.id,display_name,username,bio},{onConflict:'user_id'}));assertExtent(run);showSessionAccount(username,true);tell(form,'Perfil salvo.');});
  register('post-form',async form=>{
   if(!account)return;
   const uid=account.id,run=epoch,file=field(form,'file').files[0],title=text(form,'title'),description=text(form,'description');

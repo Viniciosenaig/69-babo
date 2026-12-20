@@ -47,3 +47,13 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .wallet-checkout{display:block;text-align:center;background:#e86c9d;color:#140c18;border-radius:12px;padding:12px;font-weight:800;text-decoration:none;margin:12px 0;min-height:44px}
 .wallet-order{display:grid;gap:2px;border-top:1px solid #af7ca13d;padding:10px 0}.wallet-order span,.wallet-order small{color:#dfc7e1}
 @media(max-width:600px){.wallet-packages{grid-template-columns:repeat(2,minmax(0,1fr))}.wallet-metrics>div{padding:9px 7px}}
+
+/* Keep the authenticated nickname and the active browser slot visible during rehearsals. */
+.beta-session-header{position:sticky;top:0;z-index:20;flex-wrap:wrap;background:#100c18;border-bottom:1px solid #ed71a454;padding-bottom:8px}
+.session-strip{display:flex;flex:1 0 100%;min-width:0;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.session-account{font-weight:800;color:#ffe0f0;min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+.session-strip nav{display:flex;gap:6px}
+.session-strip nav a{display:inline-flex;min-height:44px;align-items:center;padding:6px 11px;color:#e6cde7;background:#271b32;border:1px solid #b177a65e;border-radius:10px;text-decoration:none;font-weight:750;font-size:.86rem}
+.session-strip nav a[aria-current="page"]{color:#fff;background:#94285f;border-color:#ff8cbc}
+.session-strip nav a:focus-visible{outline:2px solid #ffdbea;outline-offset:2px}
+@media(max-width:400px){.session-strip{gap:3px}.session-account{flex:1 0 100%}.session-strip nav{width:100%}.session-strip nav a{flex:1;justify-content:center}}
