@@ -107,3 +107,24 @@ test('HTML uses individual native video, photo, audio and unfiltered file inputs
  }
  const all=html.match(/<input id="chat-media-file"[^>]+>/)[0];assert.match(all,/type="file"/);assert.doesNotMatch(all,/accept=|required|capture/);
 });
+
+test('generated audio is a valid one-second quiet PCM WAV with no external input',async()=>{
+ const {createTestAudio}=require('../beta-public/beta-chat-media.js');
+ const blob=createTestAudio();assert.equal(blob.type,'audio/wav');assert.equal(blob.size,32044);
+ const buf=Buffer.from(await blob.arrayBuffer());assert.equal(buf.toString('ascii',0,4),'RIFF');assert.equal(buf.toString('ascii',8,12),'WAVE');
+ assert.equal(buf.readUInt32LE(4),blob.size-8);assert.equal(buf.readUInt16LE(20),1);assert.equal(buf.readUInt16LE(22),1);
+ assert.equal(buf.readUInt32LE(24),16000);assert.equal(buf.readUInt16LE(34),16);assert.equal(buf.toString('ascii',36,40),'data');assert.equal(buf.readUInt32LE(40),32000);
+ let max=0;for(let i=44;i<buf.length;i+=2)max=Math.max(max,Math.abs(buf.readInt16LE(i)));assert.ok(max>1000&&max<=3500);
+});
+test('sample button uploads only generated audio for free even if a paid video is selected',async()=>{
+ const f=setup();await f.open();f.$('video').files=[{type:'video/mp4',size:200}];f.$('video').fire('change');
+ assert.equal(f.$('gift').value,'10');assert.equal(f.$('consent').checked,false);
+ await f.$('sample').fire('click');
+ assert.deepEqual(f.calls.find(c=>c[0].endsWith('_prepare'))[1],{p_thread:'thread',p_mime:'audio/wav',p_size:32044,p_gift:null});
+ const call=f.calls.find(c=>c[0]==='upload');assert.equal(call[2].type,'audio/wav');assert.equal(call[3].contentType,'audio/wav');assert.equal(f.refreshes(),1);
+ assert.equal(f.calls.some(c=>c[0].endsWith('_unlock')),false);
+});
+test('sample is not uploaded before an authorized conversation is open or after reset',async()=>{
+ const f=setup();await f.$('sample').fire('click');await f.open();f.media.reset();await f.$('sample').fire('click');
+ assert.equal(f.calls.some(c=>c[0].endsWith('_prepare')),false);
+});
