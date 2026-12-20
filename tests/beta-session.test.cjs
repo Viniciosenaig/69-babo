@@ -45,28 +45,56 @@ await vm.runInContext('logoutBeta()',ctx);
 assert.match(el('app-status').textContent,/Não foi possível encerrar/);
 assert.equal(vm.runInContext('account.id',ctx),'new');
 console.log('PASS: local logout, failure after local clear, and retained-session failure');
-const form=el('email-link-form'),button=el('email-link-send'),status=el('email-link-status');
-form.elements={namedItem:()=>({value:' invited@example.invalid '})};
-let handler,request;form.addEventListener=(event,cb)=>{assert.equal(event,'submit');handler=cb;};
-api.auth.signInWithOtp=async input=>{request=input;return {error:null};};
-ctx.window.location={search:'?sessao=2',origin:'https://beta.example.invalid'};
-vm.runInContext('mountEmailLink()',ctx);assert.equal(handler,undefined);assert.equal(form.hidden,true);
-ctx.window.location.search='?sessao=1';
-vm.runInContext('mountEmailLink()',ctx);assert.equal(form.hidden,false);assert.equal(typeof handler,'function');
-await handler({preventDefault(){}}); // already connected; no new login request
-assert.equal(request,undefined);
+for(const slot of ['1','2']){
+ const form=el('email-link-form'),button=el('email-link-send'),status=el('email-link-status');
+ const codeForm=el('email-code-form'),codeStatus=el('email-code-status');
+ let email=' invited@example.invalid ',inputEvent,send,verify,req,verified,code='123456';
+ const emailField={get value(){return email},addEventListener(_,cb){inputEvent=cb;}};
+ const codeField={get value(){return code},set value(v){code=v;}};
+ form.elements={namedItem:()=>emailField};codeForm.elements={namedItem:()=>codeField};
+ form.addEventListener=(_,cb)=>send=cb;codeForm.addEventListener=(_,cb)=>verify=cb;
+ api.auth.signInWithOtp=async input=>{req=input;return {error:null};};
+ api.auth.verifyOtp=async input=>{verified=input;return {error:null,data:{session:{},user:{id:'new'}}};};
+ ctx.window.location={search:'?sessao='+slot,origin:'https://beta.example.invalid'};
+ vm.runInContext('mountEmailLink()',ctx);
+ assert.equal(form.hidden,false);assert.match(el('email-link-hint').textContent,new RegExp('sessão '+slot));
+ vm.runInContext("account={id:'new'}",ctx);await send({preventDefault(){}});assert.equal(req,undefined);
+ vm.runInContext('account=null',ctx);await verify({preventDefault(){}});assert.equal(verified,undefined);
+ await send({preventDefault(){}});
+ assert.equal(req.email,'invited@example.invalid');assert.equal(req.options.shouldCreateUser,false);assert.equal(req.options.emailRedirectTo,'https://beta.example.invalid/');
+ assert.equal(codeForm.hidden,false);assert.equal(button.disabled,true);assert.match(status.textContent,/Solicitação recebida/);
+ code='not-a-code';await verify({preventDefault(){}});assert.equal(verified,undefined);
+ code='123456';api.auth.verifyOtp=async input=>{verified=input;return {error:{status:403}};};
+ await verify({preventDefault(){}});assert.equal(verified.email,'invited@example.invalid');assert.equal(verified.token,'123456');assert.equal(verified.type,'email');assert.match(codeStatus.textContent,/Código inválido/);assert.equal(code,'');
+ // Changing the email invalidates a pending request, even when the code is valid.
+ email='other@example.invalid';inputEvent();verified=undefined;code='123456';await verify({preventDefault(){}});assert.equal(verified,undefined);assert.equal(codeForm.hidden,true);
+ // A fresh mount simulates re-opening the slot. Successful verification calls the normal invite check.
+ email='invited@example.invalid';vm.runInContext('mountEmailLink()',ctx);await send({preventDefault(){}});
+ code='123456';api.auth.verifyOtp=async input=>{verified=input;return {error:null,data:{session:{},user:{id:'new'}}};};
+ await verify({preventDefault(){}});assert.equal(verified.email,'invited@example.invalid');assert.equal(vm.runInContext('account.id',ctx),'new');assert.equal(codeForm.hidden,true);
+ // Verify provider quota is respected without a retry loop.
+ vm.runInContext('account=null;mountEmailLink()',ctx);let count=0;
+ api.auth.signInWithOtp=async()=>{count++;return {error:{code:'over_email_send_rate_limit'}};};
+ await send({preventDefault(){}});await send({preventDefault(){}});assert.equal(count,1);assert.match(status.textContent,/Limite temporário/);assert(timers.at(-1).ms>3500000);
+}
+// The OTP provider can authenticate a user who has lost beta permission; the invitation guard still blocks access.
 vm.runInContext('account=null',ctx);
-await handler({preventDefault(){}});
-assert.equal(request.email,'invited@example.invalid');assert.equal(request.options.shouldCreateUser,false);assert.equal(request.options.emailRedirectTo,'https://beta.example.invalid/');
-assert.match(status.textContent,/Solicitação recebida/);assert.equal(button.disabled,true);assert(timers.at(-1).ms<=60000);
-let count=0;api.auth.signInWithOtp=async()=>{count++;return {error:{code:'over_email_send_rate_limit'}};};
-await handler({preventDefault(){}});assert.equal(count,0);
-vm.runInContext('mountEmailLink()',ctx);await handler({preventDefault(){}});assert.equal(count,1);
-assert.match(status.textContent,/Limite temporário/);assert(timers.at(-1).ms>3500000);
+let deniedSend,deniedVerify,deniedCode='123456';
+const deniedForm=el('email-link-form'),deniedCodeForm=el('email-code-form');
+deniedForm.elements={namedItem:()=>({value:'denied@example.invalid',addEventListener(){}})};
+deniedCodeForm.elements={namedItem:()=>({get value(){return deniedCode},set value(v){deniedCode=v;}})};
+// Mount after injecting the test fields, to bind the correct controls.
+deniedForm.addEventListener=(_,cb)=>deniedSend=cb;deniedCodeForm.addEventListener=(_,cb)=>deniedVerify=cb;
+vm.runInContext('mountEmailLink()',ctx);
+api.auth.signInWithOtp=async()=>({error:null});api.auth.verifyOtp=async()=>({data:{session:{},user:{id:'denied'}},error:null});api.rpc=async()=>({data:false});
+await deniedSend({preventDefault(){}});deniedCode='123456';await deniedVerify({preventDefault(){}});
+assert.equal(vm.runInContext('account',ctx),null);assert.equal(el('member-panel').hidden,true);assert.match(el('app-status').textContent,/confirmar seu convite/);
+api.rpc=async()=>({data:true});
+console.log('PASS: both independent slots use a one-time code; no new accounts, no verification before request, no email changes, provider rate limits and normal invitation validation');
 let scrolled=0;el('gift-rehearsal').scrollIntoView=()=>scrolled++;
 vm.runInContext('pendingInviteFocus=true;openGiftRehearsal(epoch)',ctx);assert.equal(scrolled,0);
-vm.runInContext("account={id:'new'};openGiftRehearsal(epoch-1)",ctx);assert.equal(scrolled,0);
+el('member-panel').hidden=false;vm.runInContext("account={id:'new'};openGiftRehearsal(epoch-1)",ctx);assert.equal(scrolled,0);
 vm.runInContext('openGiftRehearsal(epoch);openGiftRehearsal(epoch)',ctx);assert.equal(scrolled,1);
-console.log('PASS: passwordless requests only from slot 1, existing accounts only, email rate limits, and invite scrolling only with a verified session');
+console.log('PASS: invite scrolling only with a verified session');
 
 })().catch(e=>{console.error(e);process.exitCode=1});
