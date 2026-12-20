@@ -8,11 +8,12 @@
   let uid=null, generation=0, selected=null, reply=null, busy=false, ready=false;
   const media=root.BaboBetaChatMedia?.mount(api,doc);
   const calls=root.BaboBetaCallLab?.mount(api,doc);
+  const rtc=root.BaboBetaRTC?.mount(api,doc);
   const current=t=>t===generation&&!!uid;
   const node=(tag,value,cls)=>{const n=doc.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;};
   const button=(label,fn)=>{const b=node('button',label,'secondary');b.type='button';b.addEventListener('click',fn);return b;};
   function clearConversation(){
-   media?.reset();calls?.reset();selected=null;reply=null;$('messages').replaceChildren();$('reply').textContent='';$('body').value='';$('title').textContent='';
+   media?.reset();calls?.reset();rtc?.reset();selected=null;reply=null;$('messages').replaceChildren();$('reply').textContent='';$('body').value='';$('title').textContent='';
    show('detail',false);show('compose',false);show('decisions',false);show('cancel-reply',false);
   }
   function reset(){
@@ -58,7 +59,7 @@
     if(row.state!=='accepted'){status('Convite recusado.');return;}
     const messages=data(await api.from('beta_chat_messages').select('id,sender_id,body,reply_to,created_at').eq('thread_id',row.id).order('created_at',{ascending:false}).limit(100))||[];
     if(!current(t))return;
-    const [attachments]=await Promise.all([media?media.load(row.id,()=>{if(current(t))return open(row,peer);}):new Map(),calls?.load(row.id)]);
+    const [attachments]=await Promise.all([media?media.load(row.id,()=>{if(current(t))return open(row,peer);}):new Map(),calls?.load(row.id),rtc?.load(row.id)]);
     if(!current(t))return;
     const byId=new Map(messages.map(m=>[m.id,m]));
     for(const m of [...messages].reverse()){

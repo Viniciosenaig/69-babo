@@ -43,8 +43,8 @@ test('duplicate click does not create a duplicate call request while pending',as
  let done;let actionCount=0;const f=setup({rpc:(n,args)=>{if(n==='beta_call_ready')return Promise.resolve({data:true});if(args.p_action==='state')return Promise.resolve({data:res(null)});actionCount++;return new Promise(r=>done=r);}});
  await f.lab.load('thread');const p=f.$('request').click();await f.$('request').click();assert.equal(actionCount,1);done({data:res(call('pending',true))});await p;
 });
-test('beta keeps camera, microphone and real payments disabled',()=>{
- const fs=require('node:fs'),path=require('node:path');const headers=fs.readFileSync(path.join(__dirname,'../beta-public/_headers'),'utf8');assert.match(headers,/camera=\(\), microphone=\(\).*payment=\(\)/);
+test('simulator never requests camera or microphone and payment API remains disabled',()=>{
+ const fs=require('node:fs'),path=require('node:path');const headers=fs.readFileSync(path.join(__dirname,'../beta-public/_headers'),'utf8');assert.match(headers,/payment=\(\)/);
  const js=fs.readFileSync(path.join(__dirname,'../beta-public/beta-call-lab.js'),'utf8');assert.doesNotMatch(js,/getUserMedia|RTCPeerConnection/);
  assert.equal(duration(120),'02:00');
 });

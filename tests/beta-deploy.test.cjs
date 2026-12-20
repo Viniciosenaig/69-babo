@@ -15,6 +15,6 @@ test('beta assets have isolated Supabase, no indexing and no commercial permissi
  assert.doesNotMatch(app,/kbaesuwpsrbnijtfepfz/);
  assert.match(app,/69babo-beta-auth/);
  assert.match(headers,/X-Robots-Tag: noindex/);assert.match(headers,/Cache-Control: no-store/);
- assert.match(headers,/camera=\(\), microphone=\(\), geolocation=\(\), payment=\(\)/);
+ assert.match(headers,/camera=\(self\), microphone=\(self\), geolocation=\(\), payment=\(\)/);
  assert.match(page,/id="chat-workspace" hidden/);
 });

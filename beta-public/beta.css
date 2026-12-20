@@ -88,3 +88,14 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .call-lab-meter strong{font-size:1.65rem;font-variant-numeric:tabular-nums;color:#ffd6aa}.call-lab-meter span{font-size:.85rem;color:#f0d4ea}
 .call-lab-actions{display:flex;flex-wrap:wrap;gap:8px}.call-lab-actions button{min-height:48px;flex:1}
 .call-lab-actions .call-lab-end{background:#a8274b;color:#fff;border:1px solid #ff7c91}
+
+/* Real transport beta: local and remote preview, explicit controls. */
+.beta-chat .rtc-panel{padding:14px;margin:12px 0;border-radius:17px;border:1px solid #da6aa9a8;background:linear-gradient(150deg,#321533,#12101c)}
+.rtc-panel .check{padding:9px;border-radius:10px;background:#ffffff0d;font-size:.83rem;margin:12px 0}
+.rtc-stage{position:relative;min-height:220px;aspect-ratio:4/3;border:1px solid #aa6ca8;border-radius:14px;overflow:hidden;background:#08070d;margin:12px 0}
+.rtc-remote{position:absolute;inset:0;display:grid;place-items:center}.rtc-remote video{width:100%;height:100%;object-fit:contain;background:#090711}
+.rtc-remote span,.rtc-local span{position:absolute;bottom:7px;left:7px;font-size:.72rem;color:#fff;border-radius:5px;padding:3px 6px;background:#000a}
+.rtc-local{position:absolute;right:9px;top:9px;width:33%;max-width:145px;aspect-ratio:3/4;background:#21162a;border:1px solid #ff9dcc;border-radius:12px;overflow:hidden}
+.rtc-local video{width:100%;height:100%;object-fit:cover}
+.rtc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.rtc-actions button{min-height:46px;flex:1 1 130px}
+.rtc-actions .call-lab-end{background:#a8274b;color:#fff;border:1px solid #ff7c91;flex-basis:100%}
