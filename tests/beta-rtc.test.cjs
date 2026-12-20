@@ -1,0 +1,58 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {createRTC,receivedBoth,CONFIG}=require('../beta-public/beta-rtc');
+class El{constructor(){this.hidden=false;this.disabled=false;this.checked=false;this.textContent='';this.events={};this.srcObject=null;}addEventListener(n,f){this.events[n]=f;}click(){return this.events.click?.();}play(){return Promise.resolve();}}
+const call=(state,is_caller,overrides={})=>({id:'rtc-1',state,is_caller,my_ready:false,peer_ready:false,offer_sent:false,answer_sent:false,ack:false,my_connected:false,peer_connected:false,remote_sdp:null,...overrides});
+const res=call=>({call});
+function setup({ready=true,results=[res(null)],rpc,getMedia,stats}={}){
+ const calls=[],els=new Map(),timers=new Map(),events={},tracks=[{id:'a',kind:'audio',enabled:true,stop(){this.stopped=true;}},{id:'v',kind:'video',enabled:true,stop(){this.stopped=true;}}];let next=0,mediaRequests=[],peers=[];
+ const stream={getTracks:()=>tracks,getAudioTracks:()=>[tracks[0]],getVideoTracks:()=>[tracks[1]]};
+ const doc={hidden:false,getElementById(id){if(!els.has(id))els.set(id,new El());return els.get(id);},addEventListener(n,f){events[n]=f;}};
+ const api={async rpc(n,args){calls.push([n,args]);if(rpc)return rpc(n,args);return {data:n==='beta_rtc_ready'?ready:(results.length>1?results.shift():results[0])};}};
+ const SDP='v=0\nm=video 9 UDP/TLS/RTP/SAVPF 96\nm=audio 9 UDP/TLS/RTP/SAVPF 111';
+ const makePeer=()=>{const p={connectionState:'new',iceGatheringState:'complete',addTrack(){},createOffer:async()=>({type:'offer',sdp:SDP}),createAnswer:async()=>({type:'answer',sdp:SDP}),async setLocalDescription(x){this.localDescription=x;},async setRemoteDescription(x){this.remoteDescription=x;},getStats:async()=>stats||new Map(),close(){this.closed=true;}};peers.push(p);return p;};
+ const lab=createRTC(api,doc,{scheduler:{set(fn){const id=++next;timers.set(id,fn);return id;},clear(id){timers.delete(id);}},getMedia:async mode=>{mediaRequests.push(mode);return getMedia?getMedia(mode):{stream,cleanup:()=>tracks.forEach(t=>t.stop())};},makePeer,makeRemote:()=>{const list=[];return {getTracks:()=>list,addTrack:t=>list.push(t)};},gather:async()=>{}});
+ return {lab,$:id=>doc.getElementById('rtc-'+id),calls,timers,tracks,peers,mediaRequests,doc,events};
+}
+test('gate closed, no media request',async()=>{
+ const f=setup({ready:false});await f.lab.load('thread');assert.equal(f.$('panel').hidden,true);assert.equal(f.mediaRequests.length,0);assert.deepEqual(f.calls.map(c=>c[0]),['beta_rtc_ready']);
+});
+test('request and acceptance require explicit consent; no implicit capture',async()=>{
+ const f=setup({results:[res(null),res(call('pending',true))]});await f.lab.load('thread');await f.$('request').click();assert.equal(f.calls.length,2);f.$('consent').checked=true;await f.$('request').click();assert.equal(f.calls.at(-1)[1].p_action,'request');assert.equal(f.$('cancel').hidden,false);assert.equal(f.mediaRequests.length,0);
+ const r=setup({results:[res(call('pending',false)),res(call('accepted',false))]});await r.lab.load('thread');await r.$('accept').click();assert.equal(r.calls.length,2);r.$('consent').checked=true;await r.$('accept').click();assert.equal(r.$('camera').hidden,false);assert.equal(r.mediaRequests.length,0);
+});
+test('camera and microphone only open after explicit button and accepted call',async()=>{
+ const f=setup({results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true}))]});await f.lab.load('thread');assert.equal(f.mediaRequests.length,0);await f.$('camera').click();assert.equal(f.mediaRequests.length,0);
+ f.$('consent').checked=true;await f.$('camera').click();assert.deepEqual(f.mediaRequests,['camera']);assert.equal(f.calls.at(-1)[1].p_action,'ready');assert.equal(f.peers.length,1);
+ await f.$('end').click();assert.equal(f.tracks.every(t=>t.stopped),true);assert.equal(f.peers[0].closed,true);assert.equal(f.calls.at(-1)[1].p_action,'end');
+});
+test('caller creates offer only when both ready and sends SDP after gathering',async()=>{
+ const f=setup({results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true,peer_ready:true})),res(call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true}))]});await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();
+ assert.deepEqual(f.mediaRequests,['sample']);assert.equal(f.calls.at(-1)[1].p_action,'offer');assert.match(f.calls.at(-1)[1].p_sdp,/m=video/);assert.equal(f.calls.at(-1)[1].p_call,'rtc-1');
+});
+test('recipient answers only the caller SDP',async()=>{
+ const f=setup({results:[res(call('accepted',false)),res(call('accepted',false,{my_ready:true,peer_ready:true,offer_sent:true,remote_sdp:'v=0\nfake-offer'})),res(call('accepted',false,{my_ready:true,peer_ready:true,offer_sent:true,answer_sent:true}))]});
+ await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();assert.equal(f.peers[0].remoteDescription.type,'offer');assert.equal(f.calls.at(-1)[1].p_action,'answer');
+});
+test('caller applies answer once, acknowledges and reports only inbound audio and video',async()=>{
+ const both=new Map([['a',{type:'inbound-rtp',kind:'audio',bytesReceived:300}],['v',{type:'inbound-rtp',kind:'video',bytesReceived:1000}]]);
+ const f=setup({stats:both,results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true,peer_ready:true})),res(call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true})),res(call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true,answer_sent:true,remote_sdp:'v=0\nfake-answer'})),res(call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true,answer_sent:true,ack:true})),res(call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true,answer_sent:true,ack:true,my_connected:true}))]});
+ await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();f.peers[0].connectionState='connected';await f.$('refresh').click();
+ assert.equal(f.peers[0].remoteDescription.type,'answer');assert.deepEqual(f.calls.slice(-3).map(x=>x[1].p_action),['state','ack','connected']);
+ assert.equal(receivedBoth(new Map([['a',{type:'inbound-rtp',kind:'audio',bytesReceived:1}]])),false);
+});
+test('background immediately stops all tracks and asks server to end',async()=>{
+ const f=setup({results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true}))]});await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();f.doc.hidden=true;f.events.visibilitychange();
+ assert.equal(f.tracks.every(t=>t.stopped),true);assert.equal(f.peers[0].closed,true);assert.equal(f.calls.at(-1)[1].p_action,'end');assert.equal(f.timers.size,0);
+});
+test('late permission after account reset stops tracks and never posts ready',async()=>{
+ let complete;const f=setup({results:[res(call('accepted',true))],getMedia:()=>new Promise(r=>complete=r)});await f.lab.load('thread');f.$('consent').checked=true;const pending=f.$('camera').click();f.lab.reset();
+ let stopped=false;complete({stream:{getTracks:()=>[{stop:()=>stopped=true}]},cleanup:()=>stopped=true});await pending;
+ assert.equal(stopped,true);assert.equal(f.$('panel').hidden,true);assert.equal(f.calls.some(c=>c[1]?.p_action==='ready'),false);
+});
+test('sensors on beta origin only after explicit user permission, payment blocked, no TURN credentials',()=>{
+ const fs=require('node:fs'),path=require('node:path'),headers=fs.readFileSync(path.join(__dirname,'../beta-public/_headers'),'utf8');
+ assert.match(headers,/camera=\(self\), microphone=\(self\), geolocation=\(\), payment=\(\)/);
+ assert.deepEqual(CONFIG.iceServers,[{urls:'stun:stun.cloudflare.com:3478'}]);
+ const html=fs.readFileSync(path.join(__dirname,'../beta-public/index.html'),'utf8');assert.match(html,/id="rtc-camera" type="button" hidden/);assert.match(html,/id="rtc-local" autoplay muted playsinline/);
+});

@@ -10,8 +10,8 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/theme.css">
-<link rel="stylesheet" href="/beta.css?v=3">
-<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js?v=3" defer></script><script src="/beta-call-lab.js" defer></script><script src="/beta-chat.js?v=2" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js" defer></script><script src="/beta.js" defer></script>
+<link rel="stylesheet" href="/beta.css?v=4">
+<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js?v=3" defer></script><script src="/beta-call-lab.js" defer></script><script src="/beta-rtc.js" defer></script><script src="/beta-chat.js?v=3" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js" defer></script><script src="/beta.js" defer></script>
 </head>
 <body>
 <header class="top beta-session-header"><a id="beta-home" class="brand" href="/?sessao=1" aria-label="69 BABO, início desta sessão"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span><div class="session-strip"><div id="session-account" class="session-account" role="status" aria-live="polite">Verificando conta…</div><nav aria-label="Sessões independentes do beta"><a id="session-link-1" href="/?sessao=1">Sessão 1</a><a id="session-link-2" href="/?sessao=2">Sessão 2</a></nav></div></header>
@@ -46,7 +46,17 @@
 <h2 id="chat-heading">Mensagens</h2><p id="chat-status" role="status">Mensagens aguardando homologação.</p>
 <div id="chat-workspace" hidden>
 <div id="chat-inbox"><form id="chat-request"><label>Nova conversa <input id="chat-username" placeholder="Nome de usuário" maxlength="25" autocomplete="off" required></label><button type="submit">Solicitar conversa</button></form><button type="button" id="chat-refresh" class="secondary">Atualizar conversas</button><div id="chat-list"></div></div>
-<div id="chat-detail" hidden><div class="chat-top"><button type="button" id="chat-back" class="secondary" aria-label="Voltar às conversas">‹ Voltar</button><h3 id="chat-title"></h3><button type="button" id="chat-refresh-thread" class="secondary">Atualizar</button></div><div id="chat-decisions" hidden><button type="button" id="chat-accept">Aceitar</button><button type="button" id="chat-decline" class="secondary">Recusar</button></div><section id="call-lab-panel" class="call-lab" aria-labelledby="call-lab-title" hidden>
+<div id="chat-detail" hidden><div class="chat-top"><button type="button" id="chat-back" class="secondary" aria-label="Voltar às conversas">‹ Voltar</button><h3 id="chat-title"></h3><button type="button" id="chat-refresh-thread" class="secondary">Atualizar</button></div><div id="chat-decisions" hidden><button type="button" id="chat-accept">Aceitar</button><button type="button" id="chat-decline" class="secondary">Recusar</button></div><section id="rtc-panel" class="rtc-panel" aria-labelledby="rtc-title" hidden>
+<div class="call-lab-top"><div><h3 id="rtc-title">🎥 Videochamada ao vivo</h3><p class="tip">Beta gratuito · até 3 minutos · sem gravação.</p></div><button id="rtc-refresh" type="button" class="secondary">Atualizar</button></div>
+<p id="rtc-status" role="status" aria-live="polite"></p>
+<p class="tip">A ligação é direta entre os dois perfis homologados; ela pode revelar o endereço de rede ao outro perfil e ao servidor STUN. Use duas telas visíveis, preferencialmente em dois dispositivos. Sem retransmissão paga.</p>
+<label class="check"><input id="rtc-consent" type="checkbox"> Aceito este teste privado, sem conteúdo explícito, sem outras pessoas identificáveis e sem gravar a chamada.</label>
+<div id="rtc-stage" class="rtc-stage" hidden>
+<div class="rtc-remote"><video id="rtc-remote" autoplay playsinline hidden></video><span>Outro perfil</span></div>
+<div class="rtc-local"><video id="rtc-local" autoplay muted playsinline hidden></video><span>Você</span></div>
+</div>
+<div class="rtc-actions"><button id="rtc-request" type="button" hidden>Convidar para videochamada</button><button id="rtc-accept" type="button" hidden>Aceitar videochamada</button><button id="rtc-decline" type="button" class="secondary" hidden>Recusar</button><button id="rtc-cancel" type="button" class="secondary" hidden>Cancelar convite</button><button id="rtc-camera" type="button" hidden>Ativar câmera e microfone</button><button id="rtc-sample" type="button" class="secondary" hidden>Transmitir vídeo e áudio sintéticos</button><button id="rtc-listen" type="button" class="secondary" hidden>Ouvir áudio</button><button id="rtc-mute" type="button" class="secondary" hidden>Silenciar mic/áudio</button><button id="rtc-pause" type="button" class="secondary" hidden>Pausar vídeo</button><button id="rtc-end" type="button" class="call-lab-end" hidden>Encerrar videochamada</button></div>
+</section><section id="call-lab-panel" class="call-lab" aria-labelledby="call-lab-title" hidden>
 <div class="call-lab-top"><div><h3 id="call-lab-title">Videochamada privada · ensaio</h3><p class="tip">Simulação sem câmera, microfone ou cobrança real.</p></div><button id="call-lab-refresh" class="secondary" type="button">Atualizar</button></div>
 <p id="call-lab-balance" class="tip"></p><p class="tip">30 moedas fictícias por minuto · 1 moeda a cada 2 segundos completos · máximo 2 minutos. Quem convida paga, somente após aceitação.</p>
 <p id="call-lab-status" role="status" aria-live="polite"></p>
