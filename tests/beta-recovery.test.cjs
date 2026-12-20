@@ -1,6 +1,6 @@
 const vm=require('node:vm'), assert=require('node:assert/strict'), test=require('node:test');
 const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../beta-public/beta-recovery.js'),'utf8');
-function lab(){
+function lab({sendError=null}={}){
  const els=new Map(), events=[], calls=[];
  let eventHandler, authorized=true, user='account', failLogout=false;
  function el(id){
@@ -9,8 +9,8 @@ function lab(){
    els.set(id,{hidden:id==='set-password',textContent:'',values,querySelector:()=>button,elements:{namedItem:n=>values[n]},reset(){},addEventListener(_,fn){this.send=()=>fn({preventDefault(){}})}});
   }return els.get(id);
  }
- const client={auth:{onAuthStateChange:fn=>{eventHandler=fn},getUser:async()=>({data:{user:{id:user}}}),resetPasswordForEmail:async(email,opts)=>{calls.push(['request',email,opts.redirectTo]);return {}},updateUser:async()=>{calls.push(['update']);return {}},signOut:async(opts)=>{calls.push(['signout',opts.scope]);if(failLogout)throw Error('offline');eventHandler('SIGNED_OUT');return {}}},rpc:async()=>({data:authorized})};
- vm.runInNewContext(source,{window:{supabase:{createClient:()=>client}},document:{getElementById:el},location:{origin:'https://beta.example.test'},setTimeout:(fn,ms)=>{if(ms===0)events.push(fn)},Date,Error,URLSearchParams});
+ const client={auth:{onAuthStateChange:fn=>{eventHandler=fn},getUser:async()=>({data:{user:{id:user}}}),resetPasswordForEmail:async(email,opts)=>{calls.push(['request',email,opts.redirectTo]);return {error:sendError}},updateUser:async()=>{calls.push(['update']);return {}},signOut:async(opts)=>{calls.push(['signout',opts.scope]);if(failLogout)throw Error('offline');eventHandler('SIGNED_OUT');return {}}},rpc:async()=>({data:authorized})};
+ vm.runInNewContext(source,{window:{supabase:{createClient:()=>client}},document:{getElementById:el},location:{origin:'https://beta.example.test'},setTimeout:(fn,ms)=>{if(ms===0)events.push(fn)},Date,Error,URLSearchParams,TextEncoder});
  const flush=async()=>{for(const fn of events.splice(0))fn();await new Promise(resolve=>setImmediate(resolve))};
  return {el,calls,flush,event:(e='PASSWORD_RECOVERY',id='account')=>eventHandler(e,{user:{id}}),deny:()=>authorized=false,change:()=>user='other',failLogout:()=>failLogout=true};
 }
@@ -25,3 +25,6 @@ test('recovery callback at root goes only to same-origin recovery, preserving fr
 test('normal sign-in and signup fragments are not redirected',()=>{for(const hash of ['', '#access_token=fixture&type=signup','#type=magiclink&access_token=fixture'])assert.deepEqual(route(hash),{redirecting:false,dest:[]});});
 test('expired or incomplete callbacks contain no credentials in new URL',()=>{for(const hash of ['#type=recovery&error=access_denied','#error_code=otp_expired','#type=recovery&access_token=fixture'])assert.deepEqual(route(hash),{redirecting:true,dest:['/recuperar?estado=link-invalido']});});
 test('root router runs before SDK and blocks login initialization during recovery',()=>{const read=n=>require('node:fs').readFileSync(require('node:path').join(__dirname,'../beta-public',n),'utf8'),html=read('index.html');assert.ok(html.indexOf('/beta-recovery-route.js')<html.indexOf('/supabase.js'));assert.match(read('beta.js'),/const api=window\.BaboBetaRecoveryRedirecting\?null:window\.supabase/);});
+
+test('provider email quota does not invite futile repeated requests',async()=>{const a=lab({sendError:{code:'over_email_send_rate_limit',status:429}});await a.el('request-reset').send();await a.el('request-reset').send();assert.equal(a.calls.length,1);assert.match(a.el('recovery-status').textContent,/uma hora/);});
+test('password longer than the server byte limit is not submitted',async()=>{const a=lab();a.event();await a.flush();a.el('set-password').values.password.value='á'.repeat(40);a.el('set-password').values.confirm.value='á'.repeat(40);await a.el('set-password').send();assert.equal(a.calls.length,0);assert.match(a.el('recovery-status').textContent,/72 bytes/);});

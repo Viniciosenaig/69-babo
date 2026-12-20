@@ -2,6 +2,7 @@
 (function(){
  const url='https://qbqwppcpihcunmdbcodv.supabase.co';
  const key='sb_publishable_Ow2-U3a_DLTFjAszR1Otig_MQLlEPCG';
+ const initialHash=new URLSearchParams((location.hash||'').slice(1));
  const api=window.supabase?.createClient(url,key,{auth:{storageKey:'69babo-beta-auth-recovery',detectSessionInUrl:true,flowType:'implicit',persistSession:false,autoRefreshToken:false}});
  const request=document.getElementById('request-reset'), reset=document.getElementById('set-password'), status=document.getElementById('recovery-status');
  let authorizedUser=null, revision=0, busy=false, availableAt=0;
@@ -19,7 +20,7 @@
    authorizedUser=session.user.id;request.hidden=true;reset.hidden=false;message('Link confirmado. Escolha uma senha exclusiva para o beta.');
   }catch{if(t===revision){showRequest();message('Não foi possível confirmar o link. Solicite uma nova recuperação.');}}
  }
- if(new URLSearchParams(location.search||'').get('estado')==='link-invalido')message('Este link está inválido, expirado ou já foi utilizado. Solicite um novo link abaixo.');
+ if(new URLSearchParams(location.search||'').get('estado')==='link-invalido'||initialHash.has('error')||initialHash.has('error_code'))message('Este link está inválido, expirado ou já foi utilizado. Solicite um novo link abaixo.');
  if(!api){request.hidden=true;message('Não foi possível carregar o serviço de autenticação.');return;}
  api.auth.onAuthStateChange((event,session)=>{
   if(event==='PASSWORD_RECOVERY'&&session?.user?.id){
@@ -36,6 +37,8 @@
   message('Solicitando recuperação…');
   try{
    const result=await api.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});
+   if(result.error?.code==='over_email_send_rate_limit'){availableAt=Date.now()+3600000;message('Limite temporário de envio de e-mails. Aguarde cerca de uma hora antes de tentar novamente. Sua conta não está bloqueada por esse limite.');return;}
+   if(Number(result.error?.status)===429){availableAt=Date.now()+300000;message('Muitas solicitações. Aguarde alguns minutos antes de tentar novamente.');return;}
    if(result.error)throw result.error;
    message('Se o e-mail estiver cadastrado, verifique sua caixa de entrada e spam. Abra somente o link de recuperação recebido.');
   }catch{message('Não foi possível solicitar o envio agora. Verifique o e-mail e aguarde antes de tentar novamente.');}
@@ -44,7 +47,7 @@
  reset.addEventListener('submit',async event=>{
   event.preventDefault();if(busy||!authorizedUser)return;
   const password=reset.elements.namedItem('password').value, confirmation=reset.elements.namedItem('confirm').value;
-  if(password.length<12||password.length>128||password!==confirmation){message('As senhas devem ser iguais e ter de 12 a 128 caracteres.');return;}
+  if(password.length<12||new TextEncoder().encode(password).length>72||password!==confirmation){message('As senhas devem coincidir e ter pelo menos 12 caracteres e no máximo 72 bytes.');return;}
   busy=true;submit(reset).disabled=true;
   const t=revision, uid=authorizedUser;
   try{
