@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script>/* Redirect recovery fragments only within the same origin before the home SDK consumes them. */(()=>{const hash=new URLSearchParams(location.hash.slice(1));if(hash.get("type")==="recovery"&&hash.has("access_token"))location.replace("/recuperar.html"+location.hash);})();</script>
+<script src="/auth-recovery-route.js?v=1"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0a12"><meta name="description" content="69 BABO — entretenimento, conexão e criatividade para maiores de 18 anos.">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icon-180.png">
@@ -111,9 +111,10 @@ body{background:radial-gradient(ellipse at 80% 0,#34133e 0,transparent 40%),#0b0
 <a class="active" href="/" aria-current="page"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/></svg></b>Início</a><a href="/explorar.html"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></b>Explorar</a><a href="/ao-vivo.html"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></b>Ao vivo</a><a href="/chat.html"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9H4l2-5a9 9 0 1 1 15-4Z"/></svg></b>Mensagens</a><a href="/area.html"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></b>Perfil</a>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/auth-gate.js?v=1" data-mode="home"></script>
+<script src="/auth-gate.js?v=2" data-mode="home"></script>
 <script>
 (async()=>{
+ if(window.BaboRecoveryRedirecting||!window.supabase)return;
  const client=window.supabase.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
  const {data,error}=await client.auth.getUser();
  if(!error&&data.user){
@@ -134,4 +135,4 @@ const feedStates={following:['Publicações de quem você segue','Nenhuma public
 
 </script>
 <script src="/app-install.js?v=1" defer></script>
-<script src="/profile-rail.js?v=1" defer></script></body></html>
+<script src="/profile-rail.js?v=2" defer></script></body></html>

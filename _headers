@@ -53,3 +53,13 @@
   Cache-Control: no-store
 /auth-gate.js
   Cache-Control: no-store
+
+/auth-recovery-route.js
+  Cache-Control: no-store
+/password-recovery.js
+  Cache-Control: no-store
+
+/
+  Cache-Control: no-store
+/index.html
+  Cache-Control: no-store

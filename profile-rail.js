@@ -1,4 +1,5 @@
 (()=>{
+ if(window.BaboRecoveryRedirecting)return;
 const root=document.querySelector('[data-profile-rail]');if(!root)return;
 const rail=root.querySelector('[data-rail-list]'),status=root.querySelector('[data-rail-status]'),more=root.querySelector('[data-rail-more]'),prev=root.querySelector('[data-rail-prev]'),next=root.querySelector('[data-rail-next]');
 const isHome=root.dataset.profileRail==='home',client=window.supabase?.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');

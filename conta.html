@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<script src="/auth-recovery-route.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111111">
@@ -41,6 +42,7 @@ body{background:radial-gradient(ellipse at 80% 8%,#551b3a77,transparent 38%),rad
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
+  if(window.BaboRecoveryRedirecting)return;
   if(!window.supabase){document.getElementById('message').textContent='Serviço de autenticação indisponível. Atualize a página.';document.getElementById('submitButton').disabled=true;document.getElementById('resendConfirmation').disabled=true;return;}
   const officialReturn='https://69babo.com.br/';
   const supabase = window.supabase.createClient(

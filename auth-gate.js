@@ -1,4 +1,5 @@
 (()=>{
+ if(window.BaboRecoveryRedirecting)return;
  const mode=document.currentScript.dataset.mode;
  const account='/conta.html?required=1';
  const openAccount=()=>location.replace(account);
