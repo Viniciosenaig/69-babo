@@ -67,3 +67,12 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .beta-chat .chat-attachment img,.beta-chat .chat-attachment video{max-width:min(100%,360px);max-height:270px;object-fit:contain;border-radius:10px}
 .beta-chat .chat-attachment audio{max-width:100%}.beta-chat .chat-attachment-button{width:100%;text-align:center}
 .beta-chat .chat-attachment-label{color:#f9c7ed;font-size:.85rem}
+
+/* Each native input has its own media filter and a large, direct touch target. */
+.beta-chat .chat-media-pickers{display:grid;gap:9px}
+.beta-chat .chat-media-picker{display:grid;gap:3px;padding:12px;border:1px solid #aa628f80;border-radius:12px;background:#23172e;min-width:0;cursor:pointer}
+.beta-chat .chat-media-picker strong{color:#ffe2f0;font-size:1rem}
+.beta-chat .chat-media-picker span{font-size:.83rem;color:#d7c0df;font-weight:400}
+.beta-chat .chat-media-picker input[type=file]{display:block;position:static;opacity:1;min-height:48px;width:100%;max-width:100%;padding:3px 0;color:#f9e9f4;cursor:pointer;touch-action:manipulation}
+.beta-chat .chat-media-picker input[type=file]::file-selector-button{min-height:44px;padding:8px 10px;border:1px solid #ff9bca88;border-radius:9px;background:#8a2c63;color:#fff;font:inherit;cursor:pointer}
+.beta-chat .chat-media-fallback{background:#1d1728;border-style:dashed}

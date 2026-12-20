@@ -7,17 +7,19 @@
  function createMedia(api,doc,urlApi=URL){
   const $=id=>doc.getElementById('chat-media-'+id);
   const form=$('form'),fileField=$('file'),price=$('gift'),consent=$('consent'),send=$('send');
-  let rev=0,active=null,busy=false,urls=new Set();
+  const pickers=[fileField,$('video'),$('photo'),$('audio')];
+  let rev=0,active=null,busy=false,urls=new Set(),selectedField=null;
+  const selectedFile=()=>selectedField?.files?.[0]||pickers.find(field=>field.files?.length)?.files[0];
   const current=t=>!!active&&rev===t;
   const status=text=>{$('status').textContent=text;};
   const value=r=>{if(r.error)throw r.error;return r.data;};
   const rpc=async(name,args)=>value(await api.rpc('beta_chat_media_'+name,args));
   const el=(tag,text,cls)=>{const n=doc.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n;};
   const btn=(text,cb)=>{const n=el('button',text,'secondary chat-attachment-button');n.type='button';n.addEventListener('click',cb);return n;};
-  function disable(flag){send.disabled=flag;fileField.disabled=flag;price.disabled=flag;consent.disabled=flag;}
+  function disable(flag){send.disabled=flag;for(const field of pickers)field.disabled=flag;price.disabled=flag;consent.disabled=flag;}
   function reset(){
    rev++;active=null;busy=false;for(const u of urls)urlApi.revokeObjectURL(u);urls.clear();
-   form.hidden=true;fileField.value='';price.value='';consent.checked=false;disable(false);
+   form.hidden=true;selectedField=null;for(const field of pickers)field.value='';price.value='';consent.checked=false;disable(false);
    $('balance').textContent='';status('');
   }
   async function load(thread,refresh){
@@ -32,15 +34,19 @@
     return new Map(items.map(item=>[item.message_id,item]));
    }catch{if(current(t)){reset();status('Anexos indisponíveis neste momento.');}return new Map();}
   }
-  fileField.addEventListener('change',()=>{
-   const f=fileField.files?.[0];const kind=types[f?.type];
+  for(const field of pickers)field.addEventListener('change',()=>{
+   if(!active||busy||form.hidden)return;
+   const f=field.files?.[0];if(!f)return;
+   selectedField=field;for(const other of pickers)if(other!==field)other.value='';
+   const kind=types[f.type];
+   if(!kind){status('Formato de arquivo não permitido. Escolha MP4, WebM, uma foto ou áudio compatível.');return;}
    if(kind==='video'&&!price.value)price.value='10';
    if(kind==='audio')price.value='';
-   status(kind==='video'?'Vídeos de teste exigem um presente para liberar.':kind==='image'?'Selecione o presente somente se desejar cobrar pela foto.':kind==='audio'?'Áudio de teste gratuito.':'');
+   status(kind==='video'?'Vídeo selecionado. Escolha um presente para liberar.':kind==='image'?'Foto selecionada. Presente opcional.':'Áudio selecionado. Envio gratuito.');
   });
   form.addEventListener('submit',async e=>{
    e.preventDefault();if(!active||busy||form.hidden)return;
-   const f=fileField.files?.[0],kind=types[f?.type],gift=price.value?Number(price.value):null;
+   const f=selectedFile(),kind=types[f?.type],gift=price.value?Number(price.value):null;
    if(!f||!kind||!Number.isInteger(f.size)||f.size<1||f.size>(kind==='video'?52428800:15728640)||!consent.checked|| (kind==='video'&&!gift)||(kind==='audio'&&gift)||(gift&&!gifts[gift])){
     status('Use somente um arquivo fictício permitido, confirme a declaração e selecione o presente quando exigido.');return;
    }
