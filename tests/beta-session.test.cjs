@@ -3,8 +3,9 @@ const source=require('node:fs').readFileSync(require('node:path').join(__dirname
 const els=new Map();
 function el(id){if(!els.has(id))els.set(id,{hidden:true,textContent:'',children:[],reset(){this.resetCount=(this.resetCount||0)+1},replaceChildren(){this.children=[]},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},querySelector(){return null}});return els.get(id)}
 let currentUser={id:'new'},permission=false;
+const timers=[];
 const api={auth:{getSession:async()=>({data:{session:{}}}),getUser:async()=>({data:{user:currentUser}}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1'}}),listFactors:async()=>({data:{totp:[]}})}},rpc:async()=>({data:true}),from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:permission?{permission:'reports.review'}:null})})};
-const ctx=vm.createContext({window:{},document:{getElementById:el},URL:{revokeObjectURL(){}},URLSearchParams,console,Promise});
+const ctx=vm.createContext({window:{},document:{getElementById:el},URL:{revokeObjectURL(){}},URLSearchParams,console,Promise,setTimeout:(fn,ms)=>{timers.push({fn,ms});}});
 const cut=source.slice(0,source.indexOf('if(!api){appStatus'));
 vm.runInContext(cut.replace(/^const api=.*?window\.supabase\?\.createClient\([^\n]+;/m,"const api=globalApi;"),Object.assign(ctx,{globalApi:api}));
 (async()=>{
@@ -44,4 +45,28 @@ await vm.runInContext('logoutBeta()',ctx);
 assert.match(el('app-status').textContent,/Não foi possível encerrar/);
 assert.equal(vm.runInContext('account.id',ctx),'new');
 console.log('PASS: local logout, failure after local clear, and retained-session failure');
+const form=el('email-link-form'),button=el('email-link-send'),status=el('email-link-status');
+form.elements={namedItem:()=>({value:' invited@example.invalid '})};
+let handler,request;form.addEventListener=(event,cb)=>{assert.equal(event,'submit');handler=cb;};
+api.auth.signInWithOtp=async input=>{request=input;return {error:null};};
+ctx.window.location={search:'?sessao=2',origin:'https://beta.example.invalid'};
+vm.runInContext('mountEmailLink()',ctx);assert.equal(handler,undefined);assert.equal(form.hidden,true);
+ctx.window.location.search='?sessao=1';
+vm.runInContext('mountEmailLink()',ctx);assert.equal(form.hidden,false);assert.equal(typeof handler,'function');
+await handler({preventDefault(){}}); // already connected; no new login request
+assert.equal(request,undefined);
+vm.runInContext('account=null',ctx);
+await handler({preventDefault(){}});
+assert.equal(request.email,'invited@example.invalid');assert.equal(request.options.shouldCreateUser,false);assert.equal(request.options.emailRedirectTo,'https://beta.example.invalid/');
+assert.match(status.textContent,/Solicitação recebida/);assert.equal(button.disabled,true);assert(timers.at(-1).ms<=60000);
+let count=0;api.auth.signInWithOtp=async()=>{count++;return {error:{code:'over_email_send_rate_limit'}};};
+await handler({preventDefault(){}});assert.equal(count,0);
+vm.runInContext('mountEmailLink()',ctx);await handler({preventDefault(){}});assert.equal(count,1);
+assert.match(status.textContent,/Limite temporário/);assert(timers.at(-1).ms>3500000);
+let scrolled=0;el('gift-rehearsal').scrollIntoView=()=>scrolled++;
+vm.runInContext('pendingInviteFocus=true;openGiftRehearsal(epoch)',ctx);assert.equal(scrolled,0);
+vm.runInContext("account={id:'new'};openGiftRehearsal(epoch-1)",ctx);assert.equal(scrolled,0);
+vm.runInContext('openGiftRehearsal(epoch);openGiftRehearsal(epoch)',ctx);assert.equal(scrolled,1);
+console.log('PASS: passwordless requests only from slot 1, existing accounts only, email rate limits, and invite scrolling only with a verified session');
+
 })().catch(e=>{console.error(e);process.exitCode=1});

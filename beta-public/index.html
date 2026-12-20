@@ -20,7 +20,8 @@
 <noscript><p class="card">Ative o JavaScript para acessar o beta. O conteúdo privado não é entregue sem autenticação.</p></noscript>
 <p id="app-status" role="status" aria-live="polite">Verificando acesso…</p>
 <section id="auth-panel" class="card" hidden>
-<h2>Entrar com convite</h2><p id="login-session-note">Escolha a conta desta sessão.</p><p>Use o e-mail autorizado para o beta. Não use sua senha do site principal.</p>
+<h2>Entrar com convite</h2><p id="login-session-note">Escolha a conta desta sessão.</p><p>Use o e-mail autorizado para o beta. A senha, se usada, é a do beta; você também pode solicitar um link por e-mail na sessão 1.</p>
+<form id="email-link-form" hidden><label>E-mail para acesso sem senha <input id="email-link-address" name="email" type="email" autocomplete="email" required maxlength="254"></label><button id="email-link-send" type="submit">Enviar link de acesso</button><p class="tip">O link será enviado ao seu e-mail e abrirá a sessão 1. Não altera a senha nem cria uma conta.</p><p id="email-link-status" role="status" aria-live="polite"></p></form>
 <form id="sign-in"><label>E-mail <input id="login-email" name="email" type="email" autocomplete="username" required maxlength="254"></label><label>Senha <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit">Entrar</button></form>
 <p><a href="/recuperar">Esqueci minha senha do beta</a></p>
 <details id="registration"><summary>Primeiro acesso? Criar conta convidada</summary><p>A conta só será criada para e-mails previamente autorizados. Se você não recebeu autorização, não tente cadastrar outro e-mail.</p>
@@ -46,7 +47,7 @@
 <div id="chat-inbox"><form id="chat-request"><label>Nova conversa <input id="chat-username" placeholder="Nome de usuário" maxlength="25" autocomplete="off" required></label><button type="submit">Solicitar conversa</button></form><button type="button" id="chat-refresh" class="secondary">Atualizar conversas</button><div id="chat-list"></div></div>
 <div id="chat-detail" hidden><div class="chat-top"><button type="button" id="chat-back" class="secondary" aria-label="Voltar às conversas">‹ Voltar</button><h3 id="chat-title"></h3></div><div id="chat-decisions" hidden><button type="button" id="chat-accept">Aceitar</button><button type="button" id="chat-decline" class="secondary">Recusar</button></div><div id="chat-messages" aria-live="polite"></div><form id="chat-compose" hidden><p id="chat-reply"></p><button type="button" id="chat-cancel-reply" class="secondary" hidden>Cancelar resposta</button><label>Mensagem de teste <textarea id="chat-body" maxlength="2000" rows="2" required placeholder="Escreva uma mensagem fictícia"></textarea></label><button type="submit">Enviar</button></form></div>
 </div></section>
-<section class="card beta-live-lab" aria-labelledby="lab-heading">
+<section id="gift-rehearsal" class="card beta-live-lab" aria-labelledby="lab-heading">
 <h2 id="lab-heading">Presentes da LIVE · teste entre contas</h2>
 <p id="lab-status" role="status" aria-live="polite">Presentes entre contas aguardando homologação.</p>
 <button type="button" class="secondary" id="lab-refresh">Verificar ensaio</button>

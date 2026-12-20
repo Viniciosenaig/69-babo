@@ -7,6 +7,7 @@ function betaSessionSlot(search=''){return new URLSearchParams(search).get('sess
 function betaStorageKey(search=''){
  return betaSessionSlot(search)==='2'?'69babo-beta-auth-secondary':'69babo-beta-auth';
 }
+let pendingInviteFocus=!!window.location&&betaSessionSlot(window.location.search)==='1'&&(new URLSearchParams(window.location?.search||'').get('convite')==='1'||new URLSearchParams((window.location?.hash||'').slice(1)).get('type')==='magiclink');
 const api=window.BaboBetaRecoveryRedirecting?null:window.supabase?.createClient(url,key,{auth:{storageKey:betaStorageKey(window.location?.search),detectSessionInUrl:true}});
 const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
 const liveLab=api?window.BaboBetaLiveLab?.mount(api,document):null;
@@ -43,6 +44,35 @@ function configureSessionNavigation(){
  }
  const note=$('login-session-note');if(note)note.textContent='Sessão '+slot+' · entre com a conta que deseja usar neste acesso.';
 }
+function openGiftRehearsal(run){
+ if(!pendingInviteFocus||run!==epoch||!account||$('member-panel').hidden)return;
+ pendingInviteFocus=false;
+ $('gift-rehearsal').scrollIntoView?.({block:'start'});
+}
+function mountEmailLink(){
+ // Only slot 1 uses email links. The provider's existing allowed return is the root.
+ // Do not risk replacing slot 1 when an email link was requested from slot 2.
+ if(betaSessionSlot(window.location?.search)!=='1')return;
+ const form=$('email-link-form'),button=$('email-link-send'),status=$('email-link-status');
+ form.hidden=false;
+ let busy=false,availableAt=0;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(busy||Date.now()<availableAt||account)return;
+  const email=text(form,'email');
+  if(!email)return;
+  busy=true;button.disabled=true;availableAt=Date.now()+60000;
+  status.textContent='Solicitando link de acesso…';
+  try{
+   const result=await api.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+'/'}});
+   if(result.error?.code==='over_email_send_rate_limit'){availableAt=Date.now()+3600000;status.textContent='Limite temporário de e-mails. Aguarde cerca de uma hora antes de solicitar outro link.';return;}
+   if(Number(result.error?.status)===429){availableAt=Date.now()+300000;status.textContent='Muitas solicitações. Aguarde alguns minutos e tente novamente.';return;}
+   if(result.error)throw result.error;
+   status.textContent='Solicitação recebida. Se a conta estiver autorizada, confira o e-mail e o spam. Abra o link de acesso recebido.';
+  }catch{status.textContent='Não foi possível solicitar agora. Confira o e-mail e tente novamente mais tarde.';}
+  finally{busy=false;setTimeout(()=>{button.disabled=false;},Math.max(0,availableAt-Date.now()));}
+ });
+}
 function clearRotation(){
  rotation=null;visible('mfa-rotation',false);visible('mfa-rotation-setup',false);$('mfa-rotation-qr').removeAttribute('src');$('mfa-rotation-secret').textContent='';$('mfa-rotation-code').value='';$('mfa-rotation-status').textContent='';
 }
@@ -72,7 +102,7 @@ async function session(force=false){
   if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await Promise.allSettled([loadStaff(epoch),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);return;}
   if(account&&account.id!==user.id)clearMember();
   account=user;showSessionAccount(null,true);const run=++epoch;visible('auth-panel',false);visible('member-panel',true);appStatus('Você está na versão de teste.');
-  await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);
+  await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);openGiftRehearsal(run);
  }catch{
   if(check!==verification||loggingOut)return;
   clearMember();visible('auth-panel',true);appStatus('Não foi possível confirmar seu convite. Entre novamente ou fale com quem convidou você.');
@@ -206,6 +236,7 @@ async function finishRotation(t,code){
 if(!api){appStatus(window.BaboBetaRecoveryRedirecting?'Abrindo recuperação de senha…':'Não foi possível carregar o acesso ao beta. Atualize a página.');}
 else{
  configureSessionNavigation();
+ mountEmailLink();
  register('sign-in',async form=>{appStatus('Entrando…');error(await api.auth.signInWithPassword({email:text(form,'email'),password:field(form,'password').value}));form.reset();await session(true);});
  // Allow a previously invited user to request a new confirmation without entering a password.
  const resend=document.createElement('button');

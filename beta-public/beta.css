@@ -57,3 +57,5 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .session-strip nav a[aria-current="page"]{color:#fff;background:#94285f;border-color:#ff8cbc}
 .session-strip nav a:focus-visible{outline:2px solid #ffdbea;outline-offset:2px}
 @media(max-width:400px){.session-strip{gap:3px}.session-account{flex:1 0 100%}.session-strip nav{width:100%}.session-strip nav a{flex:1;justify-content:center}}
+
+#gift-rehearsal{scroll-margin-top:170px}#email-link-form{padding:14px;margin:12px 0 22px;border:1px solid #ed71a454;border-radius:14px;background:#2d1730}#email-link-status:empty{display:none}#email-link-status{margin:0}
