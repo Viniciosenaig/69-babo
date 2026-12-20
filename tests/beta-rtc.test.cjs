@@ -1,17 +1,17 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {createRTC,receivedBoth,CONFIG}=require('../beta-public/beta-rtc');
+const {createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG}=require('../beta-public/beta-rtc');
 class El{constructor(){this.hidden=false;this.disabled=false;this.checked=false;this.textContent='';this.events={};this.srcObject=null;}addEventListener(n,f){this.events[n]=f;}click(){return this.events.click?.();}play(){return Promise.resolve();}}
 const call=(state,is_caller,overrides={})=>({id:'rtc-1',state,is_caller,my_ready:false,peer_ready:false,offer_sent:false,answer_sent:false,ack:false,my_connected:false,peer_connected:false,remote_sdp:null,...overrides});
 const res=call=>({call});
-function setup({ready=true,results=[res(null)],rpc,getMedia,stats,syntheticOnly=false,prefix='rtc-'}={}){
+function setup({ready=true,results=[res(null)],rpc,getMedia,stats,syntheticOnly=false,meterEnabled=false,prefix='rtc-'}={}){
  const calls=[],els=new Map(),timers=new Map(),events={},tracks=[{id:'a',kind:'audio',enabled:true,stop(){this.stopped=true;}},{id:'v',kind:'video',enabled:true,stop(){this.stopped=true;}}];let next=0,mediaRequests=[],peers=[];
  const stream={getTracks:()=>tracks,getAudioTracks:()=>[tracks[0]],getVideoTracks:()=>[tracks[1]]};
  const doc={hidden:false,getElementById(id){if(!els.has(id))els.set(id,new El());return els.get(id);},addEventListener(n,f){events[n]=f;}};
  const api={async rpc(n,args){calls.push([n,args]);if(rpc)return rpc(n,args);return {data:n==='beta_rtc_ready'?ready:(results.length>1?results.shift():results[0])};}};
  const SDP='v=0\nm=video 9 UDP/TLS/RTP/SAVPF 96\nm=audio 9 UDP/TLS/RTP/SAVPF 111';
- const makePeer=()=>{const p={connectionState:'new',iceGatheringState:'complete',addTrack(){},createOffer:async()=>({type:'offer',sdp:SDP}),createAnswer:async()=>({type:'answer',sdp:SDP}),async setLocalDescription(x){this.localDescription=x;},async setRemoteDescription(x){this.remoteDescription=x;},getStats:async()=>stats||new Map(),close(){this.closed=true;}};peers.push(p);return p;};
- const lab=createRTC(api,doc,{syntheticOnly,prefix,scheduler:{set(fn){const id=++next;timers.set(id,fn);return id;},clear(id){timers.delete(id);}},getMedia:async mode=>{mediaRequests.push(mode);return getMedia?getMedia(mode):{stream,cleanup:()=>tracks.forEach(t=>t.stop())};},makePeer,makeRemote:()=>{const list=[];return {getTracks:()=>list,addTrack:t=>list.push(t)};},gather:async()=>{}});
+ const makePeer=()=>{const p={connectionState:'new',iceGatheringState:'complete',addTrack(){},createOffer:async()=>({type:'offer',sdp:SDP}),createAnswer:async()=>({type:'answer',sdp:SDP}),async setLocalDescription(x){this.localDescription=x;},async setRemoteDescription(x){this.remoteDescription=x;},getStats:async()=>typeof stats==='function'?stats():(stats||new Map()),close(){this.closed=true;}};peers.push(p);return p;};
+ const lab=createRTC(api,doc,{syntheticOnly,meterEnabled,prefix,scheduler:{set(fn){const id=++next;timers.set(id,fn);return id;},clear(id){timers.delete(id);}},getMedia:async mode=>{mediaRequests.push(mode);return getMedia?getMedia(mode):{stream,cleanup:()=>tracks.forEach(t=>t.stop())};},makePeer,makeRemote:()=>{const list=[];return {getTracks:()=>list,addTrack:t=>list.push(t)};},gather:async()=>{}});
  return {lab,$:id=>doc.getElementById(prefix+id),calls,timers,tracks,peers,mediaRequests,doc,events};
 }
 test('gate closed, no media request',async()=>{
@@ -61,4 +61,24 @@ test('dual lab uses scoped controls and can never start physical media',async()=
  const f=setup({syntheticOnly:true,prefix:'dual-1-',results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true}))]});await f.lab.load('thread');
  f.$('consent').checked=true;assert.equal(f.$('camera').hidden,true);assert.equal(f.$('camera').disabled,true);f.$('camera').hidden=false;await f.$('camera').click();assert.deepEqual(f.mediaRequests,[]);
  await f.$('sample').click();assert.deepEqual(f.mediaRequests,['sample']);assert.equal(f.calls.at(-1)[1].p_action,'ready');f.doc.hidden=true;f.events.visibilitychange();assert.ok(f.tracks.every(t=>t.stopped));
+});
+
+const paid=(c,extra={})=>({call:c,meter_enabled:true,meter_balance:240,meter:{paid:true,started:false,seconds:0,held:60,cost:0,net:null,...extra}});
+test('paid invite is separate, gate and conscious consent required; recipient explicitly accepts paid mode',async()=>{
+ const f=setup({syntheticOnly:true,meterEnabled:true,results:[{call:null,meter_enabled:true,meter_balance:300},paid(call('pending',true))]});await f.lab.load('thread');
+ await f.$('request-paid').click();assert.equal(f.calls.length,2);f.$('consent').checked=true;await f.$('request-paid').click();assert.equal(f.calls.at(-1)[1].p_action,'request_paid');assert.match(f.$('meter').textContent,/Reserva: 60/);
+ const b=setup({syntheticOnly:true,meterEnabled:true,results:[paid(call('pending',false)),paid(call('accepted',false))]});await b.lab.load('thread');b.$('consent').checked=true;await b.$('accept').click();assert.equal(b.calls.at(-1)[1].p_action,'accept_paid');
+ const low=setup({syntheticOnly:true,meterEnabled:true,results:[{call:null,meter_enabled:true,meter_balance:59}]});await low.lab.load('thread');low.$('consent').checked=true;assert.equal(low.$('request-paid').disabled,true);await low.$('request-paid').click();assert.equal(low.calls.length,2);
+});
+test('paid test is limited to synthetic dual UI, not physical media in normal page',async()=>{
+ const normal=setup({results:[paid(call('accepted',true))]});await normal.lab.load('thread');assert.equal(normal.$('camera').hidden,true);assert.equal(normal.$('sample').hidden,true);normal.$('camera').hidden=false;normal.$('consent').checked=true;await normal.$('camera').click();assert.deepEqual(normal.mediaRequests,[]);
+});
+test('meter reports only fresh inbound audio AND video, not stale cumulative counters',async()=>{
+ let bytes={audio:100,video:200};const stats=()=>new Map(Object.entries(bytes).map(([kind,bytesReceived])=>[kind,{type:'inbound-rtp',kind,bytesReceived}]));
+ const ongoing=call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true,answer_sent:true,ack:true,peer_connected:true});
+ const verified=paid({...ongoing,my_connected:true},{started:true,seconds:2});
+ const f=setup({syntheticOnly:true,meterEnabled:true,stats,results:[paid(call('accepted',true)),paid(ongoing),paid(ongoing),verified,verified,verified,verified,verified]});
+ await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();f.peers[0].connectionState='connected';await f.$('refresh').click();assert.equal(f.calls.at(-1)[1].p_action,'connected');
+ await f.$('refresh').click();assert.equal(f.calls.at(-1)[1].p_action,'state');bytes.audio+=50;await f.$('refresh').click();assert.equal(f.calls.at(-1)[1].p_action,'state');bytes.video+=50;await f.$('refresh').click();assert.equal(f.calls.at(-1)[1].p_action,'meter');
+ assert.equal(freshBoth({audio:1,video:0},{audio:0,video:0}),false);assert.deepEqual(mediaBytes(stats()),{audio:150,video:250});
 });
