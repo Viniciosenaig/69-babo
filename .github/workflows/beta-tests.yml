@@ -1,7 +1,7 @@
 name: Beta closed session tests
 on:
   push:
-    branches: [beta-fechado, beta-chat-homologacao, beta-rotacao-mfa, beta-acesso-codigo-email, beta-chat-midia-homologacao]
+    branches: [beta-fechado, beta-chat-homologacao, beta-rotacao-mfa, beta-acesso-codigo-email, beta-chat-midia-homologacao, beta-seletor-video-android]
   pull_request:
     branches: [fix/perfil-login-seguranca, beta-fechado]
     paths: [wrangler.jsonc, beta-public/**, tests/beta-*.test.cjs, .github/workflows/beta-tests.yml]

@@ -3,7 +3,9 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createMedia}=require('../beta-public/beta-chat-media.js');
 class El{
- constructor(tag){this.tag=tag;this.children=[];this.events={};this.value='';this.textContent='';this.files=[];}
+ constructor(tag){this.tag=tag;this.children=[];this.events={};this.files=[];this.value='';this.textContent='';}
+ set value(v){this._value=v;if(v==='')this.files=[];}
+ get value(){return this._value;}
  addEventListener(n,fn){this.events[n]=fn;}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;}
@@ -77,4 +79,31 @@ test('late readiness cannot repopulate the form after reset',async()=>{
 test('failed unlock never downloads or refreshes',async()=>{
  const f=setup({rpc:{unlock:async()=>({error:new Error('insufficient')})}});const items=await f.open();const b=f.bubble();f.media.decorate(b,items.get('m1'));
  await b.children[0].children[1].fire('click');assert.equal(f.refreshes(),0);assert.equal(f.calls.some(c=>c[0]==='download'),false);assert.match(f.$('status').textContent,/não confirmado/);
+});
+
+test('native video picker selects one video and defaults to the test gift',async()=>{
+ const f=setup();await f.open();f.$('photo').files=[{type:'image/png',size:20}];f.$('photo').fire('change');
+ f.$('video').files=[{type:'video/mp4',size:200}];f.$('video').fire('change');
+ assert.equal(f.$('photo').files.length,0);assert.equal(f.$('gift').value,'10');assert.match(f.$('status').textContent,/Vídeo selecionado/);
+ f.$('consent').checked=true;await f.$('form').fire('submit');
+ assert.deepEqual(f.calls.find(c=>c[0].endsWith('_prepare'))[1],{p_thread:'thread',p_mime:'video/mp4',p_size:200,p_gift:10});
+});
+test('unfiltered file browser can send valid video but not unsupported MIME',async()=>{
+ const f=setup();await f.open();f.$('file').files=[{type:'application/octet-stream',size:200}];f.$('file').fire('change');
+ assert.match(f.$('status').textContent,/Formato de arquivo não permitido/);
+ f.$('consent').checked=true;await f.$('form').fire('submit');assert.equal(f.calls.some(c=>c[0].endsWith('_prepare')),false);
+ f.$('file').files=[{type:'video/webm',size:200}];f.$('file').fire('change');await f.$('form').fire('submit');
+ assert.equal(f.calls.find(c=>c[0].endsWith('_prepare'))[1].p_mime,'video/webm');
+});
+test('all file selection fields are cleared when switching account or chat',async()=>{
+ const f=setup();await f.open();f.$('video').files=[{type:'video/mp4',size:200}];f.$('video').fire('change');f.media.reset();
+ assert.equal(f.$('video').files.length,0);assert.equal(f.$('file').files.length,0);assert.equal(f.$('gift').value,'');
+});
+test('HTML uses individual native video, photo, audio and unfiltered file inputs',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../beta-public/index.html'),'utf8');
+ for(const [id,accept] of [['video','video/*'],['photo','image/*'],['audio','audio/*']]){
+  const input=html.match(new RegExp('<input id="chat-media-'+id+'"[^>]+>'))?.[0];
+  assert.ok(input);assert.ok(input.includes('type="file"'));assert.ok(input.includes('accept="'+accept+'"'));assert.ok(!input.includes('capture'));assert.ok(!input.includes('required'));
+ }
+ const all=html.match(/<input id="chat-media-file"[^>]+>/)[0];assert.match(all,/type="file"/);assert.doesNotMatch(all,/accept=|required|capture/);
 });
