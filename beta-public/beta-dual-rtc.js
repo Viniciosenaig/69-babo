@@ -31,7 +31,7 @@
    const fragment=$('dual-template').content.cloneNode(true),prefix='dual-'+(i+1)+'-';
    for(const el of fragment.querySelectorAll('[data-rtc]'))el.id=prefix+el.dataset.rtc;
    grid.append(fragment);
-   return rtcFactory(apis[i],doc,{prefix,syntheticOnly:true,sampleLabel:slot.label});
+   return rtcFactory(apis[i],doc,{prefix,syntheticOnly:true,meterEnabled:true,sampleLabel:slot.label});
   });
   let generation=0,busy=false,active=false,profiles=[null,null];
   function clear(message){
