@@ -59,3 +59,11 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 @media(max-width:400px){.session-strip{gap:3px}.session-account{flex:1 0 100%}.session-strip nav{width:100%}.session-strip nav a{flex:1;justify-content:center}}
 
 #gift-rehearsal{scroll-margin-top:170px}#email-link-form{padding:14px;margin:12px 0 22px;border:1px solid #ed71a454;border-radius:14px;background:#2d1730}#email-link-status:empty{display:none}#email-link-status{margin:0}
+
+.beta-chat .chat-top{flex-wrap:wrap}.beta-chat #chat-refresh-thread{margin-left:auto}
+.beta-chat .chat-media-form{border-top:1px solid #946b9c55;margin-top:14px;padding-top:14px}
+.beta-chat .chat-media-form select{width:100%;background:#21162b;color:#fff;border:1px solid #97638b;border-radius:11px;padding:12px;font:inherit}
+.beta-chat .chat-attachment{display:grid;gap:8px;margin:8px 0;max-width:100%}
+.beta-chat .chat-attachment img,.beta-chat .chat-attachment video{max-width:min(100%,360px);max-height:270px;object-fit:contain;border-radius:10px}
+.beta-chat .chat-attachment audio{max-width:100%}.beta-chat .chat-attachment-button{width:100%;text-align:center}
+.beta-chat .chat-attachment-label{color:#f9c7ed;font-size:.85rem}

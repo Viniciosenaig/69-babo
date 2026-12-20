@@ -1,7 +1,7 @@
 name: Beta closed session tests
 on:
   push:
-    branches: [beta-fechado, beta-chat-homologacao, beta-rotacao-mfa, beta-acesso-codigo-email]
+    branches: [beta-fechado, beta-chat-homologacao, beta-rotacao-mfa, beta-acesso-codigo-email, beta-chat-midia-homologacao]
   pull_request:
     branches: [fix/perfil-login-seguranca, beta-fechado]
     paths: [wrangler.jsonc, beta-public/**, tests/beta-*.test.cjs, .github/workflows/beta-tests.yml]
@@ -15,10 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: node --check beta-public/beta.js
       - run: node --check beta-public/beta-chat.js
+      - run: node --check beta-public/beta-chat-media.js
       - run: node --check beta-public/beta-live-gifts.js
       - run: node --check beta-public/beta-wallet.js
       - run: node --check beta-public/beta-recovery.js
       - run: node --check beta-public/beta-recovery-route.js
       - run: node --check beta-public/beta-email-return.js
-      - run: node --test tests/beta-session.test.cjs tests/beta-chat.test.cjs tests/beta-deploy.test.cjs tests/beta-mfa-rotation.test.cjs tests/beta-live-gifts.test.cjs tests/beta-wallet.test.cjs tests/beta-recovery.test.cjs tests/beta-email-return.test.cjs
+      - run: node --test tests/beta-session.test.cjs tests/beta-chat.test.cjs tests/beta-chat-media.test.cjs tests/beta-deploy.test.cjs tests/beta-mfa-rotation.test.cjs tests/beta-live-gifts.test.cjs tests/beta-wallet.test.cjs tests/beta-recovery.test.cjs tests/beta-email-return.test.cjs
       - run: node --test tests/mercadopago-sandbox.test.mjs tests/mercadopago-checkout-beta.test.mjs tests/beta-recharge-edge.test.mjs

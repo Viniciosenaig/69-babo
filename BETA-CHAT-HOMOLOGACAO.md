@@ -1,0 +1,11 @@
+# Chat privado • beta fechado
+- Ambiente isolado; nenhuma alteração no main, em pagamentos reais ou nas carteiras de produção.
+- Acesso restrito aos dois perfis homologados, king1 e king2. O destinatário precisa aceitar o convite; bloqueios impedem novas interações e acesso posterior.
+- Aplicadas as migrações de proteção do chat e de preparação das mídias. A segunda mantém o recurso de mídia fechado inicialmente; liberar somente após validar segurança e deployment do beta.
+- Cada perfil recebe 1.500 moedas **fictícias** exclusivas desse laboratório. Foto gratuita ou por presente, vídeo exige presente, áudio anexado gratuito. Estrela 30, Diamante 100, Show de fogos 400, Foguete 500. Desbloqueio atômico e sem desconto duplicado; 30% ao criador, 70% à plataforma, sem dinheiro real.
+- Armazenamento privado; reserva vinculada ao remetente e conversa aceita. O destinatário não recebe caminho do conteúdo pago e não pode baixá-lo antes do desbloqueio. Não usar arquivos com pessoas identificáveis, informações pessoais ou conteúdo explícito. Não há gravação pelo microfone/câmera; anexar exclusivamente arquivos de teste.
+- Limites: fotos e áudios até 15 MB, vídeos até 50 MB; MIME permitido e metadados conferidos, sem inspeção real dos bytes/antimalware. Não é uma autorização de publicação em produção.
+- Testes SQL em transações com rollback, no projeto beta, antes de abrir cada respectiva chave. Usam contas de teste e metadados sintéticos de armazenamento, não arquivos reais. Não reaplicar automaticamente em ambientes com conversas ativas.
+- Testes de interface automatizados: `node --test tests/*.test.cjs tests/*.test.mjs`. Teste ainda necessário no Android e iPhone com arquivos fictícios reais.
+- Roteiro: sessão 1 solicita king2; sessão 2 atualiza conversas, aceita; ambas reabrem conversa e enviam texto. Anexar foto, áudio e vídeo fictícios; escolher Diamante por 100 no vídeo. No destinatário, confirmar bloqueio antes de clicar no presente, depois reproduzir o vídeo e conferir saldo 1.400, remetente recebe 30 líquidos. Nenhum pagamento verdadeiro.
+- Desligamento independente das mídias no projeto beta: `update beta_internal.chat_media_release set enabled=false where singleton;`. O chat de texto tem sua própria chave de liberação.

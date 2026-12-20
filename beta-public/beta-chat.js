@@ -6,11 +6,12 @@
   const status=s=>{$('status').textContent=s;};
   const data=r=>{if(r.error)throw r.error;return r.data;};
   let uid=null, generation=0, selected=null, reply=null, busy=false, ready=false;
+  const media=root.BaboBetaChatMedia?.mount(api,doc);
   const current=t=>t===generation&&!!uid;
   const node=(tag,value,cls)=>{const n=doc.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;};
   const button=(label,fn)=>{const b=node('button',label,'secondary');b.type='button';b.addEventListener('click',fn);return b;};
   function clearConversation(){
-   selected=null;reply=null;$('messages').replaceChildren();$('reply').textContent='';$('body').value='';$('title').textContent='';
+   media?.reset();selected=null;reply=null;$('messages').replaceChildren();$('reply').textContent='';$('body').value='';$('title').textContent='';
    show('detail',false);show('compose',false);show('decisions',false);show('cancel-reply',false);
   }
   function reset(){
@@ -56,11 +57,14 @@
     if(row.state!=='accepted'){status('Convite recusado.');return;}
     const messages=data(await api.from('beta_chat_messages').select('id,sender_id,body,reply_to,created_at').eq('thread_id',row.id).order('created_at',{ascending:false}).limit(100))||[];
     if(!current(t))return;
+    const attachments=media?await media.load(row.id,()=>{if(current(t))return open(row,peer);}):new Map();
+    if(!current(t))return;
     const byId=new Map(messages.map(m=>[m.id,m]));
     for(const m of [...messages].reverse()){
      const bubble=node('article','',m.sender_id===uid?'chat-bubble mine':'chat-bubble');
      if(m.reply_to){const original=byId.get(m.reply_to);bubble.append(node('small',original?original.body.slice(0,100):'Mensagem anterior','chat-quote'));}
      bubble.append(node('p',m.body));
+     if(media)media.decorate(bubble,attachments.get(m.id));
      bubble.append(button('Responder',()=>{if(!current(t)||busy)return;reply=m.id;$('reply').textContent='Respondendo: '+m.body.slice(0,100);show('cancel-reply',true);$('body').focus();}));
      $('messages').append(bubble);
     }
@@ -96,6 +100,7 @@
   $('cancel-reply').addEventListener('click',()=>{reply=null;$('reply').textContent='';show('cancel-reply',false);});
   $('back').addEventListener('click',()=>{if(uid)refresh(uid);});
   $('refresh').addEventListener('click',()=>{if(uid)refresh(uid);});
+  $('refresh-thread').addEventListener('click',async()=>{if(!selected||busy)return;const item=selected,draft=$('body').value,user=uid;if(item.row.state!=='accepted'){await refresh(user);return;}const expected=generation+1;await open(item.row,item.peer);if(uid===user&&generation===expected&&selected?.row.id===item.row.id&&$('compose').hidden===false)$('body').value=draft;});
   reset();return {reset,refresh};
  }
  if(typeof module==='object'&&module.exports)module.exports={createChat};else root.BaboBetaChat={mount:createChat};

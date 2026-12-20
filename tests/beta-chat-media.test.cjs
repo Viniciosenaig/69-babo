@@ -1,0 +1,80 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {createMedia}=require('../beta-public/beta-chat-media.js');
+class El{
+ constructor(tag){this.tag=tag;this.children=[];this.events={};this.value='';this.textContent='';this.files=[];}
+ addEventListener(n,fn){this.events[n]=fn;}
+ append(...children){this.children.push(...children);}
+ replaceChildren(...children){this.children=children;}
+ fire(n){return this.events[n]?.({preventDefault(){}});}
+}
+const locked={id:'a1',message_id:'m1',kind:'video',gift_id:10,gift_coins:100,unlocked:false,path:null,is_mine:false};
+const unlocked={...locked,unlocked:true,path:'sender/a1'};
+function setup(opts={}){
+ const elements=new Map(),doc={getElementById(id){if(!elements.has(id))elements.set(id,new El(id));return elements.get(id);},createElement(tag){return new El(tag);}};
+ const calls=[],revoked=[];let refreshes=0;
+ const response=(data)=>({data,error:null});
+ const api={rpc:async(n,args)=>{calls.push([n,args]);const key=n.replace('beta_chat_media_','');
+  if(opts.rpc?.[key])return opts.rpc[key](args);
+  return response({ready:true,list:opts.items||[locked],balance:{test_coins:1500,earned_test_coins:0},prepare:{id:'a1',path:'sender/a1'},finish:'m1',unlock:{unlocked:true}}[key]);
+ },storage:{from(bucket){assert.equal(bucket,'beta-chat-media');return {
+  upload:async(...args)=>{calls.push(['upload',...args]);return opts.upload?opts.upload(...args):response({path:args[0]});},
+  download:async(...args)=>{calls.push(['download',...args]);return response({file:true});},
+  remove:async(...args)=>{calls.push(['remove',...args]);return response([]);}
+ };}}};
+ const media=createMedia(api,doc,{createObjectURL:()=> 'blob:fake',revokeObjectURL:u=>revoked.push(u)});
+ const $=id=>doc.getElementById('chat-media-'+id);
+ const open=()=>media.load('thread',async()=>{refreshes++;});
+ return {media,$,calls,revoked,open,refreshes:()=>refreshes,response,bubble:()=>new El('article')};
+}
+test('closed gate keeps upload hidden and requests no media or balance',async()=>{
+ const f=setup({rpc:{ready:async()=>({data:false})}});assert.equal((await f.open()).size,0);assert.equal(f.$('form').hidden,true);
+ assert.deepEqual(f.calls.map(c=>c[0]),['beta_chat_media_ready']);
+});
+test('locked video has no download until explicit gift unlock',async()=>{
+ const f=setup();const items=await f.open();const b=f.bubble();f.media.decorate(b,items.get('m1'));
+ assert.match(b.children[0].children[0].textContent,/100 moedas/);
+ assert.match(b.children[0].children[1].textContent,/Diamante/);
+ assert.equal(f.calls.some(c=>c[0]==='download'||c[0].endsWith('_unlock')),false);
+ await b.children[0].children[1].fire('click');
+ assert.deepEqual(f.calls.find(c=>c[0].endsWith('_unlock')),['beta_chat_media_unlock',{p_attachment:'a1'}]);
+ assert.equal(f.refreshes(),1);assert.equal(f.calls.some(c=>c[0]==='download'),false);
+});
+test('unlocked media only downloads private path on request and revokes on reset',async()=>{
+ const f=setup({items:[unlocked]});const items=await f.open();const b=f.bubble();f.media.decorate(b,items.get('m1'));
+ await b.children[0].children[0].fire('click');
+ assert.deepEqual(f.calls.find(c=>c[0]==='download'),['download','sender/a1']);
+ assert.equal(b.children[0].children[0].tag,'video');assert.equal(b.children[0].children[0].src,'blob:fake');
+ f.media.reset();assert.deepEqual(f.revoked,['blob:fake']);assert.equal(f.$('form').hidden,true);
+});
+test('video requires supported gift, consent and valid size before reserve',async()=>{
+ const f=setup();await f.open();f.$('file').files=[{type:'video/mp4',size:200}];
+ await f.$('form').fire('submit');f.$('consent').checked=true;await f.$('form').fire('submit');
+ f.$('gift').value='10';f.$('file').files=[{type:'video/mp4',size:52428801}];await f.$('form').fire('submit');
+ assert.equal(f.calls.some(c=>c[0].endsWith('_prepare')),false);
+ f.$('file').files=[{type:'video/mp4',size:200}];await f.$('form').fire('submit');
+ assert.deepEqual(f.calls.find(c=>c[0].endsWith('_prepare'))[1],{p_thread:'thread',p_mime:'video/mp4',p_size:200,p_gift:10});
+ assert.equal(f.calls.find(c=>c[0]==='upload')[3].upsert,false);
+ assert.deepEqual(f.calls.find(c=>c[0].endsWith('_finish'))[1],{p_attachment:'a1'});assert.equal(f.refreshes(),1);
+});
+test('audio cannot charge a gift; valid free audio can reserve',async()=>{
+ const f=setup();await f.open();f.$('file').files=[{type:'audio/mpeg',size:400}];f.$('consent').checked=true;f.$('gift').value='10';
+ await f.$('form').fire('submit');assert.equal(f.calls.some(c=>c[0].endsWith('_prepare')),false);
+ f.$('file').fire('change');assert.equal(f.$('gift').value,'');await f.$('form').fire('submit');
+ assert.equal(f.calls.find(c=>c[0].endsWith('_prepare'))[1].p_gift,null);
+});
+test('late upload cannot finish after session reset',async()=>{
+ let resolve;const f=setup({upload:()=>new Promise(r=>{resolve=r;})});await f.open();
+ f.$('file').files=[{type:'image/png',size:20}];f.$('consent').checked=true;
+ const pending=f.$('form').fire('submit');while(!resolve)await new Promise(r=>setImmediate(r));f.media.reset();resolve(f.response({}));await pending;
+ assert.equal(f.calls.some(c=>c[0].endsWith('_finish')),false);assert.equal(f.refreshes(),0);
+});
+test('late readiness cannot repopulate the form after reset',async()=>{
+ let resolve;const f=setup({rpc:{ready:()=>new Promise(r=>{resolve=r;})}});const pending=f.open();f.media.reset();resolve(f.response(true));
+ assert.equal((await pending).size,0);assert.equal(f.$('form').hidden,true);assert.equal(f.calls.length,1);
+});
+test('failed unlock never downloads or refreshes',async()=>{
+ const f=setup({rpc:{unlock:async()=>({error:new Error('insufficient')})}});const items=await f.open();const b=f.bubble();f.media.decorate(b,items.get('m1'));
+ await b.children[0].children[1].fire('click');assert.equal(f.refreshes(),0);assert.equal(f.calls.some(c=>c[0]==='download'),false);assert.match(f.$('status').textContent,/não confirmado/);
+});
