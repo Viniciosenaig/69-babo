@@ -76,3 +76,15 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .beta-chat .chat-media-picker input[type=file]{display:block;position:static;opacity:1;min-height:48px;width:100%;max-width:100%;padding:3px 0;color:#f9e9f4;cursor:pointer;touch-action:manipulation}
 .beta-chat .chat-media-picker input[type=file]::file-selector-button{min-height:44px;padding:8px 10px;border:1px solid #ff9bca88;border-radius:9px;background:#8a2c63;color:#fff;font:inherit;cursor:pointer}
 .beta-chat .chat-media-fallback{background:#1d1728;border-style:dashed}
+
+/* Closed timed-call rehearsal, distinct from live camera streaming. */
+.beta-chat .call-lab{padding:14px;margin:12px 0;border-radius:16px;border:1px solid #a45f91aa;background:linear-gradient(145deg,#2c1838,#171322)}
+.call-lab-top{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.call-lab-top h3{font-size:1.05rem;margin:0}.call-lab-top p{margin:3px 0 10px}.call-lab-top button{width:auto;flex:none}
+.call-lab-stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.call-lab-person{display:grid;place-items:center;align-content:center;gap:5px;min-height:104px;border:1px solid #926b9a88;border-radius:13px;background:radial-gradient(ellipse at 50% 10%,#71406d66,#16101f 80%)}
+.call-lab-person span{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;color:#d6c0e3;background:#533452;font-size:1.5rem}
+.call-lab-person small{font-size:.75rem;color:#dcc4e7}.call-lab-meter{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.call-lab-meter strong{font-size:1.65rem;font-variant-numeric:tabular-nums;color:#ffd6aa}.call-lab-meter span{font-size:.85rem;color:#f0d4ea}
+.call-lab-actions{display:flex;flex-wrap:wrap;gap:8px}.call-lab-actions button{min-height:48px;flex:1}
+.call-lab-actions .call-lab-end{background:#a8274b;color:#fff;border:1px solid #ff7c91}
