@@ -12,3 +12,7 @@ Somente beta fechado e conversa aceita entre os dois perfis homologados. O novo 
 - Gate beta_internal.rtc_release começa false; só habilitar após publicação, SQL e JS verificados e cron ativo. Desligamento: update beta_internal.rtc_release set enabled=false where singleton; trigger cancela sessões e apaga SDP. Não alterar produção.
 
 Referências técnicas: https://developers.cloudflare.com/realtime/turn/faq/ ; https://supabase.com/docs/guides/cron ; https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia
+
+## Teste em um único aparelho (duas contas)
+
+`/homologar` usa dois clientes Supabase com as chaves de armazenamento já utilizadas para as sessões 1 e 2, sem copiar credenciais, tokens ou contornar autenticação. O servidor precisa validar o convite e a liberação RTC para cada usuário; a página também exige os dois perfis fictícios distintos e a mesma conversa aceita, confirmada por ambos. Não cria perfis, não troca contas automaticamente e não usa iframe ou permissões de câmera/microfone. Os dois componentes RTC ficam no mesmo documento visível, usam apenas mídia sintética identificada por sessão e mantêm os limites/opções de parada da versão anterior. Os cabeçalhos da rota também bloqueiam sensores. A confirmação ainda depende do recebimento real de RTP, e não equivale a um teste de câmera/microfone em dois dispositivos ou redes distintas. A cobrança real continua desligada.

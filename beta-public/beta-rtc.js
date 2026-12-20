@@ -3,7 +3,7 @@
  const STATES=new Set(['pending','accepted','ended','declined','cancelled','expired']);
  const CONFIG={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
  function stopStream(stream){for(const track of stream?.getTracks?.()||[])try{track.stop();}catch{}}
- async function browserMedia(mode,doc){
+ async function browserMedia(mode,doc,sampleLabel){
   if(mode==='camera'){
    if(!root.navigator?.mediaDevices?.getUserMedia)throw Error('media unavailable');
    const stream=await root.navigator.mediaDevices.getUserMedia({video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:15,max:24},facingMode:'user'},audio:{echoCancellation:true,noiseSuppression:true}});
@@ -17,9 +17,9 @@
   const cleanup=()=>{if(interval!==null)clearInterval(interval);stopStream(video);stopStream(audio);try{osc?.stop();}catch{}try{ac?.close()?.catch(()=>{});}catch{}};
   try{
    let frame=0;
-   const draw=()=>{frame++;ctx.fillStyle='#151020';ctx.fillRect(0,0,480,360);ctx.fillStyle='#eb4389';ctx.fillRect((frame*9)%480,0,24,360);ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.fillText('69 BABO',32,95);ctx.font='22px sans-serif';ctx.fillText('VÍDEO SINTÉTICO',32,145);ctx.fillText('Quadro '+frame,32,310);ctx.fillStyle='#bd8be8';ctx.beginPath();ctx.arc(240,225,45+Math.sin(frame/5)*12,0,Math.PI*2);ctx.fill();};
+   const draw=()=>{frame++;ctx.fillStyle='#151020';ctx.fillRect(0,0,480,360);ctx.fillStyle='#eb4389';ctx.fillRect((frame*9)%480,0,24,360);ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.fillText('69 BABO',32,95);ctx.font='22px sans-serif';ctx.fillText('VÍDEO SINTÉTICO',32,145);if(sampleLabel){ctx.font='bold 18px sans-serif';ctx.fillText(sampleLabel,32,175);ctx.font='22px sans-serif';}ctx.fillText('Quadro '+frame,32,310);ctx.fillStyle='#bd8be8';ctx.beginPath();ctx.arc(240,225,45+Math.sin(frame/5)*12,0,Math.PI*2);ctx.fill();};
    draw();video=canvas.captureStream(12);interval=setInterval(draw,90);
-   ac=new AC();const dest=ac.createMediaStreamDestination(),gain=ac.createGain();osc=ac.createOscillator();osc.frequency.value=440;gain.gain.value=.025;
+   ac=new AC();const dest=ac.createMediaStreamDestination(),gain=ac.createGain();osc=ac.createOscillator();osc.frequency.value=sampleLabel==='Sessão 2'?660:440;gain.gain.value=.025;
    osc.connect(gain);gain.connect(dest);osc.start();audio=dest.stream;
    if(ac.state==='suspended')await ac.resume();
    for(const track of audio.getAudioTracks())video.addTrack(track);
@@ -36,12 +36,13 @@
   return audio&&video;
  }
  function createRTC(api,doc,opts={}){
-  const $=id=>doc.getElementById('rtc-'+id),panel=$('panel'),local=$('local'),remote=$('remote');
+  const prefix=opts.prefix||'rtc-',syntheticOnly=opts.syntheticOnly===true;
+  const $=id=>doc.getElementById(prefix+id),panel=$('panel'),local=$('local'),remote=$('remote');
   const actions=['request','accept','decline','cancel','end','camera','sample','mute','pause','listen','refresh'];
   const sched=opts.scheduler||{set:(f,n)=>setTimeout(f,n),clear:id=>clearTimeout(id)};
   const makePeer=opts.makePeer||(()=>new root.RTCPeerConnection(CONFIG));
   const makeRemote=opts.makeRemote||(()=>new root.MediaStream());
-  const getMedia=opts.getMedia||((m)=>browserMedia(m,doc));
+  const getMedia=opts.getMedia||((m)=>browserMedia(m,doc,opts.sampleLabel));
   const waitICE=opts.gather||gather;
   const now=opts.now||(()=>Date.now());
   let thread=null,call=null,generation=0,timer=null,busy=false,pc=null,media=null,remoteStream=null,negotiatedAt=0,appliedAnswer=false,appliedOffer=false,mode=null,gettingMedia=false;
@@ -50,7 +51,7 @@
   const clearTimer=()=>{if(timer!==null)sched.clear(timer);timer=null;};
   const rpc=async(action,id=null,sdp=null,tid=thread)=>{const r=await api.rpc('beta_rtc_action',{p_thread:tid,p_action:action,p_call:id,p_sdp:sdp});if(r.error)throw r.error;return r.data;};
   const hideAll=()=>{for(const id of actions)if(id!=='refresh')$(id).hidden=true;};
-  const disable=x=>{for(const id of actions)$(id).disabled=x; $('consent').disabled=x;};
+  const disable=x=>{for(const id of actions)$(id).disabled=x||(syntheticOnly&&id==='camera'); $('consent').disabled=x;};
   const bestEnd=(tid,id)=>{if(tid&&id)rpc('end',id,null,tid).catch(()=>{});};
   function stopLocal(){
    const p=pc,m=media;pc=null;media=null;mode=null;negotiatedAt=0;appliedAnswer=false;appliedOffer=false;
@@ -81,7 +82,7 @@
    $('end').hidden=false;
    if(!media){
     if(c.my_ready){status('Esta sessão perdeu a mídia local. Encerre e crie uma nova chamada.');return;}
-    $('camera').hidden=false;$('sample').hidden=false;status('Chamada aceita. Escolha câmera/microfone ou mídia sintética.');return;
+    $('camera').hidden=syntheticOnly;$('sample').hidden=false;status('Chamada aceita. Escolha câmera/microfone ou mídia sintética.');return;
    }
    $('stage').hidden=false;local.hidden=false;remote.hidden=!remoteStream?.getTracks?.().length;
    $('mute').hidden=false;$('pause').hidden=false;$('listen').hidden=remote.hidden;
@@ -143,6 +144,7 @@
    finally{if(valid(t)){busy=false;disable(false);schedule(t);}}
   }
   async function start(which){
+   if(syntheticOnly&&which!=='sample')return;
    if(!thread||busy||call?.state!=='accepted'||call.my_ready||media||!$('consent').checked){if(thread)status('Aceite o convite e confirme a declaração antes de ativar a mídia.');return;}
    const t=generation,id=call.id;clearTimer();busy=true;gettingMedia=true;disable(true);status(which==='camera'?'Aguardando sua permissão de câmera e microfone…':'Gerando mídia sintética…');
    let m;

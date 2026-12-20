@@ -4,15 +4,15 @@ const {createRTC,receivedBoth,CONFIG}=require('../beta-public/beta-rtc');
 class El{constructor(){this.hidden=false;this.disabled=false;this.checked=false;this.textContent='';this.events={};this.srcObject=null;}addEventListener(n,f){this.events[n]=f;}click(){return this.events.click?.();}play(){return Promise.resolve();}}
 const call=(state,is_caller,overrides={})=>({id:'rtc-1',state,is_caller,my_ready:false,peer_ready:false,offer_sent:false,answer_sent:false,ack:false,my_connected:false,peer_connected:false,remote_sdp:null,...overrides});
 const res=call=>({call});
-function setup({ready=true,results=[res(null)],rpc,getMedia,stats}={}){
+function setup({ready=true,results=[res(null)],rpc,getMedia,stats,syntheticOnly=false,prefix='rtc-'}={}){
  const calls=[],els=new Map(),timers=new Map(),events={},tracks=[{id:'a',kind:'audio',enabled:true,stop(){this.stopped=true;}},{id:'v',kind:'video',enabled:true,stop(){this.stopped=true;}}];let next=0,mediaRequests=[],peers=[];
  const stream={getTracks:()=>tracks,getAudioTracks:()=>[tracks[0]],getVideoTracks:()=>[tracks[1]]};
  const doc={hidden:false,getElementById(id){if(!els.has(id))els.set(id,new El());return els.get(id);},addEventListener(n,f){events[n]=f;}};
  const api={async rpc(n,args){calls.push([n,args]);if(rpc)return rpc(n,args);return {data:n==='beta_rtc_ready'?ready:(results.length>1?results.shift():results[0])};}};
  const SDP='v=0\nm=video 9 UDP/TLS/RTP/SAVPF 96\nm=audio 9 UDP/TLS/RTP/SAVPF 111';
  const makePeer=()=>{const p={connectionState:'new',iceGatheringState:'complete',addTrack(){},createOffer:async()=>({type:'offer',sdp:SDP}),createAnswer:async()=>({type:'answer',sdp:SDP}),async setLocalDescription(x){this.localDescription=x;},async setRemoteDescription(x){this.remoteDescription=x;},getStats:async()=>stats||new Map(),close(){this.closed=true;}};peers.push(p);return p;};
- const lab=createRTC(api,doc,{scheduler:{set(fn){const id=++next;timers.set(id,fn);return id;},clear(id){timers.delete(id);}},getMedia:async mode=>{mediaRequests.push(mode);return getMedia?getMedia(mode):{stream,cleanup:()=>tracks.forEach(t=>t.stop())};},makePeer,makeRemote:()=>{const list=[];return {getTracks:()=>list,addTrack:t=>list.push(t)};},gather:async()=>{}});
- return {lab,$:id=>doc.getElementById('rtc-'+id),calls,timers,tracks,peers,mediaRequests,doc,events};
+ const lab=createRTC(api,doc,{syntheticOnly,prefix,scheduler:{set(fn){const id=++next;timers.set(id,fn);return id;},clear(id){timers.delete(id);}},getMedia:async mode=>{mediaRequests.push(mode);return getMedia?getMedia(mode):{stream,cleanup:()=>tracks.forEach(t=>t.stop())};},makePeer,makeRemote:()=>{const list=[];return {getTracks:()=>list,addTrack:t=>list.push(t)};},gather:async()=>{}});
+ return {lab,$:id=>doc.getElementById(prefix+id),calls,timers,tracks,peers,mediaRequests,doc,events};
 }
 test('gate closed, no media request',async()=>{
  const f=setup({ready:false});await f.lab.load('thread');assert.equal(f.$('panel').hidden,true);assert.equal(f.mediaRequests.length,0);assert.deepEqual(f.calls.map(c=>c[0]),['beta_rtc_ready']);
@@ -55,4 +55,10 @@ test('sensors on beta origin only after explicit user permission, payment blocke
  assert.match(headers,/camera=\(self\), microphone=\(self\), geolocation=\(\), payment=\(\)/);
  assert.deepEqual(CONFIG.iceServers,[{urls:'stun:stun.cloudflare.com:3478'}]);
  const html=fs.readFileSync(path.join(__dirname,'../beta-public/index.html'),'utf8');assert.match(html,/id="rtc-camera" type="button" hidden/);assert.match(html,/id="rtc-local" autoplay muted playsinline/);
+});
+
+test('dual lab uses scoped controls and can never start physical media',async()=>{
+ const f=setup({syntheticOnly:true,prefix:'dual-1-',results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true}))]});await f.lab.load('thread');
+ f.$('consent').checked=true;assert.equal(f.$('camera').hidden,true);assert.equal(f.$('camera').disabled,true);f.$('camera').hidden=false;await f.$('camera').click();assert.deepEqual(f.mediaRequests,[]);
+ await f.$('sample').click();assert.deepEqual(f.mediaRequests,['sample']);assert.equal(f.calls.at(-1)[1].p_action,'ready');f.doc.hidden=true;f.events.visibilitychange();assert.ok(f.tracks.every(t=>t.stopped));
 });
