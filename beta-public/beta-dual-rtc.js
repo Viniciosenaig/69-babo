@@ -23,7 +23,8 @@
   const first=results[0].find(r=>pairMatches(r,a,b)&&typeof r.id==='string'&&results[1].some(s=>s.id===r.id&&pairMatches(s,a,b)));
   return first?.id||null;
  }
- function mount(apiFactory,rtcFactory,doc){
+ function mount(apiFactory,rtcFactory,doc,options={}){
+  const hardware=options.hardware===true;
   const $=id=>doc.getElementById(id),status=$('dual-status'),grid=$('dual-grid'),refresh=$('dual-refresh');
   // Existing, distinct origin-scoped login slots. No password or token copying.
   const apis=SLOTS.map(({storageKey})=>apiFactory(URL,KEY,{auth:{storageKey,detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}}));
@@ -31,7 +32,8 @@
    const fragment=$('dual-template').content.cloneNode(true),prefix='dual-'+(i+1)+'-';
    for(const el of fragment.querySelectorAll('[data-rtc]'))el.id=prefix+el.dataset.rtc;
    grid.append(fragment);
-   return rtcFactory(apis[i],doc,{prefix,syntheticOnly:true,meterEnabled:true,sampleLabel:slot.label});
+   if(hardware){doc.getElementById(prefix+'source').textContent=i===0?'Câmera e microfone reais':'Vídeo e áudio sintéticos';}
+   return rtcFactory(apis[i],doc,{prefix,syntheticOnly:!hardware||i===1,cameraOnly:hardware&&i===0,hardwareMixed:hardware,meterEnabled:!hardware,sampleLabel:slot.label});
   });
   let generation=0,busy=false,active=false,profiles=[null,null];
   function clear(message){
@@ -68,6 +70,6 @@
   refresh.addEventListener('click',verify);verify();return {verify,clear};
  }
  if(typeof module==='object'&&module.exports)module.exports={verifiedProfile,commonThread,mount,SLOTS};
- else if(root.location.origin===ORIGIN&&root.supabase&&root.BaboBetaRTC)mount(root.supabase.createClient,root.BaboBetaRTC.mount,root.document);
+ else if(root.location.origin===ORIGIN&&root.supabase&&root.BaboBetaRTC){const hardware=root.document.body.dataset.testMode==='hardware'&&['/homologar-camera','/homologar-camera/','/homologar-camera.html'].includes(root.location.pathname);mount(root.supabase.createClient,root.BaboBetaRTC.mount,root.document,{hardware});}
  else root.document.getElementById('dual-status').textContent='Abra esta página diretamente no endereço oficial do beta.';
 })(typeof window==='object'?window:globalThis);

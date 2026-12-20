@@ -24,13 +24,13 @@ test('both authenticated accounts must see the same accepted thread, with exact 
  assert.equal(await commonThread([apis[0],mockApi({rows:[{...thread,state:'pending'}]})],[a,b]),null);
  assert.equal(await commonThread([apis[0],mockApi({rows:[{...thread,recipient_id:'c'}]})],[a,b]),null);
 });
-function harness(options=[]){
- const els=new Map(),labs=[],apis=[],configs=[],names=['name','panel'];
+function harness(options=[],mode={}){
+ const els=new Map(),labs=[],apis=[],configs=[],names=['name','panel','source'];
  const el=id=>{if(!els.has(id))els.set(id,{hidden:true,disabled:false,textContent:'',addEventListener(n,f){this[n]=f;},append(fragment){for(const node of fragment.querySelectorAll())el(node.id);}});return els.get(id);};
  el('dual-template').content={cloneNode:()=>{const nodes=names.map(n=>({id:'',dataset:{rtc:n}}));return {querySelectorAll:()=>nodes};}};
  const factory=(url,key,config)=>{const n=apis.length;configs.push(config);let api=mockApi({id:n?'b':'a',username:n?'king2':'king1',...options[n]});apis.push(api);return api;};
  const rtcFactory=(api,doc,opts)=>{const lab={opts,load:async tid=>{lab.thread=tid;el(opts.prefix+'panel').hidden=false;},reset:()=>{lab.resetCount=(lab.resetCount||0)+1;el(opts.prefix+'panel').hidden=true;}};labs.push(lab);return lab;};
- const app=mount(factory,rtcFactory,{getElementById:el});
+ const app=mount(factory,rtcFactory,{getElementById:el},mode);
  return {app,els,el,labs,apis,configs};
 }
 const flush=()=>new Promise(r=>setTimeout(r,10));
@@ -49,4 +49,9 @@ test('dedicated page blocks hardware sensors, does not embed private pages or ex
  const dir=path.join(__dirname,'../beta-public'),html=fs.readFileSync(path.join(dir,'homologar.html'),'utf8'),headers=fs.readFileSync(path.join(dir,'_headers'),'utf8');
  assert.match(html,/data-rtc="camera" type="button" hidden disabled/);assert.doesNotMatch(html,/<iframe|<input[^>]+type="(?:password|email)"|beta-wallet|beta-call-lab/);
  for(const route of ['/homologar','/homologar/','/homologar.html'])assert.ok(headers.includes(route+'\n  ! Permissions-Policy\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()'));
+});
+
+test('dedicated mixed route has exactly one physical source with paid controls disabled',async()=>{
+ const f=harness([],{hardware:true});await flush();assert.equal(f.el('dual-grid').hidden,false);assert.equal(f.labs[0].opts.cameraOnly,true);assert.equal(f.labs[0].opts.syntheticOnly,false);assert.equal(f.labs[1].opts.syntheticOnly,true);assert.ok(f.labs.every(l=>l.opts.hardwareMixed&&l.opts.meterEnabled===false));assert.match(f.el('dual-1-source').textContent,/Câmera e microfone/);assert.match(f.el('dual-2-source').textContent,/sintéticos/);
+ const html=fs.readFileSync(path.join(__dirname,'../beta-public/homologar-camera.html'),'utf8');assert.match(html,/data-test-mode="hardware"/);assert.doesNotMatch(html,/data-rtc="request-paid"/);assert.match(html,/autoplay muted playsinline/);assert.match(html,/Ativar câmera e microfone/);
 });
