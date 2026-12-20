@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/beta.css">
-<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat.js" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js" defer></script><script src="/beta.js" defer></script>
+<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js" defer></script><script src="/beta-chat.js" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js" defer></script><script src="/beta.js" defer></script>
 </head>
 <body>
 <header class="top beta-session-header"><a id="beta-home" class="brand" href="/?sessao=1" aria-label="69 BABO, início desta sessão"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span><div class="session-strip"><div id="session-account" class="session-account" role="status" aria-live="polite">Verificando conta…</div><nav aria-label="Sessões independentes do beta"><a id="session-link-1" href="/?sessao=1">Sessão 1</a><a id="session-link-2" href="/?sessao=2">Sessão 2</a></nav></div></header>
@@ -46,7 +46,14 @@
 <h2 id="chat-heading">Mensagens</h2><p id="chat-status" role="status">Mensagens aguardando homologação.</p>
 <div id="chat-workspace" hidden>
 <div id="chat-inbox"><form id="chat-request"><label>Nova conversa <input id="chat-username" placeholder="Nome de usuário" maxlength="25" autocomplete="off" required></label><button type="submit">Solicitar conversa</button></form><button type="button" id="chat-refresh" class="secondary">Atualizar conversas</button><div id="chat-list"></div></div>
-<div id="chat-detail" hidden><div class="chat-top"><button type="button" id="chat-back" class="secondary" aria-label="Voltar às conversas">‹ Voltar</button><h3 id="chat-title"></h3></div><div id="chat-decisions" hidden><button type="button" id="chat-accept">Aceitar</button><button type="button" id="chat-decline" class="secondary">Recusar</button></div><div id="chat-messages" aria-live="polite"></div><form id="chat-compose" hidden><p id="chat-reply"></p><button type="button" id="chat-cancel-reply" class="secondary" hidden>Cancelar resposta</button><label>Mensagem de teste <textarea id="chat-body" maxlength="2000" rows="2" required placeholder="Escreva uma mensagem fictícia"></textarea></label><button type="submit">Enviar</button></form></div>
+<div id="chat-detail" hidden><div class="chat-top"><button type="button" id="chat-back" class="secondary" aria-label="Voltar às conversas">‹ Voltar</button><h3 id="chat-title"></h3><button type="button" id="chat-refresh-thread" class="secondary">Atualizar</button></div><div id="chat-decisions" hidden><button type="button" id="chat-accept">Aceitar</button><button type="button" id="chat-decline" class="secondary">Recusar</button></div><div id="chat-messages" aria-live="polite"></div><form id="chat-compose" hidden><p id="chat-reply"></p><button type="button" id="chat-cancel-reply" class="secondary" hidden>Cancelar resposta</button><label>Mensagem de teste <textarea id="chat-body" maxlength="2000" rows="2" required placeholder="Escreva uma mensagem fictícia"></textarea></label><button type="submit">Enviar</button></form>
+<form id="chat-media-form" class="chat-media-form" hidden>
+<h3>Anexos privados de teste</h3><p id="chat-media-balance" class="tip"></p>
+<label for="chat-media-file">Foto, vídeo ou áudio fictício</label><input id="chat-media-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/ogg,audio/webm,audio/wav,audio/x-wav,audio/aac" required>
+<label for="chat-media-gift">Presente para desbloquear</label><select id="chat-media-gift"><option value="">Gratuito (fotos e áudios)</option><option value="7">⭐ Estrela · 30</option><option value="10">💎 Diamante · 100</option><option value="17">🎆 Show de fogos · 400</option><option value="18">🚀 Foguete · 500</option></select>
+<p class="tip">Vídeos exigem um presente. Fotos podem ser gratuitas ou protegidas; áudios são gratuitos. Somente moedas fictícias.</p>
+<label class="check"><input id="chat-media-consent" type="checkbox" required> Confirmo que o arquivo é fictício, sem pessoas identificáveis, conteúdo explícito ou informações pessoais.</label>
+<button id="chat-media-send" type="submit">Enviar anexo</button><p id="chat-media-status" role="status" aria-live="polite"></p></form></div>
 </div></section>
 <section id="gift-rehearsal" class="card beta-live-lab" aria-labelledby="lab-heading">
 <h2 id="lab-heading">Presentes da LIVE · teste entre contas</h2>
