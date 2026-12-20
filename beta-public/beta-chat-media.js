@@ -4,9 +4,23 @@
  const types={'image/jpeg':'image','image/png':'image','image/webp':'image','video/mp4':'video','video/webm':'video','audio/mpeg':'audio','audio/mp4':'audio','audio/ogg':'audio','audio/webm':'audio','audio/wav':'audio','audio/x-wav':'audio','audio/aac':'audio'};
  const labels={image:'Foto',video:'Vídeo',audio:'Áudio'};
  const bucket='beta-chat-media';
+ // A quiet one-second PCM WAV tone; never accesses microphone or user files.
+ function createTestAudio(){
+  const rate=16000,samples=rate,bytes=samples*2,buffer=new ArrayBuffer(44+bytes),view=new DataView(buffer);
+  const ascii=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+  ascii(0,'RIFF');view.setUint32(4,36+bytes,true);ascii(8,'WAVE');ascii(12,'fmt ');
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+  view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+  ascii(36,'data');view.setUint32(40,bytes,true);
+  for(let i=0;i<samples;i++){
+   const fade=Math.min(1,i/(rate*.03),(samples-1-i)/(rate*.03));
+   view.setInt16(44+i*2,Math.round(3500*fade*Math.sin(2*Math.PI*440*i/rate)),true);
+  }
+  return new Blob([buffer],{type:'audio/wav'});
+ }
  function createMedia(api,doc,urlApi=URL){
   const $=id=>doc.getElementById('chat-media-'+id);
-  const form=$('form'),fileField=$('file'),price=$('gift'),consent=$('consent'),send=$('send');
+  const form=$('form'),fileField=$('file'),price=$('gift'),consent=$('consent'),send=$('send'),sample=$('sample');
   const pickers=[fileField,$('video'),$('photo'),$('audio')];
   let rev=0,active=null,busy=false,urls=new Set(),selectedField=null;
   const selectedFile=()=>selectedField?.files?.[0]||pickers.find(field=>field.files?.length)?.files[0];
@@ -16,7 +30,7 @@
   const rpc=async(name,args)=>value(await api.rpc('beta_chat_media_'+name,args));
   const el=(tag,text,cls)=>{const n=doc.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n;};
   const btn=(text,cb)=>{const n=el('button',text,'secondary chat-attachment-button');n.type='button';n.addEventListener('click',cb);return n;};
-  function disable(flag){send.disabled=flag;for(const field of pickers)field.disabled=flag;price.disabled=flag;consent.disabled=flag;}
+  function disable(flag){send.disabled=flag;sample.disabled=flag;for(const field of pickers)field.disabled=flag;price.disabled=flag;consent.disabled=flag;}
   function reset(){
    rev++;active=null;busy=false;for(const u of urls)urlApi.revokeObjectURL(u);urls.clear();
    form.hidden=true;selectedField=null;for(const field of pickers)field.value='';price.value='';consent.checked=false;disable(false);
@@ -45,9 +59,17 @@
    status(kind==='video'?'Vídeo selecionado. Escolha um presente para liberar.':kind==='image'?'Foto selecionada. Presente opcional.':'Áudio selecionado. Envio gratuito.');
   });
   form.addEventListener('submit',async e=>{
-   e.preventDefault();if(!active||busy||form.hidden)return;
-   const f=selectedFile(),kind=types[f?.type],gift=price.value?Number(price.value):null;
-   if(!f||!kind||!Number.isInteger(f.size)||f.size<1||f.size>(kind==='video'?52428800:15728640)||!consent.checked|| (kind==='video'&&!gift)||(kind==='audio'&&gift)||(gift&&!gifts[gift])){
+   e.preventDefault();
+   return upload(selectedFile(),price.value?Number(price.value):null,false);
+  });
+  sample.addEventListener('click',async()=>{
+   if(!active||busy||form.hidden)return;
+   return upload(createTestAudio(),null,true);
+  });
+  async function upload(f,gift,generated){
+   if(!active||busy||form.hidden)return;
+   const kind=types[f?.type];
+   if(!f||!kind||!Number.isInteger(f.size)||f.size<1||f.size>(kind==='video'?52428800:15728640)||(!generated&&!consent.checked)|| (kind==='video'&&!gift)||(kind==='audio'&&gift)||(gift&&!gifts[gift])){
     status('Use somente um arquivo fictício permitido, confirme a declaração e selecione o presente quando exigido.');return;
    }
    const t=rev,ctx=active;busy=true;disable(true);status('Preparando anexo privado…');let reservation=null,uploaded=false;
@@ -66,7 +88,7 @@
     if(current(t)&&reservation&&uploaded){try{await api.storage.from(bucket).remove([reservation.path]);}catch{}}
     if(current(t))status('Não foi possível confirmar o envio. Atualize as mensagens antes de tentar novamente.');
    }finally{if(current(t)){busy=false;disable(false);}}
-  });
+  }
   function decorate(bubble,item){
    if(!item||!labels[item.kind]||!active)return;
    const t=rev,ctx=active,wrap=el('div','','chat-attachment'),label=labels[item.kind];
@@ -106,5 +128,5 @@
   }
   reset();return {reset,load,decorate};
  }
- if(typeof module==='object'&&module.exports)module.exports={createMedia,types,gifts};else root.BaboBetaChatMedia={mount:createMedia};
+ if(typeof module==='object'&&module.exports)module.exports={createMedia,createTestAudio,types,gifts};else root.BaboBetaChatMedia={mount:createMedia};
 })(typeof window==='object'?window:globalThis);

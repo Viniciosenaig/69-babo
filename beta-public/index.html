@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/beta.css?v=2">
-<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js?v=2" defer></script><script src="/beta-chat.js" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js" defer></script><script src="/beta.js" defer></script>
+<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js?v=3" defer></script><script src="/beta-chat.js" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js" defer></script><script src="/beta.js" defer></script>
 </head>
 <body>
 <header class="top beta-session-header"><a id="beta-home" class="brand" href="/?sessao=1" aria-label="69 BABO, início desta sessão"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span><div class="session-strip"><div id="session-account" class="session-account" role="status" aria-live="polite">Verificando conta…</div><nav aria-label="Sessões independentes do beta"><a id="session-link-1" href="/?sessao=1">Sessão 1</a><a id="session-link-2" href="/?sessao=2">Sessão 2</a></nav></div></header>
@@ -56,6 +56,7 @@
 </div>
 <label class="chat-media-picker chat-media-fallback" for="chat-media-file"><strong>📁 Procurar nos arquivos do celular</strong><span>Use esta opção se a galeria não abrir.</span><input id="chat-media-file" type="file"></label>
 <p class="tip">Se o seletor não abrir neste aplicativo, abra o beta diretamente no Chrome ou Safari.</p>
+<button id="chat-media-sample" type="button" class="secondary">🎵 Enviar áudio fictício de teste</button><p class="tip">Tom sintético de 1 segundo, sem usar o microfone e sem gastar moedas.</p>
 <label for="chat-media-gift">Presente para desbloquear</label><select id="chat-media-gift"><option value="">Gratuito (fotos e áudios)</option><option value="7">⭐ Estrela · 30</option><option value="10">💎 Diamante · 100</option><option value="17">🎆 Show de fogos · 400</option><option value="18">🚀 Foguete · 500</option></select>
 <p class="tip">Vídeos exigem um presente. Fotos podem ser gratuitas ou protegidas; áudios são gratuitos. Somente moedas fictícias.</p>
 <label class="check"><input id="chat-media-consent" type="checkbox" required> Confirmo que o arquivo é fictício, sem pessoas identificáveis, conteúdo explícito ou informações pessoais.</label>
