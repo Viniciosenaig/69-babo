@@ -1,14 +1,15 @@
 'use strict';
 const url='https://qbqwppcpihcunmdbcodv.supabase.co';
 const key='sb_publishable_Ow2-U3a_DLTFjAszR1Otig_MQLlEPCG';
+const BETA_AUTH_ORIGIN='https://69-babo-beta.viniciosenaig0.workers.dev';
 const $=id=>document.getElementById(id);
 // Two intentionally isolated browser sessions for the same closed beta, never production.
 function betaSessionSlot(search=''){return new URLSearchParams(search).get('sessao')==='2'?'2':'1';}
 function betaStorageKey(search=''){
  return betaSessionSlot(search)==='2'?'69babo-beta-auth-secondary':'69babo-beta-auth';
 }
-let pendingInviteFocus=!!window.location&&(new URLSearchParams(window.location?.search||'').get('convite')==='1'||(betaSessionSlot(window.location.search)==='1'&&new URLSearchParams((window.location?.hash||'').slice(1)).get('type')==='magiclink'));
-const api=window.BaboBetaRecoveryRedirecting?null:window.supabase?.createClient(url,key,{auth:{storageKey:betaStorageKey(window.location?.search),detectSessionInUrl:true}});
+let pendingInviteFocus=!!window.location&&(new URLSearchParams(window.location?.search||'').get('convite')==='1'||window.BaboBetaEmailCallbackAccepted===true);
+const api=window.BaboBetaRecoveryRedirecting?null:window.BaboBetaEmailRedirecting?null:window.supabase?.createClient(url,key,{auth:{storageKey:betaStorageKey(window.location?.search),detectSessionInUrl:true}});
 const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
 const liveLab=api?window.BaboBetaLiveLab?.mount(api,document):null;
 const betaWallet=api?window.BaboBetaWallet?.mount(api,document,key):null;
@@ -56,7 +57,8 @@ function mountEmailLink(){
  const verifyForm=$('email-code-form'),verifyButton=$('email-code-verify'),verifyStatus=$('email-code-status');
  const hint=$('email-link-hint');
  form.hidden=false;
- hint.textContent='O código é de uso único e entra apenas na sessão '+slot+'. Não use um link de acesso da outra sessão.';
+ hint.textContent='O link de uso único abre apenas a sessão '+slot+'. Não altera a senha nem cria conta.';
+ if(window.location?.origin!==BETA_AUTH_ORIGIN){button.disabled=true;status.textContent='Solicite o acesso no endereço oficial do beta.';return;}
  let busy=false,availableAt=0,verifyAt=0,requestedEmail=null;
  const emailInput=field(form,'email'),codeInput=field(verifyForm,'code');
  const resetCode=()=>{requestedEmail=null;verifyForm.hidden=true;codeInput.value='';verifyStatus.textContent='';};
@@ -74,16 +76,15 @@ function mountEmailLink(){
   const email=text(form,'email');
   if(!email)return;
   resetCode();busy=true;authEntryBusy=true;availableAt=Date.now()+60000;updateButtons();
-  status.textContent='Solicitando código de acesso…';
+  status.textContent='Solicitando link de acesso…';
   try{
-   const result=await api.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+'/'}});
-   if(result.error?.code==='over_email_send_rate_limit'){availableAt=Date.now()+3600000;status.textContent='Limite temporário de e-mails. Aguarde cerca de uma hora antes de solicitar outro código.';return;}
+   const result=await api.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:BETA_AUTH_ORIGIN+'/acesso-email-'+slot}});
+   if(result.error?.code==='over_email_send_rate_limit'){availableAt=Date.now()+3600000;status.textContent='Limite temporário de e-mails. Aguarde cerca de uma hora antes de solicitar outro link.';return;}
    if(Number(result.error?.status)===429){availableAt=Date.now()+300000;status.textContent='Muitas solicitações. Aguarde alguns minutos e tente novamente.';return;}
    if(result.error)throw result.error;
    if(text(form,'email')!==email||account)return;
    requestedEmail=email;verifyAt=0;verifyForm.hidden=false;
-   status.textContent='Solicitação recebida. Confira o código no e-mail e na pasta de spam. Não compartilhe seu código.';
-   codeInput.focus?.();
+   status.textContent='Solicitação recebida. Confira o e-mail e o spam. Abra o link recebido para entrar na sessão '+slot+'. Se o e-mail contiver um código, você também pode digitá-lo abaixo.';
   }catch{status.textContent='Não foi possível solicitar agora. Confira o e-mail e tente novamente mais tarde.';}
   finally{unlock();setTimeout(updateButtons,Math.max(0,availableAt-Date.now()));}
  });
@@ -126,7 +127,7 @@ async function session(force=false){
  try{
   const current=error(await api.auth.getSession());
   if(check!==verification||loggingOut)return;
-  if(!current.session){clearMember();visible('auth-panel',true);if(force)appStatus('Acesso reservado a convidados.');return;}
+  if(!current.session){clearMember();visible('auth-panel',true);if(force)appStatus(new URLSearchParams(window.location?.search||'').get('email_status')==='link-invalido'?'Link inválido, expirado ou sem sessão definida. Solicite um novo acesso nesta tela.':'Acesso reservado a convidados.');return;}
   const user=error(await api.auth.getUser()).user;
   if(!user||error(await api.rpc('beta_status'))!==true)throw new Error('invite_required');
   if(check!==verification||loggingOut)return;
@@ -266,7 +267,7 @@ async function finishRotation(t,code){
  }
  rotation=null;
 }
-if(!api){appStatus(window.BaboBetaRecoveryRedirecting?'Abrindo recuperação de senha…':'Não foi possível carregar o acesso ao beta. Atualize a página.');}
+if(!api){appStatus(window.BaboBetaRecoveryRedirecting?'Abrindo recuperação de senha…':window.BaboBetaEmailRedirecting?'Verificando retorno do e-mail…':'Não foi possível carregar o acesso ao beta. Atualize a página.');}
 else{
  configureSessionNavigation();
  mountEmailLink();

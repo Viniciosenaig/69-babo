@@ -55,13 +55,13 @@ for(const slot of ['1','2']){
  form.addEventListener=(_,cb)=>send=cb;codeForm.addEventListener=(_,cb)=>verify=cb;
  api.auth.signInWithOtp=async input=>{req=input;return {error:null};};
  api.auth.verifyOtp=async input=>{verified=input;return {error:null,data:{session:{},user:{id:'new'}}};};
- ctx.window.location={search:'?sessao='+slot,origin:'https://beta.example.invalid'};
+ ctx.window.location={search:'?sessao='+slot,origin:'https://69-babo-beta.viniciosenaig0.workers.dev'};
  vm.runInContext('mountEmailLink()',ctx);
  assert.equal(form.hidden,false);assert.match(el('email-link-hint').textContent,new RegExp('sessão '+slot));
  vm.runInContext("account={id:'new'}",ctx);await send({preventDefault(){}});assert.equal(req,undefined);
  vm.runInContext('account=null',ctx);await verify({preventDefault(){}});assert.equal(verified,undefined);
  await send({preventDefault(){}});
- assert.equal(req.email,'invited@example.invalid');assert.equal(req.options.shouldCreateUser,false);assert.equal(req.options.emailRedirectTo,'https://beta.example.invalid/');
+ assert.equal(req.email,'invited@example.invalid');assert.equal(req.options.shouldCreateUser,false);assert.equal(req.options.emailRedirectTo,'https://69-babo-beta.viniciosenaig0.workers.dev/acesso-email-'+slot);
  assert.equal(codeForm.hidden,false);assert.equal(button.disabled,true);assert.match(status.textContent,/Solicitação recebida/);
  code='not-a-code';await verify({preventDefault(){}});assert.equal(verified,undefined);
  code='123456';api.auth.verifyOtp=async input=>{verified=input;return {error:{status:403}};};

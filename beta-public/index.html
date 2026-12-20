@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/beta.css">
-<script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat.js" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js" defer></script><script src="/beta.js" defer></script>
+<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat.js" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js" defer></script><script src="/beta.js" defer></script>
 </head>
 <body>
 <header class="top beta-session-header"><a id="beta-home" class="brand" href="/?sessao=1" aria-label="69 BABO, início desta sessão"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span><div class="session-strip"><div id="session-account" class="session-account" role="status" aria-live="polite">Verificando conta…</div><nav aria-label="Sessões independentes do beta"><a id="session-link-1" href="/?sessao=1">Sessão 1</a><a id="session-link-2" href="/?sessao=2">Sessão 2</a></nav></div></header>
@@ -20,9 +20,9 @@
 <noscript><p class="card">Ative o JavaScript para acessar o beta. O conteúdo privado não é entregue sem autenticação.</p></noscript>
 <p id="app-status" role="status" aria-live="polite">Verificando acesso…</p>
 <section id="auth-panel" class="card" hidden>
-<h2>Entrar com convite</h2><p id="login-session-note">Escolha a conta desta sessão.</p><p>Use o e-mail autorizado para o beta. Entre com um código de uso único ou com sua senha exclusiva do beta.</p>
-<form id="email-link-form" hidden><label>E-mail para acesso sem senha <input id="email-link-address" name="email" type="email" autocomplete="email" required maxlength="254"></label><button id="email-link-send" type="submit">Enviar código de acesso</button><p id="email-link-hint" class="tip">O código não altera a senha nem cria uma conta.</p><p id="email-link-status" role="status" aria-live="polite"></p></form>
-<form id="email-code-form" hidden><label for="email-access-code">Código recebido por e-mail</label><input id="email-access-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" minlength="6" maxlength="10" required><button id="email-code-verify" type="submit">Confirmar código e entrar</button><p id="email-code-status" role="status" aria-live="polite"></p></form>
+<h2>Entrar com convite</h2><p id="login-session-note">Escolha a conta desta sessão.</p><p>Use o e-mail autorizado para o beta. Entre com um link de uso único enviado por e-mail ou com sua senha exclusiva do beta.</p>
+<form id="email-link-form" hidden><label>E-mail para acesso sem senha <input id="email-link-address" name="email" type="email" autocomplete="email" required maxlength="254"></label><button id="email-link-send" type="submit">Enviar link de acesso</button><p id="email-link-hint" class="tip">O link não altera a senha nem cria uma conta.</p><p id="email-link-status" role="status" aria-live="polite"></p></form>
+<form id="email-code-form" hidden><label for="email-access-code">Se recebeu um código em vez de link, digite aqui</label><input id="email-access-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" minlength="6" maxlength="10" required><button id="email-code-verify" type="submit">Confirmar código e entrar</button><p id="email-code-status" role="status" aria-live="polite"></p></form>
 <form id="sign-in"><label>E-mail <input id="login-email" name="email" type="email" autocomplete="username" required maxlength="254"></label><label>Senha <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label><button type="submit">Entrar</button></form>
 <p><a href="/recuperar">Esqueci minha senha do beta</a></p>
 <details id="registration"><summary>Primeiro acesso? Criar conta convidada</summary><p>A conta só será criada para e-mails previamente autorizados. Se você não recebeu autorização, não tente cadastrar outro e-mail.</p>
