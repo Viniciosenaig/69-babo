@@ -1,0 +1,60 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>69 BABO — ensaio sintético de LIVE</title>
+<canvas id="canvas" width="320" height="180"></canvas><video id="remote" autoplay muted playsinline></video>
+<script type="module">
+import {LiveTransport} from '/live-transport.mjs';
+let pc,stream,remote,oscillator,context,drawTimer,lease;
+function startPeer(){
+ pc=new RTCPeerConnection({iceServers:[]});
+ remote=new MediaStream();
+ pc.ontrack=e=>{remote.addTrack(e.track);document.getElementById('remote').srcObject=remote;document.getElementById('remote').play().catch(()=>{});};
+}
+async function waitIce(){
+ if(pc.iceGatheringState==='complete')return;
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{pc.removeEventListener('icegatheringstatechange',changed);reject(Error('ICE incomplete'));},10000);
+  function changed(){if(pc.iceGatheringState==='complete'){clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',changed);resolve();}}
+  pc.addEventListener('icegatheringstatechange',changed);changed();
+ });
+}
+function stop(){
+ clearInterval(drawTimer);
+ for(const t of stream?.getTracks()??[])t.stop();
+ for(const t of remote?.getTracks()??[])t.stop();
+ try{oscillator?.stop();}catch{}
+ context?.close().catch(()=>{});
+ pc?.close();
+}
+window.rehearsal={
+ async publisher(){
+  startPeer();
+  const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');let frame=0;
+  const draw=()=>{ctx.fillStyle='#212138';ctx.fillRect(0,0,320,180);ctx.fillStyle='#f04483';ctx.fillRect((frame++*7)%280,40,40,60);};draw();drawTimer=setInterval(draw,50);
+  stream=canvas.captureStream(20);
+  context=new AudioContext();await context.resume();oscillator=context.createOscillator();oscillator.frequency.value=440;
+  const level=context.createGain();level.gain.value=.05;const dest=context.createMediaStreamDestination();oscillator.connect(level).connect(dest);oscillator.start();
+  for(const t of dest.stream.getAudioTracks())stream.addTrack(t);
+  for(const t of stream.getTracks())pc.addTrack(t,stream);
+  await pc.setLocalDescription(await pc.createOffer());await waitIce();return pc.localDescription.toJSON();
+ },
+ async viewer(offer){
+  startPeer();await pc.setRemoteDescription(offer);await pc.setLocalDescription(await pc.createAnswer());await waitIce();return pc.localDescription.toJSON();
+ },
+ async finishOffer(answer){await pc.setRemoteDescription(answer);return true;},
+ async stats(){
+  const out={receivedAudio:0,receivedVideo:0,sentAudio:0,sentVideo:0,frames:0,remoteTracks:remote?.getTracks().map(t=>t.kind).sort()??[],state:pc?.connectionState};
+  for(const s of (await pc.getStats()).values()){
+   const kind=s.kind??s.mediaType;
+   if(s.type==='inbound-rtp'&&kind==='audio')out.receivedAudio+=s.bytesReceived??0;
+   if(s.type==='inbound-rtp'&&kind==='video'){out.receivedVideo+=s.bytesReceived??0;out.frames+=s.framesDecoded??0;}
+   if(s.type==='outbound-rtp'&&kind==='audio')out.sentAudio+=s.bytesSent??0;
+   if(s.type==='outbound-rtp'&&kind==='video')out.sentVideo+=s.bytesSent??0;
+  }return out;
+ },
+ async expire(role){
+  const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');lease=new LiveTransport();
+  return lease.connect({connect:async()=>({close:stop})},{allowed:true,leaseEnforced:true,broadcastId:id(1),providerRoomId:id(2),userId:id(3),sessionId:id(4),grantId:id(5),role,scope:role==='publisher'?'live_publish':'live_subscribe',revision:1,token:'synthetic-only',expiresAt:Date.now()+750});
+ },
+ closed(){return {state:pc?.connectionState,tracksEnded:[...(stream?.getTracks()??[]),...(remote?.getTracks()??[])].every(t=>t.readyState==='ended')};},
+ stop(){lease?.disconnect();stop();}
+};
+</script></html>

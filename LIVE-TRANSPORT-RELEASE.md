@@ -1,0 +1,13 @@
+# LIVE: autorização e ensaio de mídia — 21/12/2026
+
+## Escopo
+O estúdio oficial continua como prévia. O código server-only `server/live-admission.mjs` é um contrato candidato, desligado por padrão, sem endpoints expostos. Usa fatos provenientes de adaptadores confiáveis, não declarações de navegador. Nenhum fornecedor externo, conta real, carteira, sessão real ou operação comercial foi configurado.
+
+O produtor deve ser o anfitrião da sala, plenamente verificado; o espectador precisa ter maioridade comprovada. Todos os participantes da imagem devem possuir identidade completa e autorização independente vinculada à revisão da sala e política de LIVE; moderação independente AAL2, ativa e com heartbeat recente; status de sala, usuário e sessão atual. Sala premium ainda bloqueada. A permissão para receber vídeo é separada da permissão de publicar; não há privilégio de OWNER que contorne as verificações. Participantes não podem receber automaticamente privilégio de transmissão; nesta fase há um único anfitrião. A lista de participantes e evidência de moderação são requisitos e não uma comprovação automática de todos os envolvidos.
+
+O ticket tem lease de até 10 segundos, limitada ao primeiro vencimento das evidências, revisitada antes da emissão ao cliente. O adaptador do fornecedor deverá impor validade e escopo no transporte, não confiar em temporizador JavaScript. O cliente encerra a conexão e cancela abertura pendente ao vencer a validade; futuras renovações deverão ser autorizadas do zero, e revogação imediata pelo SFU deverá ser validada. A verificação do sinal de lease do adaptador não prova que um fornecedor real aplica esse controle. Falha na revogação exige alerta e bloqueio operacional na futura integração. Não há ainda operação de renovação contínua, integração SFU, armazenamento do estado LIVE, heartbeat real, chamada pública ou processo de consentimento real.
+
+## Ensaio
+A rotina `tests/live-webrtc-browser-rehearsal.mjs` inicia Chromium local e servidor HTTP somente loopback, dois contextos distintos na mesma instância, duas conexões WebRTC, canvas sintético e oscilador de áudio. Nenhum microfone ou câmera real é usado. Não usa serviços STUN/TURN externos nem coleta SDP fora do ensaio. Verifica contadores de bytes de áudio e vídeo, quadros decodificados crescentes, e encerramento de conexões e tracks pela expiração da autorização. A execução é exigida em job específico do CI, pois o Chromium do executor local não contém o binário funcional. Resultados devem ser verificados pelo log da ação, não inferidos a partir dos testes Node.
+
+O ensaio não é equivalente a uma transmissão pública para vários espectadores; sem evidência de fornecedor, dispositivos físicos e rede externa, não liberar a LIVE oficial.

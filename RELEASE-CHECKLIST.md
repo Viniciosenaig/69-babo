@@ -98,3 +98,12 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] 299/299 testes JavaScript e barreira de execução da rotina SQL confirmados localmente; PostgreSQL não está instalado no executor local.
 - [ ] Testar API externa autenticada em sandbox: o simulador web gratuito do Datavalid aceitou seleção fictícia mas não retornou resultado (Failed to fetch). Não houve contratação.
 - [ ] Homologar o serviço de identidade produtivo, consentimento independente, moderação, dispositivos físicos, transporte e pagamentos antes da abertura.
+
+### 21/12/2026 — autorização do transporte LIVE
+- [x] Concluído o ensaio anterior de identidade: GitHub Actions 50790471818, seis cenários concorrentes PostgreSQL 17 aprovados com a segunda conexão efetivamente aguardando bloqueio.
+- [x] Motor de admissão candidato separado de produtor e espectador, desligado por padrão, com verificação de identidade, moderação vigente, consentimento por revisão de sala, portão, bloqueios, suspensão, encerramento e evidência recente de mídia. A primeira etapa contempla apenas salas gratuitas; Premium, presentes e pagamentos mantêm seus portões separados.
+- [x] Credencial de transmissão escopada a uma sessão/conta/sala/função/revisão, expiração no máximo 10 segundos limitada por cada evidência; Nova consulta antes de devolver autorização, revogação de grant caso fatos mudem, e encerramento defensivo do cliente por expiração.
+- [x] 359/359 testes Node locais, incluindo 60 novos testes de admissão e ciclo de transporte.
+- [ ] Homologar execução do roteiro Chromium isolado no job live-webrtc-browser. O ensaio mede bytes de áudio/vídeo e quadros decodificados entre dois contextos do browser local, além de encerramento após expiração. Não é teste comercial, SFU, TURN ou aparelhos reais.
+- [ ] Selecionar fornecedor de transmissão com suporte a autorização e expiração no servidor/SFU, renovação revalidada, revogação imediata, auditoria de sessões e moderação ao vivo. O contrato candidato não comprova essas capacidades e não emite tokens reais.
+- [ ] Homologar Android e iPhone físicos em redes distintas; validar câmera, som, reconexão, consumo, moderação, encerramento e privacidade. Não ativar transmissão oficial ou dinheiro real.
