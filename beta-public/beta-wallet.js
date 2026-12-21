@@ -30,12 +30,10 @@
   });
   return {mode:'sandbox',eligible:x.eligible,enabled:x.enabled,packages,pending:pending&&{orderId:pending.orderId,operationId:pending.operationId,coins:pending.coins,priceCents:pending.priceCents,state:pending.state},history,totals:{credited:x.totals.credited,held:x.totals.held,reversed:x.totals.reversed}};
  }
+ // Checkout Pro Orders test links use the normal Brazil host with an ORDTST
+ // identifier, not the legacy sandbox Preferences URL. Exact canonical form only.
  function sandboxLink(raw){
-  try{
-   const url=new URL(raw);
-   return url.origin==='https://sandbox.mercadopago.com.br'&&url.pathname==='/checkout/v1/redirect'&&!url.username&&!url.password&&!url.hash&&
-    url.searchParams.size===1&&url.searchParams.getAll('pref_id').length===1&&/^[1-9][0-9]{0,24}-[A-Za-z0-9-]{8,100}$/.test(url.searchParams.get('pref_id')||'')?url.href:null;
-  }catch{return null;}
+  return typeof raw==='string'&&/^https:\/\/www\.mercadopago\.com\.br\/checkout\/v1\/redirect\?order_id=ORDTST[0-9A-Z]{26}$/.test(raw)&&raw.length==='https://www.mercadopago.com.br/checkout/v1/redirect?order_id=ORDTST'.length+26?raw:null;
  }
  function purchasePayload(status,coins,confirmed,operationId){
   if(status?.mode!=='sandbox'||status.enabled!==true||!confirmed||!UUID.test(operationId??''))return null;

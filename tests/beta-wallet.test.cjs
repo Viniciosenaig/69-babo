@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {normalizeStatus,purchasePayload,sandboxLink,checkoutRequest,mount}=require('../beta-public/beta-wallet.js');
 const uid='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',op='33333333-3333-4333-8333-333333333333',orderId='44444444-4444-4444-8444-444444444444';
-const checkoutUrl='https://sandbox.mercadopago.com.br/checkout/v1/redirect?pref_id=555555-fixture-0001';
+const checkoutUrl='https://www.mercadopago.com.br/checkout/v1/redirect?order_id=ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9';
 function model(patch={}){return {mode:'sandbox',enabled:true,eligible:true,packages:[{coins:100,priceCents:599,firstPurchaseOnly:true,available:true},{coins:180,priceCents:864,firstPurchaseOnly:false,available:true}],pending:null,history:[],totals:{credited:0,held:0,reversed:0},...patch};}
 const pending=(state='ready')=>({orderId,operationId:op,coins:100,priceCents:599,state});
 function fakeDoc(){
@@ -30,9 +30,9 @@ test('pending ready only reopens same operation, no new packages or uncertain re
  assert.equal(purchasePayload(s,100,true,other),null);assert.equal(purchasePayload(s,100,true,op).operationId,op);
  for(const state of ['in_progress','payment_pending','review'])assert.equal(purchasePayload(normalizeStatus(model({pending:pending(state)})),100,true,op),null);
 });
-test('sandbox link exact origin/path, only pref_id, never live or external',()=>{
+test('Orders test link exact origin/path, only ORDTST order_id, never live, legacy or external',()=>{
  assert.equal(sandboxLink(checkoutUrl),checkoutUrl);
- for(const url of [checkoutUrl.replace('sandbox.','www.'),checkoutUrl.replace('.com.br','.com.br.evil.test'),checkoutUrl+'&next=https://evil.test',checkoutUrl+'#frag','https://user@sandbox.mercadopago.com.br/checkout/v1/redirect?pref_id=555555-fixture-0001','javascript:alert(1)'])assert.equal(sandboxLink(url),null);
+ for(const url of [checkoutUrl.replace('ORDTST','ORD'),checkoutUrl.replace('www.','sandbox.'),checkoutUrl.replace('.com.br','.com.br.evil.test'),checkoutUrl+'&next=https://evil.test',checkoutUrl+'#frag',checkoutUrl+'\n',checkoutUrl+'&order_id=ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9',checkoutUrl.replace('https://','https://user@'),'https://sandbox.mercadopago.com.br/checkout/v1/redirect?pref_id=555555-fixture-0001','javascript:alert(1)'])assert.equal(sandboxLink(url),null);
 });
 test('checkout request takes current matching account token, beta origin only',async()=>{
  const f=fixture();const r=await checkoutRequest(f.api,'fixture-publishable',uid,{operationId:op,coins:100,priceCents:599,confirmed:true},async(url,options)=>{assert.equal(url,'https://qbqwppcpihcunmdbcodv.supabase.co/functions/v1/beta-recharge');assert.equal(options.headers.Authorization,'Bearer fixture-only');assert.equal(options.redirect,'error');return Response.json({state:'ready',orderId,checkoutUrl});});
