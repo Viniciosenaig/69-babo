@@ -50,7 +50,16 @@ async function getVerifiedAuth(req,cfg,fetchImpl,now){
  if(!UUID.test(user?.id??'')||user.id!==claims?.sub||user.is_anonymous!==false||claims.is_anonymous!==false||
  claims.iss!==BETA+'/auth/v1'||claims.role!=='authenticated'||!(claims.aud==='authenticated'||(Array.isArray(claims.aud)&&claims.aud.includes('authenticated')))||
  !UUID.test(claims.session_id??'')||!Number.isSafeInteger(claims.exp)||claims.exp<=now)return null;
- return {verified:true,projectUrl:BETA,role:'authenticated',isAnonymous:false,userId:user.id,sessionId:claims.session_id};
+ return {verified:true,projectUrl:BETA,role:'authenticated',isAnonymous:false,userId:user.id,sessionId:claims.session_id,token};
+}
+// Consult the existing user-scoped RPC before consuming provider API quota.
+// It verifies the active session, invite, test allowlist and database gate.
+// The subsequent server reservation still checks exact collector/application and price.
+async function checkoutPreflight(auth,cfg,fetchImpl){
+ const res=await fetchImpl(BETA+'/rest/v1/rpc/babo_beta_recharge_status',{method:'POST',headers:{apikey:cfg.anon,Authorization:'Bearer '+auth.token,'Content-Type':'application/json',Accept:'application/json'},body:'{}',redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(!res.ok)return false;
+ const state=await res.json();
+ return state?.mode==='sandbox'&&state.eligible===true&&state.enabled===true;
 }
 async function rpc(cfg,fetchImpl,name,args){
  // Names are fixed by adapters; no client-controlled URL or SQL.
@@ -88,6 +97,7 @@ export function createCheckoutHandler({env,fetchImpl=fetch,now=()=>Date.now()}){
    if(Object.keys(input).sort().join(',')!=='coins,confirmed,operationId,priceCents'||
    input.confirmed!==true||!UUID.test(input.operationId??'')||!Number.isSafeInteger(input.coins)||input.coins<1||input.coins>1000000||
    !Number.isSafeInteger(input.priceCents)||input.priceCents<1||input.priceCents>1000000)return response(400,{error:'Pedido inválido'},headers);
+   if(!await checkoutPreflight(auth,cfg,fetchImpl))return response(503,{error:'Recarga beta indisponível'},headers);
    // Before even reserving, separately verify the test seller with a read-only
    // authenticated request. If the provider does not expose this marker for
    // Orders credentials, STOP and verify the actual contract, never bypass it.

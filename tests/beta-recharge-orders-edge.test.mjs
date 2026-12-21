@@ -16,11 +16,12 @@ const checkoutUrl='https://www.mercadopago.com.br/checkout/v1/redirect?order_id=
 const created={id:providerOrder,type:'online',processing_mode:'manual',status:'created',status_detail:'created',external_reference:order,total_amount:'5.99',total_paid_amount:'0.00',checkout_url:checkoutUrl,country_code:'BRA',user_id:seller,currency:'BRL',integration_data:{application_id:app},last_updated_date:new Date(timestamp).toISOString()};
 const paid={...created,status:'processed',status_detail:'accredited',total_paid_amount:'5.99',transactions:{payments:[{id:payment,status:'processed',status_detail:'accredited',amount:'5.99',paid_amount:'5.99'}]}};
 const json=x=>new Response(JSON.stringify(x),{status:200,headers:{'content-type':'application/json'}});
-function transport({sellerResponse={id:seller,site_id:'MLB',tags:['test_user']},createdResponse=created,lookupResponse=paid,initialState='reserved',context=true,uncertain=false,outcome='credited'}={}){
+function transport({preflight={mode:'sandbox',eligible:true,enabled:true},sellerResponse={id:seller,site_id:'MLB',tags:['test_user']},createdResponse=created,lookupResponse=paid,initialState='reserved',context=true,uncertain=false,outcome='credited'}={}){
  const calls=[];let reserved=false;
  const fetchImpl=async(url,options)=>{
   const path=new URL(url).pathname;const body=options.body?JSON.parse(options.body):null; calls.push({path,method:options.method,body,headers:options.headers});
   if(path==='/auth/v1/user')return json({id:user,is_anonymous:false});
+  if(path.endsWith('/babo_beta_recharge_status'))return json(preflight);
   if(path==='/users/me')return json(sellerResponse);
   if(path.endsWith('/babo_beta_orders_reserve')) {
    if(reserved)return json({state:'ready',orderId:order,providerOrderId:providerOrder});
@@ -61,7 +62,7 @@ test('user-facing checkout rejects foreign origin and extra client fields',async
 });
 test('lack of verified test seller blocks provider write and reservation',async()=>{
  const t=transport({sellerResponse:{id:seller,site_id:'MLB',tags:[]}}),h=createCheckoutHandler({env:env(),fetchImpl:t.fetchImpl,now:()=>timestamp});
- assert.equal((await h(req())).status,503);assert.equal(t.calls.length,2);
+ assert.equal((await h(req())).status,503);assert.equal(t.calls.length,3);
 });
 test('uncertain POST is not automatically retried and has no checkout URL',async()=>{
  const t=transport({uncertain:true}),h=createCheckoutHandler({env:env(),fetchImpl:t.fetchImpl,now:()=>timestamp});
@@ -99,4 +100,14 @@ test('provider mismatched amount fails closed and never reaches credit RPC',asyn
 test('refund uses review snapshot and never sends a credit candidate',async()=>{
  const t=transport({lookupResponse:{...paid,status:'refunded',status_detail:'refunded',total_paid_amount:'0.00'},outcome:'review'}),h=createWebhookHandler({env:env(),fetchImpl:t.fetchImpl,now:()=>timestamp});
  assert.equal((await h(wh())).status,200);assert.equal(t.calls.at(-1).body.p_evaluation,'review');
+});
+
+test('closed database gate, uninvited user and wrong mode stop before any provider request',async()=>{
+ for(const preflight of [{mode:'sandbox',eligible:true,enabled:false},{mode:'sandbox',eligible:false,enabled:true},{mode:'production',eligible:true,enabled:true},null]){
+  const t=transport({preflight}),h=createCheckoutHandler({env:env(),fetchImpl:t.fetchImpl,now:()=>timestamp});
+  assert.equal((await h(req())).status,503);
+  assert.deepEqual(t.calls.map(c=>c.path),['/auth/v1/user','/rest/v1/rpc/babo_beta_recharge_status']);
+  assert.equal(t.calls[1].headers.Authorization,'Bearer '+token);
+  assert.equal(t.calls[1].headers.apikey,vars.SUPABASE_ANON_KEY);
+ }
 });
