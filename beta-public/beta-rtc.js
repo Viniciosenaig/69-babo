@@ -38,13 +38,13 @@
  const receivedBoth=stats=>{const n=mediaBytes(stats);return n.audio>0&&n.video>0;};
  const freshBoth=(next,prior)=>next.audio>prior.audio&&next.video>prior.video;
  function createRTC(api,doc,opts={}){
-  const prefix=opts.prefix||'rtc-',syntheticOnly=opts.syntheticOnly===true,meterUI=syntheticOnly&&opts.meterEnabled===true,hardwareMixed=opts.hardwareMixed===true,cameraOnly=hardwareMixed&&opts.cameraOnly===true;
+  const prefix=opts.prefix||'rtc-',syntheticOnly=opts.syntheticOnly===true,meterUI=syntheticOnly&&opts.meterEnabled===true,hardwareMixed=opts.hardwareMixed===true,hardwarePair=opts.hardwarePair===true,hardwareTest=hardwareMixed||hardwarePair,cameraOnly=hardwarePair||(hardwareMixed&&opts.cameraOnly===true);
   const $=id=>doc.getElementById(prefix+id),panel=$('panel'),local=$('local'),remote=$('remote');
   const actions=['request','accept','decline','cancel','end','camera','sample','mute','pause','listen','refresh',...(meterUI?['request-paid']:[])];
   const sched=opts.scheduler||{set:(f,n)=>setTimeout(f,n),clear:id=>clearTimeout(id)};
   const makePeer=opts.makePeer||(()=>new root.RTCPeerConnection(CONFIG));
   const makeRemote=opts.makeRemote||(()=>new root.MediaStream());
-  const getMedia=opts.getMedia||((m)=>browserMedia(m,doc,opts.sampleLabel,hardwareMixed));
+  const getMedia=opts.getMedia||((m)=>browserMedia(m,doc,opts.sampleLabel,hardwareTest));
   const waitICE=opts.gather||gather;
   const now=opts.now||(()=>Date.now());
   let thread=null,call=null,generation=0,timer=null,busy=false,pc=null,media=null,remoteStream=null,negotiatedAt=0,appliedAnswer=false,appliedOffer=false,mode=null,gettingMedia=false,meter=null,meterGate=false,meterBalance=0,lastBytes={audio:0,video:0};
@@ -59,7 +59,7 @@
    const p=pc,m=media;pc=null;media=null;mode=null;negotiatedAt=0;appliedAnswer=false;appliedOffer=false;lastBytes={audio:0,video:0};
    if(p){p.ontrack=null;p.onconnectionstatechange=null;p.oniceconnectionstatechange=null;try{p.close();}catch{}}
    try{m?.cleanup?.();}catch{}stopStream(m?.stream);stopStream(remoteStream);remoteStream=null;
-   local.srcObject=null;remote.srcObject=null;if(hardwareMixed)remote.muted=true;local.hidden=true;remote.hidden=true;$('stage').hidden=true;
+   local.srcObject=null;remote.srcObject=null;if(hardwareTest)remote.muted=true;local.hidden=true;remote.hidden=true;$('stage').hidden=true;
    $('mute').textContent='Silenciar mic/áudio';$('pause').textContent='Pausar vídeo';
   }
   function reset(){
@@ -175,17 +175,17 @@
     if(!m?.stream?.getAudioTracks?.().length||!m?.stream?.getVideoTracks?.().length)throw Error('stream missing tracks');
     media=m;mode=which;local.srcObject=m.stream;local.muted=true;local.hidden=false;$('stage').hidden=false;try{local.play()?.catch(()=>{});}catch{}
     attachPeer(t,id);
-    let result;if(hardwareMixed){const r=await api.rpc('beta_rtc_hardware_mark_ready',{p_thread:thread,p_call:id,p_mode:which});if(r.error)throw r.error;result=r.data;}else result=await rpc('ready',id);if(!valid(t,id))return;
+    let result;if(hardwareTest){const r=await api.rpc('beta_rtc_hardware_mark_ready',{p_thread:thread,p_call:id,p_mode:hardwarePair?'camera_pair':which});if(r.error)throw r.error;result=r.data;}else result=await rpc('ready',id);if(!valid(t,id))return;
     render(result);await advance(t);
    }catch{
     if(m&&m!==media){try{m.cleanup();}catch{}stopStream(m.stream);}
-    if(valid(t,id)){stopLocal();status('Não foi possível ativar a mídia. Use o Chrome/Safari, verifique a permissão ou tente o vídeo sintético.');bestEnd(thread,id);hideAll();$('end').hidden=false;}
+    if(valid(t,id)){stopLocal();status(cameraOnly?'Não foi possível ativar câmera e microfone. Confira as permissões do navegador, encerre e tente novamente.':'Não foi possível ativar a mídia. Use o Chrome/Safari, verifique a permissão ou tente o vídeo sintético.');bestEnd(thread,id);hideAll();$('end').hidden=false;}
    }finally{if(valid(t)){busy=false;gettingMedia=false;disable(false);schedule(t);}}
   }
   async function load(id){
    reset();thread=id;const t=generation;busy=true;
    try{const r=await api.rpc('beta_rtc_ready');if(r.error||r.data!==true||!valid(t)){if(valid(t))reset();return;}
-    if(hardwareMixed){const h=await api.rpc('beta_rtc_hardware_available');if(h.error||h.data!==true||!valid(t)){if(valid(t))reset();return;}}
+    if(hardwareTest){const h=await api.rpc(hardwarePair?'beta_rtc_pair_available':'beta_rtc_hardware_available');if(h.error||h.data!==true||!valid(t)){if(valid(t))reset();return;}}
     const result=await rpc('state');if(valid(t))render(result);
    }catch{if(valid(t))reset();}finally{if(valid(t)){busy=false;disable(false);schedule(t);}}
   }
