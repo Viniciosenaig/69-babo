@@ -30,3 +30,6 @@
 .demo-media-gift:disabled{background:#2b5143;border-color:#6cb999;cursor:default}
 .demo-media-unlocked{background:radial-gradient(ellipse at 50% 20%,#254b45,#19182b)}
 .demo-media-card .demo-note{margin:0;line-height:1.4}
+
+/* Refresh status remains reachable on mobile when the conversation fills the screen. */
+.thread-feedback{flex-shrink:0;margin:0;padding:7px 12px;color:#ffd2e8;background:#33203e;font-size:12px;line-height:1.35}

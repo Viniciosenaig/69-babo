@@ -69,3 +69,8 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - Advisor de segurança consultado nos dois projetos: apenas aviso de proteção contra senhas vazadas desabilitada. Não constitui auditoria de penetração.
 - A branch candidata ainda refere-se ao Supabase oficial nos assets, portanto não é um ambiente de dados de staging isolado. Antes de disponibilizar a candidata para novos ensaios, preparar configuração e ambiente isolados, sem alteração dos portões e sem implantação sobre produção. Não contratar serviço nem migrar dados sem a autorização apropriada.
 - Permanecem pendentes: integração seletiva dos recursos reais, validação de domínio e Auth em ambiente candidato, testes físicos, consentimento/identidade independente, homologação de transporte e gateway, conciliação e eventual distribuição. Nenhuma cobrança ou transmissão pública autorizada por esta rodada.
+
+### Integração seletiva — texto do chat (21/12/2026)
+- [x] Adaptado o ciclo de atualização e invalidação do beta ao cliente oficial, com sincronização restrita a sessões autorizadas em primeiro plano, rascunho durante atualização normal, retirada de consentimento, limpeza de interface na perda de acesso e isolamento de conta/conversa.
+- [x] 194/194 testes Node locais, incluindo 11 novos; detalhes e limites em CHAT-MEDIA-RELEASE.md.
+- [ ] Homologar com duas contas em um ambiente isolado; manter o portão oficial desligado. Mídia, áudio, chamadas, presentes e pagamentos reais não foram integrados nesta rodada.
