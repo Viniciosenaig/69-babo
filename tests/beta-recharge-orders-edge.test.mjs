@@ -144,3 +144,27 @@ test('invalid managed secret or missing default fails closed, never uses publish
  const h=createCheckoutHandler({env:env({SUPABASE_SERVICE_ROLE_KEY:undefined,SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_publishable_'+ 'p'.repeat(30)})}),fetchImpl:t.fetchImpl,now:()=>timestamp,report:code=>codes.push(code)});
  assert.equal((await h(req())).status,503);assert.deepEqual(codes,['config_server_key_format']);assert.equal(t.calls.length,0);
 });
+test('review inspection only uses scoped preflight and GETs, never reserves or credits',async()=>{
+ const calls=[],reports=[];
+ const pending={orderId:order,state:'review',priceCents:599};
+ const fx=transport({preflight:{mode:'sandbox',eligible:true,enabled:true,pending,history:[{orderId:order,createdAt:new Date(timestamp-1000).toISOString()}]}});
+ const fetchImpl=async(url,options)=>{
+  const u=new URL(url);calls.push({path:u.pathname,method:options.method});
+  if(u.pathname==='/v1/orders'){
+   assert.equal(options.method,'GET');assert.equal(u.searchParams.get('external_reference'),order);
+   return json({data:[{id:providerOrder,external_reference:order}],paging:{total:1}});
+  }
+  if(u.pathname==='/v1/orders/'+providerOrder)return json(created);
+  return fx.fetchImpl(url,options);
+ };
+ const h=createCheckoutHandler({env:env(),fetchImpl,now:()=>timestamp,report:x=>reports.push(x)});
+ const r=await h(req({action:'inspect_existing'}));
+ assert.equal(r.status,202);assert.deepEqual(await r.json(),{state:'uncertain',orderId:order});
+ assert.deepEqual(reports,['inspection_contract_matches']);
+ assert.ok(!calls.some(c=>/reserve|finish|receive/.test(c.path)));
+});
+test('inspection cannot search without existing scoped pending review',async()=>{
+ const t=transport(),h=createCheckoutHandler({env:env(),fetchImpl:t.fetchImpl,now:()=>timestamp});
+ assert.equal((await h(req({action:'inspect_existing'}))).status,409);
+ assert.ok(!t.calls.some(c=>c.path==='/v1/orders'));
+});
