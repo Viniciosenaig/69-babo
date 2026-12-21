@@ -117,6 +117,13 @@ async function inspectExistingOrder(state,cfg,fetchImpl,now,report){
  const paidKind=v=>v==null?'absent':typeof v==='string'&&/^0(?:\.0{1,2})?$/.test(v)||v===0?'zero':'other';
  const detailKind=v=>v==null?'absent':v==='created'?'created':v==='pending'?'pending':v==='waiting_payment'?'waiting_payment':v==='accredited'?'accredited':'other';
  report('inspection_fields_app_'+describeApp(remote?.integration_data?.application_id)+'_search_app_'+describeApp(item?.integration_data?.application_id)+'_paid_'+paidKind(remote?.total_paid_amount)+'_search_paid_'+paidKind(item?.total_paid_amount)+'_detail_'+detailKind(remote?.status_detail)+'_url_'+(remote?.checkout_url==null?'absent':flags.url?'canonical':'other'));
+ // Application identifiers are non-secret numeric metadata, not credentials.
+ // Record only if both authenticated lookups agree and the test seller,
+ // currency, amount, reference and sandbox identity have been verified.
+ const returnedApp=providerId(remote?.integration_data?.application_id);
+ if(flags.id&&flags.reference&&flags.seller&&flags.sandbox&&flags.type&&flags.processing&&flags.country&&flags.currency&&flags.amount&&returnedApp&&returnedApp===providerId(item?.integration_data?.application_id))
+  report('inspection_verified_application_'+returnedApp);
+
 
  return p.orderId;
 }
