@@ -1,0 +1,151 @@
+// Orders Beta candidate: not deployed; all gates default closed.
+// Both handlers are intentionally restricted to the isolated beta project.
+// No live-mode route, no production key, no refund/withdrawal network operation.
+import {Buffer} from 'node:buffer';
+import {buildTestOrder,acceptTestOrderCreated,validTestCheckout,verifyTestOrderWebhook,normalizeTestOrder,lookupTestOrderRequest} from './mercadopago-orders-sandbox.mjs';
+const BETA='https://qbqwppcpihcunmdbcodv.supabase.co';
+const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const JWT=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+const OUTCOMES=new Set(['credited','duplicate','pending','review','stale','unmatched']);
+const PROVIDER='https://api.mercadopago.com';
+const providerId=v=>{if(typeof v==='number'&&!Number.isSafeInteger(v))return null;return (typeof v==='string'||typeof v==='number')&&/^[1-9]\d{0,24}$/.test(String(v))?String(v):null;};
+const MAX_JSON=8192;
+function response(status,object,headers={}){
+ return new Response(JSON.stringify(object),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
+}
+function readConfig(env,route) {
+ const url=env('SUPABASE_URL'),gate=env(route==='checkout'?'BETA_RECHARGE_PAYMENTS_ENABLED':'BETA_RECHARGE_WEBHOOK_ENABLED');
+ const collectorId=providerId(env('MP_TEST_COLLECTOR_ID')),applicationId=providerId(env('MP_TEST_APPLICATION_ID')),accessToken=env('MP_TEST_ACCESS_TOKEN'),secret=env('MP_TEST_WEBHOOK_SECRET'),anon=env('SUPABASE_ANON_KEY'),service=env('SUPABASE_SERVICE_ROLE_KEY');
+ // Legacy server API JWT deliberately required for REST auth headers. Never
+ // treat a new sb_secret key as a bearer JWT, or copy keys into source.
+ if(url!==BETA||gate!=='true'||env('BETA_RECHARGE_MODE')!=='sandbox'||!collectorId||!applicationId||
+ typeof accessToken!=='string'||accessToken.length<16||!JWT.test(service??'')||
+ typeof secret!=='string'||secret.length<32||(route==='checkout'&&!JWT.test(anon??'')))return null;
+ return {enabled:true,projectUrl:BETA,mode:'sandbox',collectorId,applicationId,accessToken,secret,anon,service};
+}
+async function requestJson(req){
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('json');
+ const declared=req.headers.get('content-length');
+ if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>MAX_JSON))throw Error('size');
+ if(!req.body)throw Error('body');
+ const reader=req.body.getReader();let size=0;
+ const chunks=[];
+ try{for(;;){const {value,done}=await reader.read();if(done)break;
+ size+=value.byteLength;if(size>MAX_JSON){await reader.cancel();throw Error('size');}chunks.push(value);}}
+ finally{reader.releaseLock();}
+ const obj=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+ if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('json');
+ return obj;
+}
+async function getVerifiedAuth(req,cfg,fetchImpl,now){
+ const bearer=req.headers.get('authorization')??'';
+ if(bearer.length>12000||!bearer.startsWith('Bearer '))return null;
+ const token=bearer.slice(7);
+ if(!JWT.test(token))return null;
+ // Auth server, not the unverified decoded JWT, establishes authenticity.
+ const res=await fetchImpl(BETA+'/auth/v1/user',{method:'GET',headers:{apikey:cfg.anon,Authorization:'Bearer '+token,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(!res.ok)return null;
+ const user=await res.json();
+ let claims;try{claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));}catch{return null;}
+ if(!UUID.test(user?.id??'')||user.id!==claims?.sub||user.is_anonymous!==false||claims.is_anonymous!==false||
+ claims.iss!==BETA+'/auth/v1'||claims.role!=='authenticated'||!(claims.aud==='authenticated'||(Array.isArray(claims.aud)&&claims.aud.includes('authenticated')))||
+ !UUID.test(claims.session_id??'')||!Number.isSafeInteger(claims.exp)||claims.exp<=now)return null;
+ return {verified:true,projectUrl:BETA,role:'authenticated',isAnonymous:false,userId:user.id,sessionId:claims.session_id};
+}
+async function rpc(cfg,fetchImpl,name,args){
+ // Names are fixed by adapters; no client-controlled URL or SQL.
+ const res=await fetchImpl(BETA+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:cfg.service,Authorization:'Bearer '+cfg.service,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(!res.ok)throw Error('storage');
+ return res.json();
+}
+function cors(req,env){
+ const origin=req.headers.get('origin');
+ if(origin===null)return {};
+ // Actual approved preview origin must be configured separately. No wildcard.
+ const configured=env('BETA_RECHARGE_ALLOWED_ORIGIN');
+ let parsed;try{parsed=new URL(configured);}catch{return null;}
+ if(parsed.protocol!=='https:'||parsed.origin!==configured||parsed.hostname==='69babo.com.br'||parsed.hostname.endsWith('.69babo.com.br')||origin!==configured)return null;
+ return {'access-control-allow-origin':origin,'vary':'Origin','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type','access-control-max-age':'300'};
+}
+async function mpJson(cfg,fetchImpl,{path,method='GET',headers={},body}){
+ const res=await fetchImpl(PROVIDER+path,{method,headers:{Authorization:'Bearer '+cfg.accessToken,Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...headers},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(10000)});
+ if(!res.ok)throw Error('Provider unavailable');return res.json();
+}
+const reservationArgs=(auth,input,cfg)=>({p_buyer:auth.userId,p_session:auth.sessionId,p_operation:input.operationId,p_coins:input.coins,p_price_cents:input.priceCents,p_collector:cfg.collectorId,p_application:cfg.applicationId,p_confirmed:true});
+const finishArgs=(r,cfg,pid)=>({p_order:r.orderId,p_reservation:r.reservationId,p_collector:cfg.collectorId,p_application:cfg.applicationId,p_provider_order:pid});
+const checkoutUrl=id=>'https://www.mercadopago.com.br/checkout/v1/redirect?order_id='+id;
+
+export function createCheckoutHandler({env,fetchImpl=fetch,now=()=>Date.now()}){
+ return async req=>{
+  const headers=cors(req,env);if(headers===null)return response(403,{error:'Origem não autorizada'});
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(req.method!=='POST')return response(405,{error:'Método inválido'},headers);
+  const cfg=readConfig(env,'checkout');if(!cfg)return response(503,{error:'Recarga beta indisponível'},headers);
+  try{
+   const auth=await getVerifiedAuth(req,cfg,fetchImpl,Math.floor(now()/1000));
+   if(!auth)return response(401,{error:'Sessão inválida'},headers);
+   let input;try{input=await requestJson(req);}catch{return response(400,{error:'Pedido inválido'},headers);}
+   if(Object.keys(input).sort().join(',')!=='coins,confirmed,operationId,priceCents'||
+   input.confirmed!==true||!UUID.test(input.operationId??'')||!Number.isSafeInteger(input.coins)||input.coins<1||input.coins>1000000||
+   !Number.isSafeInteger(input.priceCents)||input.priceCents<1||input.priceCents>1000000)return response(400,{error:'Pedido inválido'},headers);
+   // Before even reserving, separately verify the test seller with a read-only
+   // authenticated request. If the provider does not expose this marker for
+   // Orders credentials, STOP and verify the actual contract, never bypass it.
+   const seller=await mpJson(cfg,fetchImpl,{path:'/users/me'});
+   if(providerId(seller?.id)!==cfg.collectorId||seller.site_id!=='MLB'||!Array.isArray(seller.tags)||!seller.tags.includes('test_user'))
+    return response(503,{error:'Recebedor de teste não confirmado'},headers);
+   const args=reservationArgs(auth,input,cfg);
+   const r=await rpc(cfg,fetchImpl,'babo_beta_orders_reserve',args);
+   if(!UUID.test(r?.orderId??''))throw Error('Invalid reservation');
+   if(r.state==='ready'){
+    const url=checkoutUrl(r.providerOrderId);
+    if(!validTestCheckout(url,r.providerOrderId))throw Error('Invalid test URL');
+    return response(200,{state:'ready',orderId:r.orderId,checkoutUrl:url},headers);
+   }
+   if(['in_progress','uncertain'].includes(r.state))return response(202,{state:r.state,orderId:r.orderId},headers);
+   if(r.state!=='reserved'||!UUID.test(r.reservationId??'')||r.coins!==input.coins||r.priceCents!==input.priceCents)throw Error('Invalid reservation');
+   try{
+    const creation=buildTestOrder({environment:'sandbox',externalReference:r.orderId,requestId:r.reservationId,
+      coins:r.coins,priceCents:r.priceCents,payerEmail:'babo-beta@example.com'});
+    const remote=await mpJson(cfg,fetchImpl,creation);
+    const accepted=acceptTestOrderCreated(remote,{environment:'sandbox',externalReference:r.orderId,priceCents:r.priceCents,sellerId:cfg.collectorId,applicationId:cfg.applicationId});
+    const saved=await rpc(cfg,fetchImpl,'babo_beta_orders_finish',finishArgs(r,cfg,accepted.providerOrderId));
+    if(saved?.state!=='ready'||saved.orderId!==r.orderId||saved.providerOrderId!==accepted.providerOrderId)throw Error('Binding not persisted');
+    const again=await rpc(cfg,fetchImpl,'babo_beta_orders_reserve',args);
+    if(again?.state!=='ready'||again.orderId!==r.orderId||again.providerOrderId!==accepted.providerOrderId)throw Error('Reservation no longer active');
+    return response(200,{state:'ready',orderId:r.orderId,checkoutUrl:accepted.checkoutUrl},headers);
+   }catch{
+    // Never repeat an uncertain provider POST. If finalization succeeded but a
+    // later check failed, the immutable ready binding is preserved.
+    try{await rpc(cfg,fetchImpl,'babo_beta_orders_finish',finishArgs(r,cfg,null));}catch{}
+    return response(202,{state:'uncertain',orderId:r.orderId},headers);
+   }
+  }catch{return response(503,{error:'Recarga beta indisponível'},headers);}
+ };
+}
+export function createWebhookHandler({env,fetchImpl=fetch,now=()=>Date.now()}){
+ return async req=>{
+  if(req.method!=='POST')return response(405,{error:'Método inválido'});
+  const cfg=readConfig(env,'webhook');if(!cfg)return response(503,{error:'Webhook beta indisponível'});
+  let body;try{body=await requestJson(req);}catch{return response(400,{error:'Notificação inválida'});}
+  const q=new URL(req.url).searchParams,ids=q.getAll('data.id'),types=q.getAll('type');
+  if(ids.length!==1||types.length!==1||types[0]!=='order')return response(401,{error:'Assinatura inválida'});
+  const providerOrderId=ids[0];
+  if(!verifyTestOrderWebhook({dataId:providerOrderId,requestId:req.headers.get('x-request-id'),signature:req.headers.get('x-signature'),secret:Buffer.from(cfg.secret),now:now(),body,sellerId:cfg.collectorId,applicationId:cfg.applicationId}))
+   return response(401,{error:'Assinatura inválida'});
+  try{
+   const context=await rpc(cfg,fetchImpl,'babo_beta_orders_context',{p_provider_order:providerOrderId,p_collector:cfg.collectorId,p_application:cfg.applicationId});
+   // A valid notification may be delivered before checkout binding is persisted.
+   // Retry rather than acknowledge and lose it. No write for an unknown order.
+   if(!context)return response(503,{error:'Pedido de teste ainda não conciliável'});
+   const remote=await mpJson(cfg,fetchImpl,lookupTestOrderRequest(providerOrderId));
+   const normalized=normalizeTestOrder(remote,{environment:'sandbox',externalReference:context.externalReference,providerOrderId,priceCents:context.priceCents,createdAt:context.createdAtEpochMs,sellerId:cfg.collectorId,applicationId:cfg.applicationId},now());
+   const outcome=await rpc(cfg,fetchImpl,'babo_beta_orders_receive',{
+    p_order:normalized.externalReference,p_provider_order:normalized.providerOrderId,p_collector:cfg.collectorId,p_application:cfg.applicationId,
+    p_payment:normalized.paymentId,p_amount:normalized.priceCents,p_paid:normalized.paidCents,p_provider_at:new Date(normalized.providerUpdatedAt).toISOString(),
+    p_status:remote.status,p_detail:remote.status_detail,p_evaluation:normalized.result});
+   if(!OUTCOMES.has(outcome)||outcome==='unmatched')throw Error('Invalid reconciliation');
+   return response(200,{received:true});
+  }catch{return response(503,{error:'Conciliação indisponível'});}
+ };
+}

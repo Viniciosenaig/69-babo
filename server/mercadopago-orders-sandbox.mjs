@@ -3,6 +3,7 @@
 // Docs: https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-orders/create-order
 //       https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-orders/notifications
 import {createHmac, timingSafeEqual} from 'node:crypto';
+import {Buffer} from 'node:buffer';
 import {exactCents} from './recharge-sandbox.mjs';
 
 const orderId = x => typeof x === 'string' && /^ORDTST[0-9A-Z]{26}$/.test(x);

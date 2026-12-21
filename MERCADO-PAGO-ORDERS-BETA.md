@@ -18,3 +18,9 @@ Documentação oficial:
 - https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-orders/create-order
 - https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-orders/notifications
 - https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-orders/payment-management/status/order-status
+
+## Ensaio do transporte e persistência na Beta
+- SQL candidato `server/recharge-beta-orders-draft.sql`: reserva com preço do catálogo e conta/sessão autorizadas; vínculo imutável ORDTST + conta + aplicação; eventos monotônicos, idempotentes e privados; crédito único integrado ao saldo **fictício**; qualquer controvérsia ou reembolso retém todo o lote para revisão, sem estorno automático. Reutilização de pagamento e identificadores produtivos negados. A interface mantém o formato anterior, mas não expõe IDs externos. O preflight legado é bloqueado quando aplicação Orders é configurada.
+- `tests/recharge-beta-orders-draft.sql` passou em transação de rollback no PostgreSQL Beta: RLS/ACL, gate, sessão, preço, reserva e retry, associação imutável, crédito, duplicidade, evento antigo, reembolso em revisão, pagamento reutilizado e status do cliente. Schema temporário e usuários sintéticos não permaneceram após rollback.
+- `server/beta-recharge-orders-edge.mjs`: funções Checkout/Webhook prontas para deploy **fechado** na Beta. Exigem os segredos já nomeados e identificadores `MP_TEST_COLLECTOR_ID`, `MP_TEST_APPLICATION_ID`, flags de sandbox, JWT/conta convidada e teste de vendedor autenticado antes do POST. A marca de conta de teste, a assinatura real e o formato exato do checkout precisam ser validados com o provedor. Não imprimir segredos. Não se aceita fallback produtivo.
+- 12 novos testes HTTP com transporte simulado, 470 testes locais ao total. Nenhum pagamento externo testado. Nenhuma transferência ou cobrança real autorizada por esta entrega.
