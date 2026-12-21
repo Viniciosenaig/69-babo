@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/beta.css?v=4">
-<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js?v=3" defer></script><script src="/beta-call-lab.js" defer></script><script src="/beta-rtc.js" defer></script><script src="/beta-chat.js?v=3" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js?v=orders2" defer></script><script src="/beta.js" defer></script>
+<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js?v=3" defer></script><script src="/beta-call-lab.js" defer></script><script src="/beta-rtc.js" defer></script><script src="/beta-chat.js?v=3" defer></script><script src="/beta-live-gifts.js" defer></script><script src="/beta-wallet.js?v=buck-preview1" defer></script><script src="/beta.js" defer></script>
 </head>
 <body>
 <header class="top beta-session-header"><a id="beta-home" class="brand" href="/?sessao=1" aria-label="69 BABO, início desta sessão"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span><div class="session-strip"><div id="session-account" class="session-account" role="status" aria-live="polite">Verificando conta…</div><nav aria-label="Sessões independentes do beta"><a id="session-link-1" href="/?sessao=1">Sessão 1</a><a id="session-link-2" href="/?sessao=2">Sessão 2</a></nav></div></header>
@@ -41,6 +41,15 @@
 <form id="wallet-form" hidden><p id="wallet-selection"></p><label class="check"><input id="wallet-consent" type="checkbox" required> Confirmo o pacote e o valor do ensaio. Usarei somente a conta de teste do Mercado Pago.</label><button id="wallet-submit" type="submit" disabled>Preparar checkout</button></form>
 <a id="wallet-checkout" class="wallet-checkout" target="_blank" rel="noopener noreferrer" hidden>Abrir checkout de teste do Mercado Pago</a>
 <h3>Meus pedidos de teste</h3><div id="wallet-history"></div>
+<details id="buck-preview" hidden style="margin-top:16px;padding:14px;border:1px solid #f0448340;border-radius:14px">
+<summary><strong>Prévia Pix · Buck (simulação)</strong></summary>
+<p class="tip">Ensaio local, independente do Mercado Pago. Não gera pagamento, QR Code, pedido nem crédito de moedas.</p>
+<label for="buck-package">Pacote <select id="buck-package" style="width:100%;padding:10px;border-radius:10px;background:#251a2a;color:#fff;border:1px solid #b58cab"></select></label>
+<div class="wallet-metrics" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px"><div><small>Taxa Pix estimada</small><strong id="buck-fee">—</strong></div><div><small>Líquido estimado</small><strong id="buck-net">—</strong></div></div>
+<p class="tip">Estimativa das tarifas anunciadas pela Buck, sem saque, impostos ou divisão entre criadores. API: R$ 6,00 a R$ 3.000,00 por transação. Preços do catálogo não foram alterados.</p>
+<button id="buck-simulate" type="button" disabled>Simular Pix</button>
+<p id="buck-result" role="status" aria-live="polite"></p>
+</details>
 </div></section>
 <section class="card beta-chat" aria-labelledby="chat-heading">
 <h2 id="chat-heading">Mensagens</h2><p id="chat-status" role="status">Mensagens aguardando homologação.</p>
