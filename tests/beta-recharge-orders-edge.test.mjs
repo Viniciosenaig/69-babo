@@ -19,7 +19,7 @@ const json=x=>new Response(JSON.stringify(x),{status:200,headers:{'content-type'
 function transport({preflight={mode:'sandbox',eligible:true,enabled:true},sellerResponse={id:seller,site_id:'MLB',tags:['test_user']},createdResponse=created,lookupResponse=paid,initialState='reserved',context=true,uncertain=false,outcome='credited'}={}){
  const calls=[];let reserved=false;
  const fetchImpl=async(url,options)=>{
-  const path=new URL(url).pathname;const body=options.body?JSON.parse(options.body):null; calls.push({path,method:options.method,body,headers:options.headers});
+  const path=new URL(url).pathname;const body=options.body?JSON.parse(options.body):null; calls.push({path,origin:new URL(url).origin,method:options.method,body,headers:options.headers});
   if(path==='/auth/v1/user')return json({id:user,is_anonymous:false});
   if(path.endsWith('/babo_beta_recharge_status'))return json(preflight);
   if(path==='/users/me')return json(sellerResponse);
@@ -49,7 +49,9 @@ test('both routes remain closed without explicit flags or expected test applicat
 test('checkout uses validated test identity, server reservation, Orders path and persisted idempotency',async()=>{
  const t=transport(),h=createCheckoutHandler({env:env(),fetchImpl:t.fetchImpl,now:()=>timestamp});
  const r=await h(req());assert.equal(r.status,200);assert.equal((await r.json()).checkoutUrl,checkoutUrl);
+ assert.equal(t.calls.find(c=>c.path==='/users/me').origin,'https://api.mercadolibre.com');
  const creation=t.calls.find(c=>c.path==='/v1/orders');
+ assert.equal(creation.origin,'https://api.mercadopago.com');
  assert.equal(creation.body.total_amount,'5.99');assert.equal(creation.headers['X-Idempotency-Key'],reservation);
  assert.ok(!t.calls.some(c=>c.path.includes('preferences')));
  assert.equal(t.calls.find(c=>c.path.endsWith('/babo_beta_orders_finish')).body.p_provider_order,providerOrder);
@@ -110,4 +112,12 @@ test('closed database gate, uninvited user and wrong mode stop before any provid
   assert.equal(t.calls[1].headers.Authorization,'Bearer '+token);
   assert.equal(t.calls[1].headers.apikey,vars.SUPABASE_ANON_KEY);
  }
+});
+
+test('only fixed diagnostic labels are emitted, without secret values or account ids',async()=>{
+ const t=transport({sellerResponse:{id:seller,site_id:'MLB',tags:[]}}),codes=[];
+ const handler=createCheckoutHandler({env:env(),fetchImpl:t.fetchImpl,now:()=>timestamp,report:code=>codes.push(code)});
+ assert.equal((await handler(req())).status,503);assert.deepEqual(codes,['seller_identity_mismatch']);
+ const closed=createCheckoutHandler({env:env({MP_TEST_WEBHOOK_SECRET:'short'}),fetchImpl:t.fetchImpl,now:()=>timestamp,report:code=>codes.push(code)});
+ assert.equal((await closed(req())).status,503);assert.equal(codes.at(-1),'config_webhook_secret_format');
 });
