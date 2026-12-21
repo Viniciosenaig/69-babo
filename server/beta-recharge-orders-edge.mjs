@@ -154,6 +154,11 @@ export function createCheckoutHandler({env,fetchImpl=fetch,now=()=>Date.now(),re
    if(providerId(seller?.id)!==cfg.collectorId||seller.site_id!=='MLB'||!Array.isArray(seller.tags)||!seller.tags.includes('test_user'))
     {report('seller_identity_mismatch');return response(503,{error:'Recebedor de teste não confirmado'},headers);}
    if(inspect){stage='inspection';const orderId=await inspectExistingOrder(state,cfg,fetchImpl,now(),report);return orderId?response(202,{state:'uncertain',orderId},headers):response(409,{error:'Nenhum pedido em revisão'},headers);}
+   // New test orders are paused by default while the provider confirms the
+   // application binding and merchant eligibility. Read-only inspections remain.
+   if(env('BETA_RECHARGE_NEW_ORDERS_ENABLED')!=='true'){
+    report('new_orders_paused');return response(503,{error:'Novos pedidos de teste temporariamente suspensos'},headers);
+   }
    stage='reservation';
    const args=reservationArgs(auth,input,cfg);
    const r=await rpc(cfg,fetchImpl,'babo_beta_orders_reserve',args);
