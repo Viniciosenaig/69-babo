@@ -112,6 +112,12 @@ async function inspectExistingOrder(state,cfg,fetchImpl,now,report){
  const remote=await mpJson(cfg,fetchImpl,lookupTestOrderRequest(item.id),report);
  const flags={id:remote?.id===item.id,reference:remote?.external_reference===p.orderId,seller:providerId(remote?.user_id)===cfg.collectorId,app:providerId(remote?.integration_data?.application_id)===cfg.applicationId,sandbox:!Object.hasOwn(remote??{},'live_mode')||remote.live_mode===false,type:remote?.type==='online',processing:remote?.processing_mode==='manual',country:remote?.country_code==='BRA',currency:remote?.currency==='BRL',amount:remote?.total_amount===(p.priceCents/100).toFixed(2),paid:remote?.total_paid_amount==='0.00',status:remote?.status==='created',detail:remote?.status_detail==='created',url:validTestCheckout(remote?.checkout_url,item.id)};
  report('inspection_'+(Object.entries(flags).filter(([,ok])=>!ok).map(([key])=>key).join('_')||'contract_matches'));
+ // Fixed diagnostic categories only; neither the remote body nor a token is logged.
+ const describeApp=v=>v==null?'absent':providerId(v)===cfg.applicationId?'match':providerId(v)?'different':'invalid';
+ const paidKind=v=>v==null?'absent':typeof v==='string'&&/^0(?:\.0{1,2})?$/.test(v)||v===0?'zero':'other';
+ const detailKind=v=>v==null?'absent':v==='created'?'created':v==='pending'?'pending':v==='waiting_payment'?'waiting_payment':v==='accredited'?'accredited':'other';
+ report('inspection_fields_app_'+describeApp(remote?.integration_data?.application_id)+'_search_app_'+describeApp(item?.integration_data?.application_id)+'_paid_'+paidKind(remote?.total_paid_amount)+'_search_paid_'+paidKind(item?.total_paid_amount)+'_detail_'+detailKind(remote?.status_detail)+'_url_'+(remote?.checkout_url==null?'absent':flags.url?'canonical':'other'));
+
  return p.orderId;
 }
 
