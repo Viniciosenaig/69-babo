@@ -68,3 +68,11 @@ test('wired to beta member lifecycle, no financial client credential or code in 
  const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),app=read('beta-public/beta.js'),html=read('beta-public/index.html'),code=read('beta-public/beta-wallet.js');
  assert.match(app,/betaWallet\?\.reset\(\)/);assert.match(app,/betaWallet\?\.refresh\(user\.id\)/);assert.match(html,/id="wallet-checkout"[^>]*rel="noopener noreferrer"[^>]*hidden/);assert.doesNotMatch(code,/kbaesuwpsrbnijtfepfz|MP_TEST_ACCESS_TOKEN|SUPABASE_SERVICE_ROLE_KEY/);assert.doesNotMatch(code,/location\.href|window\.open/);
 });
+test('refresh in review invokes read-only inspection action, no checkout or credit',async()=>{
+ const f=fixture(model({pending:pending('review')}));f.setReply({state:'uncertain',orderId});
+ await f.controller.refresh(uid);await f.$('wallet-refresh').fire('click');
+ assert.equal(f.calls.length,1);
+ assert.deepEqual(JSON.parse(f.calls[0].options.body),{action:'inspect_existing'});
+ assert.equal(f.$('wallet-checkout').hidden,true);
+ assert.equal(f.$('wallet-credited').textContent,'0');
+});
