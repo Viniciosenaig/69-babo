@@ -61,7 +61,7 @@ export function identityTransition(current,next){
   return fields.every(k=>Object.hasOwn(current,k)&&Object.is(current[k],next[k]))?'duplicate':'reject';
  }
  if(next.revision<current.revision)return 'stale';
- if(next.observed_at<current.observed_at||terminal.has(current.provider_outcome)||['deny','retry'].includes(current.review_action))return 'reject';
+ if(next.observed_at<current.observed_at||terminal.has(current.provider_outcome)||current.adult_confirmed===false||['deny','retry'].includes(current.review_action))return 'reject';
  return 'apply';
 }
 export function createIdentityIntake({enabled=false,secret,provider,environment,lookupDecision,repo,now=()=>Date.now()}={}){

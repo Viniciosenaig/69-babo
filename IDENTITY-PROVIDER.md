@@ -15,3 +15,17 @@ No pagamento: verificar identidade e demais pré-condições antes de cobrar por
 - Revisões antigas, alterações de uma mesma revisão, decisões terminais, negativas manuais e tentativas substituídas não podem reativar a conta. `repo.commit` deve garantir isso e unicidade do evento em uma única transação; os testes usam apenas repositório sintético.
 - `server/identity-provider-receipts-draft.sql` é um desenho de persistência, com RLS forçada, sem permissões de escrita e rollback intencional. Não foi aplicado; falta a transação efetiva, reconciliação de validade, fornecedor contratado/aprovado e configuração segura.
 - A consulta somente leitura ao projeto oficial encontrou zero casos de identidade e zero criadores/adultos verificados, sem ativos/consentimentos e com gates de mídia/chat fechados. Não houve alteração do banco oficial.
+
+### Persistência transacional em homologação isolada — 21/12/2026
+O rascunho PostgreSQL foi evoluído para incluir registro de tentativa corrente e escrita de decisão de forma atômica, por bloqueio de transação por conta/ambiente, chave única de sessão e recibo único de evento. Bloqueia mudança de titular, reuso cruzado de evento, revisão regressiva ou alterada, decisão de menoridade, negativa manual e renovação positiva de tentativa expirada. A tentativa substituída não aceita novas decisões. A criação de nova tentativa é operação do servidor; ainda requer limite de frequência/orçamento, prova de sessão real, integração com fornecedor e revisão de privilégio mínimo.
+
+O esquema e a ponte `server/identity-postgres-rehearsal.mjs` são **somente sandbox**; o banco rejeita o ambiente production e o adaptador também não o aceita. O esquema tem RLS forçada, funções SECURITY INVOKER, search_path vazio, nenhum grant para anon, authenticated ou service_role, sem vínculos com as contas oficiais. O roteiro `tests/identity-provider-receipts-rehearsal.sql` foi executado no PostgreSQL 17 do projeto Beta, dentro da transação do rascunho, com IDs sintéticos, e rollback confirmado. Não foi criado nenhum esquema persistente na Beta nem no oficial, e a ponte de Node foi testada com um driver simulado. A concorrência real de conexões PostgreSQL ainda deve ser homologada antes de qualquer migração produtiva.
+
+**Avaliação de fornecedor:** a documentação do Datavalid V5 informa disponibilidade de ambiente gratuito de demonstração com dados fictícios e recursos de comparação cadastral, reconhecimento facial e prova de vida. A cobertura biométrica documentada vem da base RNACH; portanto, não presumir cobertura universal. A modalidade produtiva exige credenciamento Senatran e contratação de GCC e Datavalid segundo a documentação oficial. Não houve acesso autenticado à API, contratação, escolha definitiva de fornecedor ou armazenamento de biometria. Antes de produção precisamos confirmar que o fluxo captura dados de forma segura, prova titularidade, oferece tratamento de casos sem referência biométrica, respeita a finalidade/consentimento e fornece evidência autenticada e atualizável.
+
+Referências consultadas:
+- https://apicenter.estaleiro.serpro.gov.br/documentacao/datavalid/demonstracao/
+- https://apicenter.estaleiro.serpro.gov.br/documentacao/datavalid/fluxos_funcionalidades/
+- https://apicenter.estaleiro.serpro.gov.br/documentacao/datavalid/campos_disponiveis/
+- https://apicenter.estaleiro.serpro.gov.br/documentacao/datavalid/como_contratar/
+- https://supabase.com/docs/guides/database/functions

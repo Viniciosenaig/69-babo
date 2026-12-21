@@ -86,3 +86,9 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Implementados armazenamento local imutável de amostras, fronteira HTTP privada e adaptador autenticado candidato do Storage; 228/228 testes locais (18 novos), incluindo dois clientes HTTP locais com acesso distinto.
 - [ ] Rascunho SQL do descriptor não aplicado; integrar autorização confiável, Storage privado real e RLS por recibo/consentimento, verificar identidade e moderação, investigar limites de desempenho e corridas antes da abertura. Avaliar fluxo separado de áudio gratuito.
 - [ ] Confirmar playback e chamadas em Android/iPhone, não homologados por HTTP local.
+
+### 21/12/2026 — verificação de identidade, persistência candidata
+- [x] 299 testes locais incluindo os 10 do adaptador de identidade PostgreSQL sandbox.
+- [x] Transação de ensaio no PostgreSQL Beta com dados sintéticos: idempotência, vínculo da sessão/titular, revogação, expiração, negativa manual, substituição da tentativa, permissões e RLS forçada. ROLLBACK confirmado; nenhuma alteração em banco oficial.
+- [ ] Homologar concorrência de conexões PostgreSQL, criar escritor de privilégio mínimo com transação revisada, reconciliar expiração/revogação.
+- [ ] Escolher e testar fornecedor externo aprovado, configurar integração segura e prova de titularidade; Datavalid possui demonstração gratuita, mas produção requer credenciamento/contratação. Não ativar sandbox como produção.
