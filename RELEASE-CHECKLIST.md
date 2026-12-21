@@ -92,3 +92,9 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Transação de ensaio no PostgreSQL Beta com dados sintéticos: idempotência, vínculo da sessão/titular, revogação, expiração, negativa manual, substituição da tentativa, permissões e RLS forçada. ROLLBACK confirmado; nenhuma alteração em banco oficial.
 - [ ] Homologar concorrência de conexões PostgreSQL, criar escritor de privilégio mínimo com transação revisada, reconciliar expiração/revogação.
 - [ ] Escolher e testar fornecedor externo aprovado, configurar integração segura e prova de titularidade; Datavalid possui demonstração gratuita, mas produção requer credenciamento/contratação. Não ativar sandbox como produção.
+
+### 21/12/2026 — concorrência e fornecedor
+- [x] Roteiro para seis corridas reais entre conexões PostgreSQL independentes e execução automática em banco descartável no CI; aprovação depende da execução remota.
+- [x] 299/299 testes JavaScript e barreira de execução da rotina SQL confirmados localmente; PostgreSQL não está instalado no executor local.
+- [ ] Testar API externa autenticada em sandbox: o simulador web gratuito do Datavalid aceitou seleção fictícia mas não retornou resultado (Failed to fetch). Não houve contratação.
+- [ ] Homologar o serviço de identidade produtivo, consentimento independente, moderação, dispositivos físicos, transporte e pagamentos antes da abertura.

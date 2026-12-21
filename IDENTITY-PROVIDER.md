@@ -29,3 +29,8 @@ Referências consultadas:
 - https://apicenter.estaleiro.serpro.gov.br/documentacao/datavalid/campos_disponiveis/
 - https://apicenter.estaleiro.serpro.gov.br/documentacao/datavalid/como_contratar/
 - https://supabase.com/docs/guides/database/functions
+
+### Concorrência e demonstração oficial — 21/12/2026
+O simulador gratuito Datavalid V5 foi aberto e executado com o exemplo fictício disponibilizado pelo próprio Serpro, com selfie/prova de vida e sem QR Code ou impressão digital. A demonstração chegou à tela de resultado, mas exibiu “Failed to fetch”; nenhuma resposta de validação foi obtida, nenhum dado real foi enviado e nenhuma contratação ocorreu. O simulador é uma avaliação visual, não uma integração autenticada da API. O fornecedor não está selecionado definitivamente.
+
+O roteiro `tests/identity-postgres-concurrency.sh` reutiliza o SQL do rascunho e as asserções anteriores em um PostgreSQL 17 descartável. Exige explicitamente configuração local, banco reservado e flag de ensaio, sem conexão ao Supabase. O trabalho de CI `identity-postgres-concurrency` usa um contêiner isolado, com credenciais descartáveis, sem segredos ou dados da plataforma. Cada cenário observa efetivamente a espera por bloqueio de uma segunda conexão; testa evento duplicado, revisão fora de ordem, revogação, tentativa substituída, reuso cruzado de evento e duas tentativas concorrentes. Nenhuma permissão do ambiente oficial é alterada. A aprovação depende do resultado da execução do trabalho CI; o teste local de JavaScript não substitui essa validação.
