@@ -62,3 +62,34 @@ jobs:
         run: |
           chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           BABO_CHROME_PATH="$chrome" node tests/live-webrtc-browser-rehearsal.mjs
+
+  recharge-postgres-concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: babo_recharge_rehearsal
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_recharge_rehearsal"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      BABO_RECHARGE_DISPOSABLE: '1'
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGDATABASE: babo_recharge_rehearsal
+      PGUSER: postgres
+      PGPASSWORD: disposable-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure PostgreSQL client
+        run: command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Test synthetic recharge ledger with independent PostgreSQL connections
+        run: bash tests/recharge-postgres-concurrency.sh

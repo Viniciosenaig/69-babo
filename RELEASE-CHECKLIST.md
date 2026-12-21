@@ -112,3 +112,9 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Auditoria de leitura do catálogo e registros financeiros oficiais: dez pacotes convergentes, 70/30, nenhum pagamento ou crédito real registrado nas tabelas consultadas; portões comerciais mantidos desligados. Checkout legado de publicação não equivale a checkout de recarga.
 - [x] Novo contrato server-only para recarga e notificação sandbox, 36 testes sintéticos: sessão, pacote, promoção única, reserva e deduplicação, assinatura, ambiente, conta recebedora, crédito, estorno e bloqueio de casos em disputa.
 - [ ] Implementar persistência transacional, conciliação de ganhos e integração real de teste com gateway isolado, validar aceitação do modelo comercial e comprovação de idade antes de abrir pagamentos reais. Detalhes em FINANCE-RECONCILIATION.md. Não alterar Edge Function produtiva, saldo real ou portões nesta rodada.
+
+### 21/12/2026 — persistência de recargas
+- [x] Esquema privado transacional candidato: reserva, claims, crédito, movimentos por lote, estornos integrais e revisão; catálogo conferido; sem ligação ao saldo produtivo.
+- [x] 62 asserções no PostgreSQL Beta com contas sintéticas e rollback confirmado; 401/401 testes Node locais (seis novos do adaptador).
+- [ ] Nove corridas de recarga com PostgreSQL independente no CI descartável, incluindo crédito/estorno repetido, disputa de pagamento e gasto concorrente.
+- [ ] Homologar escritor restrito, gateway externo de teste, consentimento e idade reais, conciliação dos ganhos 70/30 e modelo comercial antes de produção. Nenhum portão de dinheiro foi ativado.

@@ -1,0 +1,92 @@
+-- Appended INSIDE the draft's transaction, only against isolated Beta or disposable CI.
+set local plpgsql.check_asserts=on;
+do $$
+declare
+ b uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); r uuid:=gen_random_uuid();
+ b2 uuid:=gen_random_uuid(); s2 uuid:=gen_random_uuid(); r2 uuid:=gen_random_uuid();
+ b3 uuid:=gen_random_uuid(); s3 uuid:=gen_random_uuid(); r3 uuid:=gen_random_uuid();
+ b4 uuid:=gen_random_uuid(); s4 uuid:=gen_random_uuid(); r4 uuid:=gen_random_uuid();
+ b5 uuid:=gen_random_uuid(); s5 uuid:=gen_random_uuid(); r5 uuid:=gen_random_uuid();
+ b6 uuid:=gen_random_uuid(); s6 uuid:=gen_random_uuid(); r6 uuid:=gen_random_uuid();
+ b7 uuid:=gen_random_uuid(); s7 uuid:=gen_random_uuid(); r7 uuid:=gen_random_uuid();
+ o uuid; o2 uuid; o3 uuid; o4 uuid; o5 uuid; o6 uuid; token uuid:=gen_random_uuid(); x jsonb; t bigint; t2 bigint; t3 bigint; current_ms bigint:=babo_recharge_draft.ms();
+begin
+ insert into babo_recharge_draft.accounts(buyer_id,session_id,expires_at) values
+  (b,s,current_ms+600000),(b2,s2,current_ms+600000),(b3,s3,current_ms+600000),(b4,s4,current_ms+600000),
+  (b5,s5,current_ms+600000),(b6,s6,current_ms+600000),(b7,s7,current_ms-1);
+ assert (select count(*) from babo_recharge_draft.packages)=10,'ten packages';
+ assert babo_recharge_draft.reserve(r,b,s,'production',100,599,true) is null,'sandbox only';
+ assert babo_recharge_draft.reserve(r,b,s,'sandbox',100,1,true) is null,'price immutable';
+ assert babo_recharge_draft.reserve(r,b,s,'sandbox',100,599,false) is null,'promotion immutable';
+ assert babo_recharge_draft.reserve(r,b,s2,'sandbox',100,599,true) is null,'wrong session';
+ assert babo_recharge_draft.reserve(r7,b7,s7,'sandbox',100,599,true) is null,'expired session';
+ x:=babo_recharge_draft.reserve(r,b,s,'sandbox',100,599,true);assert x->>'result'='reserved','reserve';
+ o:=(x->'order'->>'id')::uuid; t:=(x->'order'->>'createdAt')::bigint;
+ assert babo_recharge_draft.reserve(r,b,s,'sandbox',100,599,true)->>'result'='existing','idempotent reserve';
+ assert babo_recharge_draft.reserve(r,b2,s2,'sandbox',100,599,true) is null,'request cross-buyer';
+ assert babo_recharge_draft.reserve(gen_random_uuid(),b,s,'sandbox',180,864,false) is null,'one open order';
+ assert (babo_recharge_draft.wallet(b)->>'purchasedCoins')::int=0,'no advance credit';
+ assert not babo_recharge_draft.attach_preference(o,r,'https://example.com'),'preference id allowlist';
+ assert babo_recharge_draft.attach_preference(o,r,'pref_1'),'attach';
+ assert not babo_recharge_draft.attach_preference(o,r,'pref_2'),'cannot replace';
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','pref_1',598,0,'approved',t)='conflict','wrong amount';
+ assert babo_recharge_draft.reconcile(o,'sandbox','777','9001','pref_1',599,0,'approved',t)='conflict','wrong collector';
+ assert babo_recharge_draft.reconcile(o,'production','12345','9001','pref_1',599,0,'approved',t)='conflict','wrong environment';
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','wrong',599,0,'approved',t)='conflict','wrong preference';
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','pref_1',599,0,'pending',t)='pending','pending';
+ assert (babo_recharge_draft.wallet(b)->>'purchasedCoins')::int=0,'pending not credited';
+ perform pg_sleep(.01); t2:=babo_recharge_draft.ms();
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','pref_1',599,0,'approved',t2)='credited','approved';
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','pref_1',599,0,'approved',t2)='duplicate','duplicate approval';
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','pref_1',599,0,'pending',t)='stale','older notification';
+ assert (babo_recharge_draft.wallet(b)->>'purchasedCoins')::int=100,'one credit';
+ assert (babo_recharge_draft.wallet(b)->>'withdrawableCents')::int=0,'not cash';
+ assert babo_recharge_draft.reserve(gen_random_uuid(),b,s,'sandbox',100,599,true) is null,'one welcome credit';
+ -- Full unspent refund while a newer checkout exists: no second active-row conflict.
+ x:=babo_recharge_draft.reserve(gen_random_uuid(),b,s,'sandbox',180,864,false);assert x->>'result'='reserved','later order allowed';
+ perform pg_sleep(.01);t3:=babo_recharge_draft.ms();
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','pref_1',599,599,'refunded',t3)='reversed','full refund';
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','pref_1',599,599,'refunded',t3)='duplicate','refund replay';
+ assert (babo_recharge_draft.wallet(b)->>'purchasedCoins')::int=0,'refund reverses once';
+ assert (select count(*) from babo_recharge_draft.movements where order_id=o)=2,'immutable entries';
+ -- Later contradictory provider status freezes account; old order remains reversed.
+ perform pg_sleep(.01); t3:=babo_recharge_draft.ms();
+ assert babo_recharge_draft.reconcile(o,'sandbox','12345','9001','pref_1',599,0,'approved',t3)='review','contradiction after refund';
+ assert (babo_recharge_draft.wallet(b)->>'frozen')::bool,'frozen';
+ x:=babo_recharge_draft.reserve(r2,b2,s2,'sandbox',180,864,false);o2:=(x->'order'->>'id')::uuid;t:=(x->'order'->>'createdAt')::bigint;
+ assert babo_recharge_draft.attach_preference(o2,r2,'pref_2'),'attach 2';
+ assert babo_recharge_draft.reconcile(o2,'sandbox','12345','9001','pref_2',864,0,'approved',t)='review','cross-order payment reuse';
+ assert (babo_recharge_draft.wallet(b2)->>'purchasedCoins')::int=0,'cross-order no credit';
+ assert exists(select 1 from babo_recharge_draft.review_cases where order_id=o2 and other_order_id=o),'cross-order audit';
+ x:=babo_recharge_draft.reserve(r3,b3,s3,'sandbox',100,599,true);o3:=(x->'order'->>'id')::uuid;t:=(x->'order'->>'createdAt')::bigint;
+ assert babo_recharge_draft.attach_preference(o3,r3,'pref_3'),'attach 3';
+ assert babo_recharge_draft.reconcile(o3,'sandbox','12345','9003','pref_3',599,0,'approved',t)='credited','credit 3';
+ assert babo_recharge_draft.spend_credit(b2,s2,o3,token,1)='conflict','other buyer';
+ assert babo_recharge_draft.spend_credit(b3,s3,o3,token,40)='spent','spend';
+ assert babo_recharge_draft.spend_credit(b3,s3,o3,token,40)='duplicate','spend retry';
+ assert babo_recharge_draft.spend_credit(b3,s3,o3,token,41)='conflict','spend changed';
+ assert babo_recharge_draft.spend_credit(b3,s3,o3,gen_random_uuid(),61)='conflict','insufficient balance';
+ perform pg_sleep(.01);t2:=babo_recharge_draft.ms();
+ assert babo_recharge_draft.reconcile(o3,'sandbox','12345','9003','pref_3',599,599,'refunded',t2)='review','spent refund held';
+ assert (babo_recharge_draft.wallet(b3)->>'purchasedCoins')::int=60,'no negative balance';
+ assert babo_recharge_draft.spend_credit(b3,s3,o3,gen_random_uuid(),1)='conflict','frozen spend';
+ x:=babo_recharge_draft.reserve(r4,b4,s4,'sandbox',100,599,true);o4:=(x->'order'->>'id')::uuid;t:=(x->'order'->>'createdAt')::bigint;
+ assert babo_recharge_draft.attach_preference(o4,r4,'pref_4'),'attach 4';
+ assert babo_recharge_draft.reconcile(o4,'sandbox','12345','9004','pref_4',599,0,'approved',t)='credited','credit 4';
+ assert babo_recharge_draft.reconcile(o4,'sandbox','12345','9004','pref_4',599,0,'pending',t)='review','same timestamp conflict';
+ assert (babo_recharge_draft.wallet(b4)->>'purchasedCoins')::int=100,'conflict unchanged';
+ x:=babo_recharge_draft.reserve(r5,b5,s5,'sandbox',100,599,true);o5:=(x->'order'->>'id')::uuid;t:=(x->'order'->>'createdAt')::bigint;
+ assert babo_recharge_draft.attach_preference(o5,r5,'pref_5'),'attach 5';
+ assert babo_recharge_draft.reconcile(o5,'sandbox','12345','9005','pref_5',599,0,'approved',t)='credited','credit 5';
+ assert babo_recharge_draft.reconcile(o5,'sandbox','12345','9015','pref_5',599,0,'approved',t)='review','second payment';
+ assert (babo_recharge_draft.wallet(b5)->>'purchasedCoins')::int=100,'second payment unchanged';
+ x:=babo_recharge_draft.reserve(r6,b6,s6,'sandbox',100,599,true);o6:=(x->'order'->>'id')::uuid;
+ assert babo_recharge_draft.mark_uncertain(o6,r6),'ambiguous provider held';
+ assert not babo_recharge_draft.attach_preference(o6,r6,'pref_6'),'no blind retry';
+ assert babo_recharge_draft.reserve(gen_random_uuid(),b6,s6,'sandbox',180,864,false) is null,'uncertain blocks new orders';
+ assert not exists(select 1 from babo_recharge_draft.credits c where c.remaining<>(select coalesce(sum(m.delta),0) from babo_recharge_draft.movements m where m.order_id=c.order_id)),'ledger equals unspent lots';
+ assert (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='babo_recharge_draft' and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity)=8,'RLS forced on all tables';
+ assert not has_schema_privilege('anon','babo_recharge_draft','USAGE') and not has_schema_privilege('authenticated','babo_recharge_draft','USAGE') and not has_schema_privilege('service_role','babo_recharge_draft','USAGE'),'API roles denied';
+ assert not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='babo_recharge_draft' and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE') or has_function_privilege('service_role',p.oid,'EXECUTE'))),'function grants blocked';
+end $$;
+select 'PASS: synthetic reservations, settlement, refunds, conflicts, ledger and denied API grants' as result;
