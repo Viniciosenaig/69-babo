@@ -142,3 +142,82 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .chat .live-
  content:attr(data-initial);display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border-radius:50%;
  font-size:10px;font-weight:800;color:#fff;background:#5f3487;border:1px solid #efa9d998;text-shadow:none;
 }
+
+/* Compact translucent controls with the local Top 4 next to the creator. */
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top{
+ grid-template-columns:minmax(0,1fr) max-content max-content 30px 30px;
+ column-gap:5px;row-gap:5px;align-items:center;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .host-identity{
+ padding:3px 5px;background:#120e273d!important;border:1px solid #ffffff18!important;
+ box-shadow:none;backdrop-filter:blur(3px);gap:6px;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .host-avatar{
+ width:34px;height:34px;flex-basis:34px;border-width:1px;box-shadow:0 0 6px #d85ec966;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .host-info strong{font-size:12px!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #viewerToggle{font-size:10px;min-height:15px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top .support-strip{
+ grid-row:1;grid-column:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ flex:none;gap:2px;margin:0;padding:2px 3px;background:#120c2638!important;
+ border-radius:13px;border:1px solid #f6d3ff21!important;box-shadow:none!important;backdrop-filter:blur(3px)!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top .rank-caption{
+ display:block;font-size:8px;font-weight:800;line-height:1;letter-spacing:.04em;color:#ffdcad;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top #supportRanks{display:flex;align-items:center;gap:3px;flex:0 0 auto}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top #supportRanks button{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;
+ padding:1px!important;min-width:17px;min-height:24px;width:auto;height:auto;border:0!important;
+ background:transparent!important;box-shadow:none!important;color:#fff;line-height:1;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top #supportRanks button b{font-size:8px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top #supportRanks button span{
+ display:grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:8px;
+ background:#6a3d8e33!important;border:1px solid #debae977;color:#fff;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #liveFollow{
+ grid-column:3;padding:0 12px!important;min-width:53px;min-height:30px;font-size:11px;
+ background:linear-gradient(135deg,#b13acaaf,#e92696b0)!important;border-color:#ffb0db71!important;box-shadow:none!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #liveFollow[aria-pressed="true"]{background:#26193980!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #hostToggle{grid-column:4}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .exit-live{grid-column:5;font-size:23px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage :is(#hostToggle,.exit-live){
+ width:30px;height:30px;min-width:30px;min-height:30px;background:#17122540!important;border-color:#ffffff20!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-demo-indicator{grid-column:1/4;padding:3px 7px;font-size:8px;background:#4b286e62;border-color:#e1a1e244}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #mode{grid-column:4/6}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .overlay-bottom{
+ grid-template-columns:minmax(0,1fr) 40px;gap:5px;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .chat{max-height:min(20dvh,160px);font-size:12px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .chat p:not(.owner-live-entry):not(.owner-live-comment){
+ margin:2px 0;padding:3px 6px;background:#120b2c2e;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .chat .live-comment-line:before{
+ flex-basis:18px;width:18px;height:18px;font-size:9px;background:#5f348755;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form{
+ min-height:40px;padding:3px 4px 3px 10px!important;background:#15102460;border-color:#ffffff25!important;backdrop-filter:blur(3px);
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #message{padding:5px 0!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form :is(#openGifts,button[type="submit"]){
+ width:32px;height:32px;min-width:32px;min-height:32px;flex-basis:32px;
+ background:linear-gradient(135deg,#c63ce0a8,#f62ba0a8)!important;box-shadow:none!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #openGifts svg{width:21px;height:21px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #likeLive{
+ width:39px;height:39px;min-width:39px;min-height:39px;font-size:24px;background:#1c153656!important;
+ border-color:#ff93cb3d!important;text-shadow:0 0 5px #ff477560;
+}
+@media(max-width:380px){
+ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top{
+ grid-template-columns:minmax(0,1fr) max-content 30px 30px;column-gap:4px;
+ }
+ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #hostToggle{grid-column:3}
+ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .exit-live{grid-column:4}
+ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #liveFollow{grid-row:2;grid-column:1;justify-self:start}
+ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-demo-indicator{grid-row:2;grid-column:2/5;justify-self:end}
+ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #mode{grid-row:3;grid-column:1/5;justify-self:start}
+}
