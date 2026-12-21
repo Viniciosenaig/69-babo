@@ -30,3 +30,9 @@ Documentação oficial:
 - Conta do proprietário incluída exclusivamente na lista de testadores Beta. Após a mudança: gate desativado; um testador; zero pedidos, zero créditos. Aplicação e vendedor ainda não vinculados. O ambiente oficial não foi alterado nesta etapa.
 - A auditoria retornou RLS habilitada sem políticas no schema privado (intencional, negar acesso direto) e aviso preexistente de proteção contra senhas vazadas desativada. Revisar antes do lançamento: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection .
 - Restam IDs de vendedor e aplicação, configuração segura e verificação em tempo real das credenciais, flags sandbox, teste externo de checkout/notificação e aprovação comercial antes de qualquer dinheiro real.
+
+
+## Revalidação de segurança em 21/12/2026
+- O checkout consulta o RPC de status com o JWT do próprio testador, antes de consultar o Mercado Pago. Gate desligado, usuário não elegível, sessão inválida ou modo divergente interrompem o fluxo sem requisição ao fornecedor. A reserva transacional segue como autoridade para conta, aplicação e preço.
+- 70 testes locais dos dois arquivos de testes de Orders passaram, incluindo negação de chamadas ao fornecedor com gate desligado. O banco Beta tem o schema privado instalado, zero pedidos/créditos e gate desligado; os quatro RPCs Orders negam execução a anon/authenticated e permitem service_role.
+- A elegibilidade comercial não foi aprovada. O modelo de marketplace, moedas, presentes, conteúdo de criadores 18+ e saques precisa ser informado integralmente ao Mercado Pago e aprovado antes de produção. Não mascarar o objeto das transações. Nenhum serviço contratado, nenhum pagamento externo ou real executado.
