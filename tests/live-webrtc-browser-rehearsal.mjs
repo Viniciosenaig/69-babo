@@ -48,7 +48,7 @@ async function openTab(url){
  return sessionId;
 }
 try{
- chrome=spawn(browser,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--mute-audio','--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-renderer-backgrounding','--no-first-run','--no-default-browser-check','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:['ignore','ignore','pipe']});
+ chrome=spawn(browser,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--mute-audio','--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-renderer-backgrounding','--no-first-run','--no-default-browser-check','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:['ignore','ignore','pipe'],detached:true});
  let failed=null;chrome.on('error',e=>{failed=e});chrome.on('exit',code=>{failed=Error('Chrome exited: '+code)});
  let stderr='';chrome.stderr.on('data',b=>{stderr=(stderr+b.toString()).slice(-3000)});
  const address=await until(async()=>{if(failed)throw Error(String(failed)+' '+stderr);try{return await readFile(join(dir,'DevToolsActivePort'),'utf8');}catch{return null;}},Boolean);
@@ -76,7 +76,17 @@ try{
  console.log('PASS browser lease expiration closed both peer connections and stopped synthetic media tracks');
 }catch(e){console.error(e.message);process.exitCode=1;}
 finally{
+ // Ask Chrome to exit cleanly before deleting its disposable profile.
+ if(ws?.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({id:++serial,method:'Browser.close'}));}catch{}}
+ if(chrome?.pid&&chrome.exitCode===null){
+  await Promise.race([once(chrome,'exit'),wait(3000)]);
+  if(chrome.exitCode===null){try{process.kill(-chrome.pid,'SIGTERM');}catch{}await Promise.race([once(chrome,'exit'),wait(2000)]);}
+  if(chrome.exitCode===null){try{process.kill(-chrome.pid,'SIGKILL');}catch{}await Promise.race([once(chrome,'exit'),wait(2000)]);}
+ }
  try{ws?.close();}catch{}
- if(chrome&&chrome.exitCode===null){chrome.kill();await Promise.race([once(chrome,'exit'),wait(2000)]);if(chrome.exitCode===null)chrome.kill('SIGKILL');}
- await new Promise(r=>server.close(r));await rm(dir,{recursive:true,force:true});
+ await new Promise(r=>server.close(r));
+ // Renderer subprocesses can finish flushing the profile just after the parent exits.
+ // Retry ENOTEMPTY/EBUSY rather than masking a cleanup failure.
+ await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:200});
+ console.log('PASS disposable browser profile removed');
 }
