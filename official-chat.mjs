@@ -65,7 +65,7 @@ export function createOfficialChatClient(client){
 export function mountOfficialChat(doc,client){
  const api=createOfficialChatClient(client),$=id=>doc.getElementById(id);
  let threads=[],directory=[],selected=null,reply=null,revision=0,busy=false,refreshQueued=false;
- let directTarget=parseChatTarget(window.location.search),directProfile=null;
+ let directTarget=parseChatTarget(window.location?.search),directProfile=null;
  const leaveDirect=()=>{directTarget=null;directProfile=null;$('directRequest').hidden=true;};
  const status=text=>$('officialStatus').textContent=text;
  const make=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
