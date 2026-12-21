@@ -66,11 +66,11 @@ async function getVerifiedAuth(req,cfg,fetchImpl,now){
 // Consult the existing user-scoped RPC before consuming provider API quota.
 // It verifies the active session, invite, test allowlist and database gate.
 // The subsequent server reservation still checks exact collector/application and price.
-async function checkoutPreflight(auth,cfg,fetchImpl){
+async function scopedStatus(auth,cfg,fetchImpl){
  const res=await fetchImpl(BETA+'/rest/v1/rpc/babo_beta_recharge_status',{method:'POST',headers:{apikey:cfg.anon,Authorization:'Bearer '+auth.token,'Content-Type':'application/json',Accept:'application/json'},body:'{}',redirect:'error',signal:AbortSignal.timeout(8000)});
- if(!res.ok)return false;
+ if(!res.ok)return null;
  const state=await res.json();
- return state?.mode==='sandbox'&&state.eligible===true&&state.enabled===true;
+ return state?.mode==='sandbox'&&state.eligible===true&&state.enabled===true?state:null;
 }
 async function rpc(cfg,fetchImpl,name,args){
  // Names are fixed by adapters; no client-controlled URL or SQL.
@@ -97,6 +97,24 @@ const reservationArgs=(auth,input,cfg)=>({p_buyer:auth.userId,p_session:auth.ses
 const finishArgs=(r,cfg,pid)=>({p_order:r.orderId,p_reservation:r.reservationId,p_collector:cfg.collectorId,p_application:cfg.applicationId,p_provider_order:pid});
 const checkoutUrl=id=>'https://www.mercadopago.com.br/checkout/v1/redirect?order_id='+id;
 
+// Read-only diagnosis of this authenticated tester's already reserved order.
+// Never returns a payment URL or changes a reservation, even on a perfect match.
+async function inspectExistingOrder(state,cfg,fetchImpl,now,report){
+ const p=state.pending;
+ const h=Array.isArray(state.history)?state.history.find(x=>x.orderId===p?.orderId):null;
+ const created=Date.parse(h?.createdAt??'');
+ if(p?.state!=='review'||!UUID.test(p.orderId??'')||!Number.isSafeInteger(p.priceCents)||!Number.isFinite(created)||created>now||now-created>86400000)return null;
+ const query=new URLSearchParams({begin_date:new Date(created-300000).toISOString(),end_date:new Date(now).toISOString(),external_reference:p.orderId,offset:'0',limit:'2'});
+ const found=await mpJson(cfg,fetchImpl,{path:'/v1/orders?'+query.toString()},report);
+ if(!Array.isArray(found?.data)||found.data.length!==1||String(found.paging?.total)!=='1'){report('inspection_no_unique_match');return p.orderId;}
+ const item=found.data[0];
+ if(item?.external_reference!==p.orderId||!/^ORDTST[0-9A-Z]{26}$/.test(item.id??'')){report('inspection_not_bound_test_id');return p.orderId;}
+ const remote=await mpJson(cfg,fetchImpl,lookupTestOrderRequest(item.id),report);
+ const flags={id:remote?.id===item.id,reference:remote?.external_reference===p.orderId,seller:providerId(remote?.user_id)===cfg.collectorId,app:providerId(remote?.integration_data?.application_id)===cfg.applicationId,sandbox:!Object.hasOwn(remote??{},'live_mode')||remote.live_mode===false,type:remote?.type==='online',processing:remote?.processing_mode==='manual',country:remote?.country_code==='BRA',currency:remote?.currency==='BRL',amount:remote?.total_amount===(p.priceCents/100).toFixed(2),paid:remote?.total_paid_amount==='0.00',status:remote?.status==='created',detail:remote?.status_detail==='created',url:validTestCheckout(remote?.checkout_url,item.id)};
+ report('inspection_'+(Object.entries(flags).filter(([,ok])=>!ok).map(([key])=>key).join('_')||'contract_matches'));
+ return p.orderId;
+}
+
 export function createCheckoutHandler({env,fetchImpl=fetch,now=()=>Date.now(),report=code=>console.warn('beta-recharge:'+code)}){
  return async req=>{
   const headers=cors(req,env);if(headers===null)return response(403,{error:'Origem não autorizada'});
@@ -108,11 +126,13 @@ export function createCheckoutHandler({env,fetchImpl=fetch,now=()=>Date.now(),re
    const auth=await getVerifiedAuth(req,cfg,fetchImpl,Math.floor(now()/1000));
    if(!auth)return response(401,{error:'Sessão inválida'},headers);
    let input;try{input=await requestJson(req);}catch{return response(400,{error:'Pedido inválido'},headers);}
-   if(Object.keys(input).sort().join(',')!=='coins,confirmed,operationId,priceCents'||
+   const inspect=Object.keys(input).join(',')==='action'&&input.action==='inspect_existing';
+   if(!inspect&&(Object.keys(input).sort().join(',')!=='coins,confirmed,operationId,priceCents'||
    input.confirmed!==true||!UUID.test(input.operationId??'')||!Number.isSafeInteger(input.coins)||input.coins<1||input.coins>1000000||
-   !Number.isSafeInteger(input.priceCents)||input.priceCents<1||input.priceCents>1000000)return response(400,{error:'Pedido inválido'},headers);
+   !Number.isSafeInteger(input.priceCents)||input.priceCents<1||input.priceCents>1000000))return response(400,{error:'Pedido inválido'},headers);
    stage='preflight';
-   if(!await checkoutPreflight(auth,cfg,fetchImpl)){report('preflight_denied');return response(503,{error:'Recarga beta indisponível'},headers);}
+   const state=await scopedStatus(auth,cfg,fetchImpl);
+   if(!state){report('preflight_denied');return response(503,{error:'Recarga beta indisponível'},headers);}
    // Before even reserving, separately verify the test seller with a read-only
    // authenticated request. If the provider does not expose this marker for
    // Orders credentials, STOP and verify the actual contract, never bypass it.
@@ -120,6 +140,7 @@ export function createCheckoutHandler({env,fetchImpl=fetch,now=()=>Date.now(),re
    const seller=await mpJson(cfg,fetchImpl,{path:'/users/me'},report);
    if(providerId(seller?.id)!==cfg.collectorId||seller.site_id!=='MLB'||!Array.isArray(seller.tags)||!seller.tags.includes('test_user'))
     {report('seller_identity_mismatch');return response(503,{error:'Recebedor de teste não confirmado'},headers);}
+   if(inspect){stage='inspection';const orderId=await inspectExistingOrder(state,cfg,fetchImpl,now(),report);return orderId?response(202,{state:'uncertain',orderId},headers):response(409,{error:'Nenhum pedido em revisão'},headers);}
    stage='reservation';
    const args=reservationArgs(auth,input,cfg);
    const r=await rpc(cfg,fetchImpl,'babo_beta_orders_reserve',args);
