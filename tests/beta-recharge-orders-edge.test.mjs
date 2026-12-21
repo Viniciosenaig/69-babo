@@ -8,7 +8,7 @@ const operation='a0000000-0000-4000-8000-000000000003',order='a0000000-0000-4000
 const providerOrder='ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9',payment='PAY01M4V4XX5CXZ6KF1P3DEMX83VY';
 const seller='12345',app='98765',secret='s'.repeat(40),timestamp=Date.parse('2026-12-21T15:00:00Z');
 const token='abc.'+Buffer.from(JSON.stringify({sub:user,is_anonymous:false,iss:beta+'/auth/v1',role:'authenticated',aud:'authenticated',session_id:session,exp:timestamp/1000+3600})).toString('base64url')+'.xyz';
-const vars={SUPABASE_URL:beta,BETA_RECHARGE_MODE:'sandbox',BETA_RECHARGE_PAYMENTS_ENABLED:'true',BETA_RECHARGE_WEBHOOK_ENABLED:'true',MP_TEST_COLLECTOR_ID:seller,MP_TEST_APPLICATION_ID:app,MP_TEST_ACCESS_TOKEN:'synthetic-not-a-real-token',MP_TEST_WEBHOOK_SECRET:secret,SUPABASE_ANON_KEY:'abc.def.ghi',SUPABASE_SERVICE_ROLE_KEY:'abc.def.ghi',BETA_RECHARGE_ALLOWED_ORIGIN:'https://beta.example.com'};
+const vars={SUPABASE_URL:beta,BETA_RECHARGE_MODE:'sandbox',BETA_RECHARGE_PAYMENTS_ENABLED:'true',BETA_RECHARGE_NEW_ORDERS_ENABLED:'true',BETA_RECHARGE_WEBHOOK_ENABLED:'true',MP_TEST_COLLECTOR_ID:seller,MP_TEST_APPLICATION_ID:app,MP_TEST_ACCESS_TOKEN:'synthetic-not-a-real-token',MP_TEST_WEBHOOK_SECRET:secret,SUPABASE_ANON_KEY:'abc.def.ghi',SUPABASE_SERVICE_ROLE_KEY:'abc.def.ghi',BETA_RECHARGE_ALLOWED_ORIGIN:'https://beta.example.com'};
 const env=changes=>name=>({...vars,...changes})[name];
 const input={coins:100,priceCents:599,operationId:operation,confirmed:true};
 const req=(body=input,origin='https://beta.example.com')=>new Request(beta+'/functions/v1/beta-recharge',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token,origin},body:JSON.stringify(body)});
@@ -182,4 +182,13 @@ test('inspection reports only agreeing non-secret numeric application ID on veri
  assert.equal((await h(req({action:'inspect_existing'}))).status,202);
  assert.ok(reports.includes('inspection_verified_application_'+returnedApp));
  assert.ok(!reports.join(' ').includes(providerOrder));
+});
+test('new test orders fail closed until independent explicit gate enabled',async()=>{
+ for(const gate of [undefined,'false','TRUE']){
+  const t=transport(),reports=[];
+  const h=createCheckoutHandler({env:env({BETA_RECHARGE_NEW_ORDERS_ENABLED:gate}),fetchImpl:t.fetchImpl,now:()=>timestamp,report:x=>reports.push(x)});
+  assert.equal((await h(req())).status,503);
+  assert.ok(reports.includes('new_orders_paused'));
+  assert.ok(!t.calls.some(c=>/reserve|finish|receive|\/v1\/orders/.test(c.path)));
+ }
 });
