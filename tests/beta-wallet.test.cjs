@@ -76,26 +76,3 @@ test('refresh in review invokes read-only inspection action, no checkout or cred
  assert.equal(f.$('wallet-checkout').hidden,true);
  assert.equal(f.$('wallet-credited').textContent,'0');
 });
-test('Buck offline price estimate enforces API bounds and published cent-level bands',()=>{
- const {buckEstimate}=require('../beta-public/beta-wallet.js');
- for(const bad of [0,599,300001,Infinity,600.1,'600'])assert.equal(buckEstimate(bad),null);
- assert.deepEqual(buckEstimate(600),{feeCents:205,netCents:395});
- assert.equal(buckEstimate(4999).feeCents,249);
- assert.equal(buckEstimate(5000).feeCents,449);
- assert.equal(buckEstimate(10000).feeCents,948);
- assert.equal(buckEstimate(300000).netCents,278781);
-});
-test('Buck offline preview is independent of the pending Mercado Pago order and cannot create a payment or credit',async()=>{
- const f=fixture(model({pending:pending('review')}));
- await f.controller.refresh(uid);
- assert.equal(f.$('buck-preview').hidden,false);
- assert.equal(f.$('buck-package').children[0].disabled,true);
- assert.equal(f.$('buck-package').value,'180');
- await f.$('buck-simulate').fire('click');
- assert.match(f.$('buck-result').textContent,/Pix fictício/);
- await f.$('buck-simulate').fire('click');
- assert.match(f.$('buck-result').textContent,/Confirmação simulada/);
- assert.equal(f.calls.length,0);
- assert.equal(f.$('wallet-credited').textContent,'0');
- f.controller.reset();assert.equal(f.$('buck-preview').hidden,true);
-});

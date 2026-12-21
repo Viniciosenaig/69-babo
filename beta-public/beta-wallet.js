@@ -60,57 +60,16 @@
   if(['in_progress','uncertain'].includes(data.state))return {state:data.state,orderId:data.orderId};
   throw Error('invalid checkout');
  }
- // Published Buck Pix price bands, for an offline estimate only.
- // No credential, provider URL, QR code, transaction or ledger mutation.
- function buckEstimate(priceCents){
-  if(!Number.isSafeInteger(priceCents)||priceCents<600||priceCents>300000)return null;
-  const [bps,fixed]=priceCents<5000?[100,199]:priceCents<10000?[499,199]:[699,249];
-  const feeCents=Math.floor((priceCents*bps+5000)/10000)+fixed;
-  return {feeCents,netCents:priceCents-feeCents};
- }
  function mount(api,doc,key,{fetchImpl=fetch,uuid=()=>crypto.randomUUID()}={}){
   const $=id=>doc.getElementById(id);
   let uid=null,epoch=0,refreshRevision=0,status=null,chosen=null,attempt=null,busy=false,link=null,message='Recarga beta aguardando homologação.';
   const view=$('wallet-workspace'),statusEl=$('wallet-status'),grid=$('wallet-packages'),form=$('wallet-form'),confirm=$('wallet-consent'),submit=$('wallet-submit'),checkout=$('wallet-checkout'),history=$('wallet-history');
   const alive=(who,run)=>uid===who&&epoch===run;
-  let buckCoins=null,buckStage='idle';
-  const buckPanel=$('buck-preview'),buckSelect=$('buck-package'),buckNext=$('buck-simulate'),buckText=$('buck-result');
-  function renderBuck(){
-   if(!buckPanel||!buckSelect||!buckNext||!buckText)return;
-   const choices=status?.eligible?status.packages:[];
-   buckPanel.hidden=!choices.length;
-   if(!choices.length){buckCoins=null;buckStage='idle';buckSelect.replaceChildren();buckText.textContent='';buckNext.disabled=true;return;}
-   const supported=choices.filter(p=>buckEstimate(p.priceCents));
-   if(!supported.some(p=>p.coins===buckCoins)){buckCoins=supported[0]?.coins??null;buckStage='idle';}
-   buckSelect.replaceChildren();
-   for(const p of choices){
-    const opt=doc.createElement('option');opt.value=String(p.coins);
-    opt.textContent=number(p.coins)+' moedas · '+money(p.priceCents)+(buckEstimate(p.priceCents)?'':' (fora dos limites da API)');
-    opt.disabled=!buckEstimate(p.priceCents);buckSelect.append(opt);
-   }
-   buckSelect.value=buckCoins===null?'':String(buckCoins);
-   const p=choices.find(x=>x.coins===buckCoins),estimate=p&&buckEstimate(p.priceCents);
-   $('buck-fee').textContent=estimate?money(estimate.feeCents):'—';
-   $('buck-net').textContent=estimate?money(estimate.netCents):'—';
-   buckNext.disabled=!estimate;
-   buckNext.textContent=buckStage==='idle'?'Simular Pix':buckStage==='pending'?'Simular confirmação':'Reiniciar simulação';
-   buckText.textContent=!estimate?'Nenhum pacote dentro dos limites da API.':buckStage==='pending'?'Pix fictício aguardando confirmação. Não foi criado QR Code ou pedido.':buckStage==='paid'?'Confirmação simulada. Nenhum pagamento, pedido ou saldo real foi alterado.':'Selecione um pacote para visualizar o ensaio.';
-  }
-  buckSelect?.addEventListener('change',()=>{
-   const p=status?.eligible&&status.packages.find(x=>String(x.coins)===buckSelect.value);
-   if(p&&buckEstimate(p.priceCents)){buckCoins=p.coins;buckStage='idle';renderBuck();}
-  });
-  buckNext?.addEventListener('click',()=>{
-   const p=status?.eligible&&status.packages.find(x=>x.coins===buckCoins);
-   if(!p||!buckEstimate(p.priceCents))return;
-   buckStage=buckStage==='idle'?'pending':buckStage==='pending'?'paid':'idle';renderBuck();
-  });
   function addText(parent,tag,text,cls){
    const el=doc.createElement(tag);el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;
   }
   function render(){
    statusEl.textContent=message;
-   renderBuck();
    view.hidden=!status;
    grid.replaceChildren();history.replaceChildren();
    checkout.hidden=true;checkout.removeAttribute('href');
@@ -210,5 +169,5 @@
   reset();
   return {refresh,reset};
  }
- return {mount,normalizeStatus,purchasePayload,sandboxLink,checkoutRequest,buckEstimate};
+ return {mount,normalizeStatus,purchasePayload,sandboxLink,checkoutRequest};
 });
