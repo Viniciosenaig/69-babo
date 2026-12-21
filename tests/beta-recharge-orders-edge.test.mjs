@@ -160,7 +160,7 @@ test('review inspection only uses scoped preflight and GETs, never reserves or c
  const h=createCheckoutHandler({env:env(),fetchImpl,now:()=>timestamp,report:x=>reports.push(x)});
  const r=await h(req({action:'inspect_existing'}));
  assert.equal(r.status,202);assert.deepEqual(await r.json(),{state:'uncertain',orderId:order});
- assert.deepEqual(reports,['inspection_contract_matches']);
+ assert.deepEqual(reports,['inspection_contract_matches','inspection_fields_app_match_search_app_absent_paid_zero_search_paid_absent_detail_created_url_canonical']);
  assert.ok(!calls.some(c=>/reserve|finish|receive/.test(c.path)));
 });
 test('inspection cannot search without existing scoped pending review',async()=>{
