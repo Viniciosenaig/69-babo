@@ -107,3 +107,8 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [ ] Homologar execução do roteiro Chromium isolado no job live-webrtc-browser. O ensaio mede bytes de áudio/vídeo e quadros decodificados entre dois contextos do browser local, além de encerramento após expiração. Não é teste comercial, SFU, TURN ou aparelhos reais.
 - [ ] Selecionar fornecedor de transmissão com suporte a autorização e expiração no servidor/SFU, renovação revalidada, revogação imediata, auditoria de sessões e moderação ao vivo. O contrato candidato não comprova essas capacidades e não emite tokens reais.
 - [ ] Homologar Android e iPhone físicos em redes distintas; validar câmera, som, reconexão, consumo, moderação, encerramento e privacidade. Não ativar transmissão oficial ou dinheiro real.
+
+### 21/12/2026 — preparação de cobranças
+- [x] Auditoria de leitura do catálogo e registros financeiros oficiais: dez pacotes convergentes, 70/30, nenhum pagamento ou crédito real registrado nas tabelas consultadas; portões comerciais mantidos desligados. Checkout legado de publicação não equivale a checkout de recarga.
+- [x] Novo contrato server-only para recarga e notificação sandbox, 36 testes sintéticos: sessão, pacote, promoção única, reserva e deduplicação, assinatura, ambiente, conta recebedora, crédito, estorno e bloqueio de casos em disputa.
+- [ ] Implementar persistência transacional, conciliação de ganhos e integração real de teste com gateway isolado, validar aceitação do modelo comercial e comprovação de idade antes de abrir pagamentos reais. Detalhes em FINANCE-RECONCILIATION.md. Não alterar Edge Function produtiva, saldo real ou portões nesta rodada.
