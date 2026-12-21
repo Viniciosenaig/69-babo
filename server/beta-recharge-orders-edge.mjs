@@ -13,15 +13,26 @@ const MAX_JSON=8192;
 function response(status,object,headers={}){
  return new Response(JSON.stringify(object),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
 }
+// Managed API-key dictionaries are injected by hosted Supabase. Only the
+// explicit default entry of the correct type is used. No browser or provider
+// receives the admin key. The legacy JWT fallback is solely for older projects.
+function managedKey(env,name,prefix){
+ try{
+  const entries=JSON.parse(env(name)??'{}');
+  const key=entries?.default;
+  return typeof key==='string'&&key.startsWith(prefix)&&/^[A-Za-z0-9_-]{16,512}$/.test(key.slice(prefix.length))?key:null;
+ }catch{return null;}
+}
 function readConfig(env,route,report=()=>{}) {
  const url=env('SUPABASE_URL'),gate=env(route==='checkout'?'BETA_RECHARGE_PAYMENTS_ENABLED':'BETA_RECHARGE_WEBHOOK_ENABLED');
- const collectorId=providerId(env('MP_TEST_COLLECTOR_ID')),applicationId=providerId(env('MP_TEST_APPLICATION_ID')),accessToken=env('MP_TEST_ACCESS_TOKEN'),secret=env('MP_TEST_WEBHOOK_SECRET'),anon=env('SUPABASE_ANON_KEY'),service=env('SUPABASE_SERVICE_ROLE_KEY');
- // Legacy server API JWT deliberately required for REST auth headers. Never
- // treat a new sb_secret key as a bearer JWT, or copy keys into source.
- const checks=[['project',url===BETA],['gate',gate==='true'],['mode',env('BETA_RECHARGE_MODE')==='sandbox'],['collector',!!collectorId],['application',!!applicationId],['access_token_format',typeof accessToken==='string'&&accessToken.length>=16],['server_jwt_format',JWT.test(service??'')],['webhook_secret_format',typeof secret==='string'&&secret.length>=32],['client_jwt_format',route!=='checkout'||JWT.test(anon??'')]];
+ const collectorId=providerId(env('MP_TEST_COLLECTOR_ID')),applicationId=providerId(env('MP_TEST_APPLICATION_ID')),accessToken=env('MP_TEST_ACCESS_TOKEN'),secret=env('MP_TEST_WEBHOOK_SECRET');
+ const legacyAnon=env('SUPABASE_ANON_KEY'),legacyService=env('SUPABASE_SERVICE_ROLE_KEY');
+ const anon=managedKey(env,'SUPABASE_PUBLISHABLE_KEYS','sb_publishable_')||(JWT.test(legacyAnon??'')?legacyAnon:null);
+ const service=managedKey(env,'SUPABASE_SECRET_KEYS','sb_secret_')||(JWT.test(legacyService??'')?legacyService:null);
+ const checks=[['project',url===BETA],['gate',gate==='true'],['mode',env('BETA_RECHARGE_MODE')==='sandbox'],['collector',!!collectorId],['application',!!applicationId],['access_token_format',typeof accessToken==='string'&&accessToken.length>=16],['server_key_format',!!service],['webhook_secret_format',typeof secret==='string'&&secret.length>=32],['client_key_format',route!=='checkout'||!!anon]];
  const missing=checks.filter(([,valid])=>!valid).map(([name])=>name);
  if(missing.length){report('config_'+missing.join('_'));return null;}
- return {enabled:true,projectUrl:BETA,mode:'sandbox',collectorId,applicationId,accessToken,secret,anon,service};
+ return {enabled:true,projectUrl:BETA,mode:'sandbox',collectorId,applicationId,accessToken,secret,anon,service,serviceIsJwt:JWT.test(service)};
 }
 async function requestJson(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('json');
@@ -63,7 +74,7 @@ async function checkoutPreflight(auth,cfg,fetchImpl){
 }
 async function rpc(cfg,fetchImpl,name,args){
  // Names are fixed by adapters; no client-controlled URL or SQL.
- const res=await fetchImpl(BETA+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:cfg.service,Authorization:'Bearer '+cfg.service,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),redirect:'error',signal:AbortSignal.timeout(8000)});
+ const res=await fetchImpl(BETA+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:cfg.service,...(cfg.serviceIsJwt?{Authorization:'Bearer '+cfg.service}:{}),'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),redirect:'error',signal:AbortSignal.timeout(8000)});
  if(!res.ok)throw Error('storage');
  return res.json();
 }

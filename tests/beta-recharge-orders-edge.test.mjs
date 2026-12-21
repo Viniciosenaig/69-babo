@@ -121,3 +121,26 @@ test('only fixed diagnostic labels are emitted, without secret values or account
  const closed=createCheckoutHandler({env:env({MP_TEST_WEBHOOK_SECRET:'short'}),fetchImpl:t.fetchImpl,now:()=>timestamp,report:code=>codes.push(code)});
  assert.equal((await closed(req())).status,503);assert.equal(codes.at(-1),'config_webhook_secret_format');
 });
+test('managed keys use apikey on backend RPC and preserve only user JWT in user requests',async()=>{
+ const managedPub='sb_publishable_'+ 'p'.repeat(30),managedService='sb_secret_'+ 's'.repeat(30);
+ const modern=env({SUPABASE_ANON_KEY:undefined,SUPABASE_SERVICE_ROLE_KEY:undefined,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:managedPub}),SUPABASE_SECRET_KEYS:JSON.stringify({default:managedService})});
+ const t=transport(),h=createCheckoutHandler({env:modern,fetchImpl:t.fetchImpl,now:()=>timestamp,report:()=>{}});
+ assert.equal((await h(req())).status,200);
+ for(const c of t.calls.filter(x=>x.path==='/auth/v1/user'||x.path.endsWith('/babo_beta_recharge_status'))){
+  assert.equal(c.headers.apikey,managedPub);assert.equal(c.headers.Authorization,'Bearer '+token);
+ }
+ for(const c of t.calls.filter(x=>x.path.includes('/babo_beta_orders_'))){
+  assert.equal(c.headers.apikey,managedService);assert.equal(c.headers.Authorization,undefined);
+ }
+ for(const c of t.calls.filter(x=>x.path==='/users/me'||x.path==='/v1/orders')){
+  assert.equal(c.headers.apikey,undefined);assert.equal(c.headers.Authorization,'Bearer '+vars.MP_TEST_ACCESS_TOKEN);
+ }
+ const w=transport(),hook=createWebhookHandler({env:modern,fetchImpl:w.fetchImpl,now:()=>timestamp});
+ assert.equal((await hook(wh())).status,200);
+ for(const c of w.calls.filter(x=>x.path.includes('/babo_beta_orders_'))){assert.equal(c.headers.apikey,managedService);assert.equal(c.headers.Authorization,undefined);}
+});
+test('invalid managed secret or missing default fails closed, never uses publishable key as service role',async()=>{
+ const t=transport(),codes=[];
+ const h=createCheckoutHandler({env:env({SUPABASE_SERVICE_ROLE_KEY:undefined,SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_publishable_'+ 'p'.repeat(30)})}),fetchImpl:t.fetchImpl,now:()=>timestamp,report:code=>codes.push(code)});
+ assert.equal((await h(req())).status,503);assert.deepEqual(codes,['config_server_key_format']);assert.equal(t.calls.length,0);
+});
