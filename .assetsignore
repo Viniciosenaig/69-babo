@@ -11,3 +11,7 @@ wrangler.jsonc
 **/*.md
 tests/**
 beta-public/**
+
+# Provider integration and finance lab source must never be shipped as static files.
+supabase/**
+finance/**
