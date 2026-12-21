@@ -27,6 +27,13 @@ window.BaboProfileSocial={
  demo(){ $('socialPanel').hidden=false;let following=false;showStats(128,42,4);const button=$('followButton');button.hidden=false;button.onclick=()=>{following=!following;button.setAttribute('aria-pressed',String(following));button.textContent=following?'✓ Seguindo':'+ Seguir';showStats(128+Number(following),42,4);$('followStatus').textContent='Apenas demonstração; nenhuma conta real foi alterada.';};gallery(true);},
  async init(client,user,profile){
   $('socialPanel').hidden=false;gallery();const button=$('followButton'),status=$('followStatus');let ready=false,following=false;
+  const message=$('messageButton');
+  message.hidden=true;
+  if(user?.id&&profile.user_id&&user.id!==profile.user_id&&/^[a-z0-9_]{3,24}$/i.test(profile.username)){
+   message.href='/chat.html?u='+encodeURIComponent(profile.username.toLowerCase());
+   message.hidden=false;
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){message.hidden=true;message.removeAttribute('href');}});
+  }
   if(!user||!profile.user_id){status.textContent='Entre na conta para seguir criadores e ver estatísticas.';return;}
   const refresh=async()=>{const {data,error}=await client.rpc('babo_profile_social_stats',{target_username:profile.username});if(error||!data?.length){status.textContent='Estatísticas indisponíveis.';return false;}const s=data[0];showStats(s.followers,s.following,s.posts);return true;};
   try{ready=await refresh();if(!ready)return;if(user.id===profile.user_id){$('followingLink').disabled=false;$('followingLink').onclick=()=>location.assign('/ao-vivo.html?following=1#creatorSearch');return;}
