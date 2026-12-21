@@ -128,7 +128,17 @@
    }catch{if(!alive(userId,run)||rev!==refreshRevision)return;status=null;link=null;message='Não foi possível consultar a carteira. Nenhum crédito é confirmado nesta tela.';}
    render();
   }
-  $('wallet-refresh').addEventListener('click',()=>{if(uid&&!busy)void refresh(uid);});
+  $('wallet-refresh').addEventListener('click',async()=>{
+   if(!uid||busy)return;
+   if(status?.enabled&&status.pending?.state==='review'){
+    const who=uid,run=epoch;busy=true;message='Consultando somente o pedido de teste existente…';render();
+    let inspected=false;
+    try{await checkoutRequest(api,key,who,{action:'inspect_existing'},fetchImpl);inspected=true;}catch{}
+    if(!alive(who,run))return;
+    busy=false;await refresh(who);
+    if(alive(who,run)){message=inspected?'Consulta concluída. Pedido ainda em revisão; nenhuma nova cobrança solicitada.':'Consulta indisponível. Nenhuma nova cobrança solicitada.';render();}
+   }else await refresh(uid);
+  });
   confirm.addEventListener('change',()=>{submit.disabled=busy||!confirm.checked;});
   form.addEventListener('submit',async event=>{
    event.preventDefault();if(!uid||busy||!status?.enabled)return;
