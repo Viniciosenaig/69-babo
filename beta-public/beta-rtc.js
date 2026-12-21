@@ -1,0 +1,207 @@
+'use strict';
+(function(root){
+ const STATES=new Set(['pending','accepted','ended','declined','cancelled','expired']);
+ const CONFIG={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
+ function stopStream(stream){for(const track of stream?.getTracks?.()||[])try{track.stop();}catch{}}
+ async function browserMedia(mode,doc,sampleLabel,hardwareMixed=false){
+  if(mode==='camera'){
+   if(!root.navigator?.mediaDevices?.getUserMedia)throw Error('media unavailable');
+   const stream=await root.navigator.mediaDevices.getUserMedia({video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:15,max:24},facingMode:hardwareMixed?{ideal:'environment'}:'user'},audio:{echoCancellation:true,noiseSuppression:true}});
+   return {stream,cleanup:()=>stopStream(stream)};
+  }
+  // Real WebRTC test tracks generated locally, no camera or microphone access.
+  const canvas=doc.createElement('canvas');canvas.width=480;canvas.height=360;
+  const ctx=canvas.getContext('2d'),AC=root.AudioContext||root.webkitAudioContext;
+  if(!ctx||typeof canvas.captureStream!=='function'||!AC)throw Error('sample unsupported');
+  let video=null,audio=null,ac=null,osc=null,interval=null;
+  const cleanup=()=>{if(interval!==null)clearInterval(interval);stopStream(video);stopStream(audio);try{osc?.stop();}catch{}try{ac?.close()?.catch(()=>{});}catch{}};
+  try{
+   let frame=0;
+   const draw=()=>{frame++;ctx.fillStyle='#151020';ctx.fillRect(0,0,480,360);ctx.fillStyle='#eb4389';ctx.fillRect((frame*9)%480,0,24,360);ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.fillText('69 BABO',32,95);ctx.font='22px sans-serif';ctx.fillText('VÍDEO SINTÉTICO',32,145);if(sampleLabel){ctx.font='bold 18px sans-serif';ctx.fillText(sampleLabel,32,175);ctx.font='22px sans-serif';}ctx.fillText('Quadro '+frame,32,310);ctx.fillStyle='#bd8be8';ctx.beginPath();ctx.arc(240,225,45+Math.sin(frame/5)*12,0,Math.PI*2);ctx.fill();};
+   draw();video=canvas.captureStream(12);interval=setInterval(draw,90);
+   ac=new AC();const dest=ac.createMediaStreamDestination(),gain=ac.createGain();osc=ac.createOscillator();osc.frequency.value=sampleLabel==='Sessão 2'?660:440;gain.gain.value=.025;
+   osc.connect(gain);gain.connect(dest);osc.start();audio=dest.stream;
+   if(ac.state==='suspended')await ac.resume();
+   for(const track of audio.getAudioTracks())video.addTrack(track);
+   return {stream:video,cleanup};
+  }catch(e){cleanup();throw e;}
+ }
+ function gather(pc,timeout=6500){
+  if(pc.iceGatheringState==='complete')return Promise.resolve();
+  return new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',change);resolve();};const change=()=>{if(pc.iceGatheringState==='complete')finish();};pc.addEventListener('icegatheringstatechange',change);timer=setTimeout(finish,timeout);change();});
+ }
+ function mediaBytes(stats){
+  const counts={audio:0,video:0};
+  stats?.forEach?.(v=>{const kind=v.kind||v.mediaType,n=Number(v.bytesReceived);if(v.type==='inbound-rtp'&&!v.isRemote&&Object.hasOwn(counts,kind)&&Number.isFinite(n)&&n>0)counts[kind]+=n;});
+  return counts;
+ }
+ const receivedBoth=stats=>{const n=mediaBytes(stats);return n.audio>0&&n.video>0;};
+ const freshBoth=(next,prior)=>next.audio>prior.audio&&next.video>prior.video;
+ function createRTC(api,doc,opts={}){
+  const prefix=opts.prefix||'rtc-',syntheticOnly=opts.syntheticOnly===true,meterUI=syntheticOnly&&opts.meterEnabled===true,hardwareMixed=opts.hardwareMixed===true,hardwarePair=opts.hardwarePair===true,hardwareTest=hardwareMixed||hardwarePair,cameraOnly=hardwarePair||(hardwareMixed&&opts.cameraOnly===true);
+  const $=id=>doc.getElementById(prefix+id),panel=$('panel'),local=$('local'),remote=$('remote');
+  const actions=['request','accept','decline','cancel','end','camera','sample','mute','pause','listen','refresh',...(meterUI?['request-paid']:[])];
+  const sched=opts.scheduler||{set:(f,n)=>setTimeout(f,n),clear:id=>clearTimeout(id)};
+  const makePeer=opts.makePeer||(()=>new root.RTCPeerConnection(CONFIG));
+  const makeRemote=opts.makeRemote||(()=>new root.MediaStream());
+  const getMedia=opts.getMedia||((m)=>browserMedia(m,doc,opts.sampleLabel,hardwareTest));
+  const waitICE=opts.gather||gather;
+  const now=opts.now||(()=>Date.now());
+  let thread=null,call=null,generation=0,timer=null,busy=false,pc=null,media=null,remoteStream=null,negotiatedAt=0,appliedAnswer=false,appliedOffer=false,mode=null,gettingMedia=false,meter=null,meterGate=false,meterBalance=0,lastBytes={audio:0,video:0};
+  const valid=(t,id)=>generation===t&&!!thread&&(!id||call?.id===id);
+  const status=s=>{$('status').textContent=s;};
+  const clearTimer=()=>{if(timer!==null)sched.clear(timer);timer=null;};
+  const rpc=async(action,id=null,sdp=null,tid=thread)=>{const r=await api.rpc('beta_rtc_action',{p_thread:tid,p_action:action,p_call:id,p_sdp:sdp});if(r.error)throw r.error;return r.data;};
+  const hideAll=()=>{for(const id of actions)if(id!=='refresh')$(id).hidden=true;};
+  const disable=x=>{for(const id of actions)$(id).disabled=x||(syntheticOnly&&id==='camera')||(cameraOnly&&id==='sample')||(id==='request-paid'&&(!meterGate||meterBalance<60)); $('consent').disabled=x;};
+  const bestEnd=(tid,id)=>{if(tid&&id)rpc('end',id,null,tid).catch(()=>{});};
+  function stopLocal(){
+   const p=pc,m=media;pc=null;media=null;mode=null;negotiatedAt=0;appliedAnswer=false;appliedOffer=false;lastBytes={audio:0,video:0};
+   if(p){p.ontrack=null;p.onconnectionstatechange=null;p.oniceconnectionstatechange=null;try{p.close();}catch{}}
+   try{m?.cleanup?.();}catch{}stopStream(m?.stream);stopStream(remoteStream);remoteStream=null;
+   local.srcObject=null;remote.srcObject=null;if(hardwareTest)remote.muted=true;local.hidden=true;remote.hidden=true;$('stage').hidden=true;
+   $('mute').textContent='Silenciar mic/áudio';$('pause').textContent='Pausar vídeo';
+  }
+  function reset(){
+   const oldThread=thread,oldId=call?.id,hadMedia=!!media||!!pc||gettingMedia;generation++;clearTimer();thread=null;call=null;busy=false;gettingMedia=false;
+   stopLocal();if(hadMedia)bestEnd(oldThread,oldId);panel.hidden=true;hideAll();disable(false);$('consent').checked=false;meter=null;meterGate=false;meterBalance=0;if(meterUI){$('meter').hidden=true;$('meter').textContent='';}status('');
+  }
+  function render(result){
+   if(!result||!Object.prototype.hasOwnProperty.call(result,'call'))throw Error('invalid state');
+   const c=result.call;
+   if(c!==null&&(!c||typeof c.id!=='string'||!STATES.has(c.state)||typeof c.is_caller!=='boolean'||['my_ready','peer_ready','offer_sent','answer_sent','ack','my_connected','peer_connected'].some(k=>typeof c[k]!=='boolean')||(c.remote_sdp!==null&&typeof c.remote_sdp!=='string')))throw Error('invalid call');
+   if(call?.id&&call.id!==c?.id&&media){stopLocal();}
+   if(call&&['pending','accepted'].includes(call.state)&&(!c||!['pending','accepted'].includes(c.state)))$('consent').checked=false;
+   call=c;meter=result.meter?.paid===true?result.meter:null;meterGate=result.meter_enabled===true;meterBalance=Number.isInteger(result.meter_balance)?result.meter_balance:0;
+   panel.hidden=false;hideAll();
+   if(meterUI){
+    $('meter').hidden=!meterGate&&!meter;
+    const parts=['Saldo de teste: '+meterBalance+' moedas disponíveis.'];
+    if(meter){
+     const seconds=Number.isInteger(meter.seconds)?Math.max(0,Math.min(120,meter.seconds)):0;
+     const time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+     parts.push('Tempo confirmado: '+time+'.');
+     if(meter.held>0)parts.push('Reserva: '+meter.held+' moedas.');
+     if(c?.is_caller)parts.push((['pending','accepted'].includes(c.state)?'Consumo confirmado: ':'Débito final: ')+Number(meter.cost||0)+' moedas fictícias.');
+     else parts.push((['pending','accepted'].includes(c?.state)?'Ganho estimado: ':'Ganho final: ')+Number(meter.net||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' moedas fictícias.');
+     if(!meter.started&&['pending','accepted'].includes(c?.state))parts.push('Ainda sem cobrança: aguardando mídia dos dois perfis.');
+    }
+    $('meter').textContent=parts.join(' ');
+   }
+   if(!c||!['pending','accepted'].includes(c.state)){
+    stopLocal();$('request').hidden=false;if(meterUI)$('request-paid').hidden=!meterGate;
+    status(c?{ended:'Chamada de teste encerrada.',declined:'Convite recusado.',cancelled:'Convite cancelado.',expired:'Chamada expirada. Inicie um novo teste.'}[c.state]:'Nenhuma videochamada real em andamento.');return;
+   }
+   if(c.state==='pending'){
+    status(meter?(meterUI?(c.is_caller?'Convite tarifado enviado. Aguarde o aceite.':'Convite tarifado de teste: 30 moedas fictícias/min. Quem convidou paga.'):'Convite tarifado de teste. Abra a tela dupla para continuar.'):(c.is_caller?'Convite enviado. Aguardando o outro perfil.':'Convite de videochamada gratuita recebido. Confirme a declaração para aceitar.'));
+    if(c.is_caller)$('cancel').hidden=false;else{$('accept').textContent=meter?'Aceitar teste tarifado':'Aceitar';$('accept').hidden=!!meter&&!meterUI;$('decline').hidden=false;}return;
+   }
+   $('end').hidden=false;
+   if(meter&&!meterUI){status('Abra a tela dupla para testar a cobrança fictícia.');return;}
+   if(!media){
+    if(c.my_ready){status('Esta sessão perdeu a mídia local. Encerre e crie uma nova chamada.');return;}
+    $('camera').hidden=syntheticOnly;$('sample').hidden=cameraOnly;status(cameraOnly?'Chamada aceita. Ative a câmera e o microfone quando estiver pronto.':syntheticOnly?'Chamada aceita. Inicie a mídia sintética.':'Chamada aceita. Escolha câmera/microfone ou mídia sintética.');return;
+   }
+   $('stage').hidden=false;local.hidden=false;remote.hidden=!remoteStream?.getTracks?.().length;
+   $('mute').hidden=false;$('pause').hidden=false;$('listen').hidden=remote.hidden;
+   if(c.my_connected&&c.peer_connected)status('Transmissão confirmada nos dois perfis (relato dos navegadores).');
+   else if(c.my_connected)status('Recebendo áudio e vídeo. Aguardando confirmação do outro perfil.');
+   else if(c.peer_ready)status('Conectando áudio e vídeo diretamente…');
+   else status('Prévia local ativa. Aguardando a outra conta escolher a mídia.');
+  }
+  function schedule(t){
+   clearTimer();if(!valid(t)||panel.hidden||doc.hidden===true)return;
+   timer=sched.set(()=>{timer=null;if(valid(t)&&!busy)perform('state');},call?.state==='accepted'?2000:5000);
+  }
+  function fail(t,id,message){
+   if(!valid(t,id))return;
+   const tid=thread;stopLocal();call=null;hideAll();status(message);bestEnd(tid,id);
+  }
+  function attachPeer(t,id){
+   const p=makePeer();pc=p;remoteStream=makeRemote();for(const track of media.stream.getTracks())p.addTrack(track,media.stream);
+   p.ontrack=e=>{if(!valid(t,id)||pc!==p)return;const track=e.track;if(!remoteStream.getTracks().some(x=>x.id===track.id))remoteStream.addTrack(track);remote.srcObject=remoteStream;remote.hidden=false;$('listen').hidden=false;try{remote.play()?.catch(()=>{});}catch{}};
+   const changed=()=>{if(!valid(t,id)||pc!==p)return;const state=p.connectionState||p.iceConnectionState;if(state==='failed'||state==='disconnected'||state==='closed')fail(t,id,'A conexão direta terminou. Faça um novo teste na mesma rede ou em outro navegador.');};
+   p.onconnectionstatechange=changed;p.oniceconnectionstatechange=changed;
+   return p;
+  }
+  async function sendDescription(p,type,t,id){
+   const desc=type==='offer'?await p.createOffer():await p.createAnswer();if(!valid(t,id)||pc!==p)return;
+   await p.setLocalDescription(desc);if(!valid(t,id)||pc!==p)return;
+   await waitICE(p);if(!valid(t,id)||pc!==p)return;
+   const sdp=p.localDescription?.sdp;if(typeof sdp!=='string'||!sdp.includes('m=video ')||!sdp.includes('m=audio '))throw Error('invalid offer');
+   const next=await rpc(type,id,sdp);if(valid(t,id)&&pc===p){negotiatedAt=now();render(next);}
+  }
+  async function advance(t){
+   const c=call,p=pc;if(!c||!p||!media||c.state!=='accepted'||!c.my_ready||!c.peer_ready)return;
+   const id=c.id;
+   if(c.is_caller&&!c.offer_sent){await sendDescription(p,'offer',t,id);}
+   else if(!c.is_caller&&c.remote_sdp&&!c.answer_sent&&!appliedOffer){
+    await p.setRemoteDescription({type:'offer',sdp:c.remote_sdp});if(!valid(t,id)||pc!==p)return;appliedOffer=true;await sendDescription(p,'answer',t,id);
+   }else if(c.is_caller&&c.remote_sdp&&!c.ack&&!appliedAnswer){
+    await p.setRemoteDescription({type:'answer',sdp:c.remote_sdp});if(!valid(t,id)||pc!==p)return;appliedAnswer=true;
+    const next=await rpc('ack',id);if(valid(t,id)&&pc===p)render(next);
+   }
+   if(!valid(t,id)||pc!==p||call?.state!=='accepted')return;
+   if(negotiatedAt&&now()-negotiatedAt>30000&&!call.my_connected){fail(t,id,'A rede não completou a transmissão de áudio e vídeo. Tente outra rede ou use a mídia sintética.');return;}
+   const connected=p.connectionState==='connected'||['connected','completed'].includes(p.iceConnectionState);
+   if(call.ack&&connected&&typeof p.getStats==='function'&&(!call.my_connected||(meterUI&&meter?.started&&call.peer_connected))){
+    const stats=await p.getStats();if(!valid(t,id)||pc!==p)return;
+    const counts=mediaBytes(stats);
+    if(!call.my_connected&&receivedBoth(stats)){lastBytes=counts;const next=await rpc('connected',id);if(valid(t,id)&&pc===p)render(next);}
+    else if(meterUI&&meter?.started&&call.my_connected&&call.peer_connected&&freshBoth(counts,lastBytes)){lastBytes=counts;const next=await rpc('meter',id);if(valid(t,id)&&pc===p)render(next);}
+   }
+  }
+  async function perform(action){
+   if(!thread||panel.hidden||busy)return;
+   if(['request','request_paid','accept','accept_paid'].includes(action)&&!$('consent').checked){status('Confirme a declaração de teste antes de convidar ou aceitar.');return;}
+   if(action==='request_paid'&&(!meterUI||!meterGate||meterBalance<60)){status('São necessárias 60 moedas fictícias disponíveis para reservar o teste.');return;}
+   if(action==='accept_paid'&&(!meterUI||!meter))return;
+   const t=generation,id=call?.id||null;clearTimer();busy=true;disable(true);
+   // On end, stop capture immediately, even if the network request fails.
+   if(action==='end')stopLocal();
+   try{
+    const result=await rpc(action,['state','request','request_paid'].includes(action)?null:id);if(!valid(t))return;
+    render(result);await advance(t);
+   }catch{if(valid(t)){const had=!!media||!!pc;stopLocal();call=null;hideAll();status('Conexão ou convite indisponível. Atualize e tente novamente.');if(had)bestEnd(thread,id);}}
+   finally{if(valid(t)){busy=false;disable(false);schedule(t);}}
+  }
+  async function start(which){
+   if((cameraOnly&&which!=='camera')||(syntheticOnly&&which!=='sample')||(meter&&(!meterUI||which!=='sample')))return;
+   if(!thread||busy||call?.state!=='accepted'||call.my_ready||media||!$('consent').checked){if(thread)status('Aceite o convite e confirme a declaração antes de ativar a mídia.');return;}
+   const t=generation,id=call.id;clearTimer();busy=true;gettingMedia=true;disable(true);status(which==='camera'?'Aguardando sua permissão de câmera e microfone…':'Gerando mídia sintética…');
+   let m;
+   try{
+    m=await getMedia(which);if(!valid(t,id)){try{m.cleanup();}catch{}stopStream(m.stream);return;}
+    if(!m?.stream?.getAudioTracks?.().length||!m?.stream?.getVideoTracks?.().length)throw Error('stream missing tracks');
+    media=m;mode=which;local.srcObject=m.stream;local.muted=true;local.hidden=false;$('stage').hidden=false;try{local.play()?.catch(()=>{});}catch{}
+    attachPeer(t,id);
+    let result;if(hardwareTest){const r=await api.rpc('beta_rtc_hardware_mark_ready',{p_thread:thread,p_call:id,p_mode:hardwarePair?'camera_pair':which});if(r.error)throw r.error;result=r.data;}else result=await rpc('ready',id);if(!valid(t,id))return;
+    render(result);await advance(t);
+   }catch{
+    if(m&&m!==media){try{m.cleanup();}catch{}stopStream(m.stream);}
+    if(valid(t,id)){stopLocal();status(cameraOnly?'Não foi possível ativar câmera e microfone. Confira as permissões do navegador, encerre e tente novamente.':'Não foi possível ativar a mídia. Use o Chrome/Safari, verifique a permissão ou tente o vídeo sintético.');bestEnd(thread,id);hideAll();$('end').hidden=false;}
+   }finally{if(valid(t)){busy=false;gettingMedia=false;disable(false);schedule(t);}}
+  }
+  async function load(id){
+   reset();thread=id;const t=generation;busy=true;
+   try{const r=await api.rpc('beta_rtc_ready');if(r.error||r.data!==true||!valid(t)){if(valid(t))reset();return;}
+    if(hardwareTest){const h=await api.rpc(hardwarePair?'beta_rtc_pair_available':'beta_rtc_hardware_available');if(h.error||h.data!==true||!valid(t)){if(valid(t))reset();return;}}
+    const result=await rpc('state');if(valid(t))render(result);
+   }catch{if(valid(t))reset();}finally{if(valid(t)){busy=false;disable(false);schedule(t);}}
+  }
+  for(const name of ['request','accept','decline','cancel','end'])$(name).addEventListener('click',()=>{if(!$(name).hidden)return perform(name==='accept'&&meter?'accept_paid':name);});
+  if(meterUI)$('request-paid').addEventListener('click',()=>{if(!$('request-paid').hidden&&!$('request-paid').disabled)return perform('request_paid');});
+  $('refresh').addEventListener('click',()=>perform('state'));
+  for(const name of ['camera','sample'])$(name).addEventListener('click',()=>{if(!$(name).hidden)return start(name);});
+  $('mute').addEventListener('click',()=>{if(!media)return;const tracks=media.stream.getAudioTracks();const enable=tracks.every(x=>!x.enabled);for(const x of tracks)x.enabled=enable;$('mute').textContent=enable?'Silenciar mic/áudio':'Ativar mic/áudio';});
+  $('pause').addEventListener('click',()=>{if(!media)return;const tracks=media.stream.getVideoTracks();const enable=tracks.every(x=>!x.enabled);for(const x of tracks)x.enabled=enable;$('pause').textContent=enable?'Pausar vídeo':'Retomar vídeo';});
+  $('listen').addEventListener('click',async()=>{if(!remote.srcObject)return;remote.muted=false;try{await remote.play();}catch{status('Toque novamente para iniciar a reprodução.');}});
+  function background(){
+   clearTimer();if(media||pc||gettingMedia){const oldThread=thread,oldId=call?.id;generation++;busy=false;gettingMedia=false;stopLocal();call=null;hideAll();disable(false);status('A transmissão foi interrompida ao sair da tela. Atualize para começar de novo.');bestEnd(oldThread,oldId);}
+  }
+  doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden===true)background();else if(thread&&!busy&&!panel.hidden)perform('state');});
+  root.addEventListener?.('pagehide',background);
+  reset();return {reset,load};
+ }
+ if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG};else root.BaboBetaRTC={mount:createRTC};
+})(typeof window==='object'?window:globalThis);

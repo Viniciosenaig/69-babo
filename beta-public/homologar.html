@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b17"><meta name="robots" content="noindex,nofollow,noarchive">
+<title>69 BABO · Teste de videochamada dupla</title>
+<link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/beta.css"><link rel="stylesheet" href="/beta-dual-rtc.css">
+<script src="/supabase.js" defer></script><script src="/beta-rtc.js" defer></script><script src="/beta-dual-rtc.js" defer></script>
+</head>
+<body class="dual-page">
+<header class="dual-top"><a class="brand" href="/?sessao=1">69 <strong>BABO</strong></a><a href="/?sessao=1">Voltar ao beta</a></header>
+<main class="dual-main">
+<h1>Videochamada dupla</h1>
+<p><a href="/homologar-camera">Testar câmera e microfone em um aparelho (grátis)</a></p>
+<p class="dual-intro">Teste as duas contas nesta mesma tela. As imagens e os sons são gerados pelo navegador, sem câmera, microfone, gravação ou dinheiro real.</p>
+<div class="dual-setup card">
+ <p id="dual-status" role="status" aria-live="polite">Verificando as duas sessões…</p>
+ <div class="dual-session-links"><a id="dual-link-1" href="/?sessao=1">Entrar na sessão 1</a><a id="dual-link-2" href="/?sessao=2">Entrar na sessão 2</a></div>
+ <button type="button" id="dual-refresh" class="secondary">Verificar sessões novamente</button>
+</div>
+<ol class="dual-steps"><li>Confirme o teste nas duas contas.</li><li>Escolha <strong>Convidar teste tarifado</strong> em uma conta; aceite na outra.</li><li>Toque em <strong>Iniciar mídia de teste</strong> nas duas contas e aguarde a confirmação.</li></ol>
+<p class="tip">Não troque de aplicativo durante o teste. A chamada é direta; o teste tarifado custa 30 moedas fictícias/min, por até 2 minutos de mídia confirmada, dentro do limite de 3 minutos e pode revelar o endereço de rede ao outro perfil e ao servidor de conexão.</p>
+<div id="dual-grid" class="dual-grid" hidden></div>
+<template id="dual-template">
+ <article class="dual-card card">
+  <h2 data-rtc="name"></h2>
+  <section data-rtc="panel" hidden>
+   <p data-rtc="meter" class="dual-meter" hidden></p>
+   <p data-rtc="status" class="dual-call-status" role="status" aria-live="polite"></p>
+   <label class="check dual-check"><input data-rtc="consent" type="checkbox"> Aceito mídia sintética sem gravação; no teste tarifado, quem convida reserva 60 moedas fictícias e paga só o tempo confirmado.</label>
+   <div data-rtc="stage" class="dual-stage" hidden>
+    <div><video data-rtc="remote" autoplay muted playsinline hidden></video><span>Recebendo</span></div>
+    <div><video data-rtc="local" autoplay muted playsinline hidden></video><span>Enviando</span></div>
+   </div>
+   <div class="dual-action-grid">
+    <button data-rtc="request" type="button" hidden>Convidar gratuito</button>
+    <button data-rtc="request-paid" type="button" hidden>Convidar teste tarifado</button>
+    <button data-rtc="accept" type="button" hidden>Aceitar</button>
+    <button data-rtc="decline" type="button" class="secondary" hidden>Recusar</button>
+    <button data-rtc="cancel" type="button" class="secondary" hidden>Cancelar</button>
+    <button data-rtc="camera" type="button" hidden disabled aria-hidden="true">Indisponível</button>
+    <button data-rtc="sample" type="button" hidden>Iniciar mídia de teste</button>
+    <button data-rtc="listen" type="button" class="secondary" hidden>Ouvir áudio</button>
+    <button data-rtc="mute" type="button" class="secondary" hidden>Silenciar áudio</button>
+    <button data-rtc="pause" type="button" class="secondary" hidden>Pausar vídeo</button>
+    <button data-rtc="end" type="button" class="call-lab-end" hidden>Encerrar</button>
+    <button data-rtc="refresh" type="button" class="secondary">Atualizar chamada</button>
+   </div>
+  </section>
+ </article>
+</template>
+<noscript>Ative o JavaScript para testar.</noscript>
+</main>
+</body>
+</html>
