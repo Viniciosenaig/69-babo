@@ -80,3 +80,9 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] 210/210 testes da candidata (16 novos) e 41/41 testes separados de referência do beta. Consulta dos 13 IDs do catálogo privado e portões fechados do oficial.
 - [ ] Integrar ingestão isolada ao armazenamento e à verificação independente de consentimento, moderação e identidade; implementar autorização persistente, entrega, reversões e concorrência. A inspeção FFprobe não equivale a segurança integral ou comprovação de conteúdo.
 - [ ] Homologar WebRTC com dois aparelhos reais; o browser local não iniciou por falta do executável Chromium. A chamada/saldo no novo ensaio são inteiramente fictícios.
+
+### Armazenamento privado — candidata (21/12/2026)
+- [x] Conferidos limites e tipos dos três buckets privados oficiais; entrega continua fechada. Restrição de áudio oficial (10 MiB, MP3/Ogg/WebM) separada do laboratório WAV.
+- [x] Implementados armazenamento local imutável de amostras, fronteira HTTP privada e adaptador autenticado candidato do Storage; 228/228 testes locais (18 novos), incluindo dois clientes HTTP locais com acesso distinto.
+- [ ] Rascunho SQL do descriptor não aplicado; integrar autorização confiável, Storage privado real e RLS por recibo/consentimento, verificar identidade e moderação, investigar limites de desempenho e corridas antes da abertura. Avaliar fluxo separado de áudio gratuito.
+- [ ] Confirmar playback e chamadas em Android/iPhone, não homologados por HTTP local.
