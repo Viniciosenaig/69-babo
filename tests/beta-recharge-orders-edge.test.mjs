@@ -168,3 +168,18 @@ test('inspection cannot search without existing scoped pending review',async()=>
  assert.equal((await h(req({action:'inspect_existing'}))).status,409);
  assert.ok(!t.calls.some(c=>c.path==='/v1/orders'));
 });
+test('inspection reports only agreeing non-secret numeric application ID on verified sandbox order',async()=>{
+ const reports=[],returnedApp='56789',record={...created,integration_data:{application_id:returnedApp}};
+ const pending={orderId:order,state:'review',priceCents:599};
+ const fx=transport({preflight:{mode:'sandbox',eligible:true,enabled:true,pending,history:[{orderId:order,createdAt:new Date(timestamp-1000).toISOString()}]}});
+ const fetchImpl=async(url,options)=>{
+  const u=new URL(url);
+  if(u.pathname==='/v1/orders')return json({data:[{id:providerOrder,external_reference:order,integration_data:{application_id:returnedApp}}],paging:{total:1}});
+  if(u.pathname==='/v1/orders/'+providerOrder)return json(record);
+  return fx.fetchImpl(url,options);
+ };
+ const h=createCheckoutHandler({env:env(),fetchImpl,now:()=>timestamp,report:x=>reports.push(x)});
+ assert.equal((await h(req({action:'inspect_existing'}))).status,202);
+ assert.ok(reports.includes('inspection_verified_application_'+returnedApp));
+ assert.ok(!reports.join(' ').includes(providerOrder));
+});
