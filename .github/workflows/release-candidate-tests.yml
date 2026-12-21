@@ -15,5 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Ensure media probe is available for isolated synthetic fixtures
+        run: command -v ffprobe >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Test all reference models and release safeguards
         run: node --test tests/*.test.cjs tests/*.test.mjs

@@ -15,3 +15,6 @@ beta-public/**
 # Provider integration and finance lab source must never be shipped as static files.
 supabase/**
 finance/**
+
+# Server-only ingestion/rehearsal code is not a static web asset.
+server/**

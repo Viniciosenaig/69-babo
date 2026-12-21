@@ -74,3 +74,9 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Adaptado o ciclo de atualização e invalidação do beta ao cliente oficial, com sincronização restrita a sessões autorizadas em primeiro plano, rascunho durante atualização normal, retirada de consentimento, limpeza de interface na perda de acesso e isolamento de conta/conversa.
 - [x] 194/194 testes Node locais, incluindo 11 novos; detalhes e limites em CHAT-MEDIA-RELEASE.md.
 - [ ] Homologar com duas contas em um ambiente isolado; manter o portão oficial desligado. Mídia, áudio, chamadas, presentes e pagamentos reais não foram integrados nesta rodada.
+
+### Ensaio isolado — fotos, vídeos, áudio, presentes e chamadas (21/12/2026)
+- [x] Inspeção dos bytes e SHA-256 de arquivos sintéticos de foto/vídeo/áudio no worker local candidato; protocolo de mediação de presentes e ciclo de chamadas em memória.
+- [x] 210/210 testes da candidata (16 novos) e 41/41 testes separados de referência do beta. Consulta dos 13 IDs do catálogo privado e portões fechados do oficial.
+- [ ] Integrar ingestão isolada ao armazenamento e à verificação independente de consentimento, moderação e identidade; implementar autorização persistente, entrega, reversões e concorrência. A inspeção FFprobe não equivale a segurança integral ou comprovação de conteúdo.
+- [ ] Homologar WebRTC com dois aparelhos reais; o browser local não iniciou por falta do executável Chromium. A chamada/saldo no novo ensaio são inteiramente fictícios.

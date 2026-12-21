@@ -79,7 +79,7 @@ test('official frontend uses the official project only, without beta endpoint or
 });
 test('release prevents public deployment of isolated beta, SQL, tests and provider source',()=>{
   const ignore=read('.assetsignore').split(/\r?\n/);
-  for(const rule of ['beta-public/**','**/*.sql','**/*.md','tests/**','supabase/**','finance/**','.env*','.git/**'])assert.ok(ignore.includes(rule),rule);
+  for(const rule of ['beta-public/**','**/*.sql','**/*.md','tests/**','supabase/**','finance/**','server/**','.env*','.git/**'])assert.ok(ignore.includes(rule),rule);
 });
 test('account, media and admin routes explicitly opt out of browser HTTP cache',()=>{
   const headers=read('_headers');
