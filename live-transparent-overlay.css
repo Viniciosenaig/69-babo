@@ -55,3 +55,8 @@ body[data-babo-page="live"][data-babo-redesign="aurora"]:has(#giftPanel:not([hid
 body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel .gift .gift-icon-row .gift-count{
  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
 }
+/* A fine outline marks the typing field without covering the video. */
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #message{
+ background:transparent!important;border:1px solid rgba(255,255,255,.68)!important;
+ border-radius:999px!important;padding:5px 10px!important;
+}
