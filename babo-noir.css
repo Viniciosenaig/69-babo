@@ -1,0 +1,94 @@
+/* BABO Noir — original editorial art, quiet chrome, real media first.
+   This layer deliberately leaves the approved live player and all behavior alone. */
+:root {
+  --noir-bg: #100d1b;
+  --noir-surface: #1d1729;
+  --noir-edge: #49344f;
+  --noir-rose: #ff9bc9;
+  --noir-gold: #f6d2ae;
+  --babo-page-wallpaper:
+    radial-gradient(ellipse at 94% 0%, #ac347d65, transparent 52%),
+    radial-gradient(ellipse at 4% 50%, #5136a460, transparent 64%),
+    radial-gradient(ellipse at 92% 100%, #ab397b40, transparent 55%),
+    linear-gradient(150deg,#18132d,#100d1b 48%,#21142e);
+}
+html:root:not(.babo-auth-pending){background:var(--noir-bg)!important}
+html:root:not(.babo-auth-pending) body[data-babo-redesign="aurora"]{
+  color:#fbf4ff;
+}
+body[data-babo-redesign="aurora"] :is(h1,h2){letter-spacing:-.035em}
+body[data-babo-redesign="aurora"] :is(a,button,input,textarea,select):focus-visible{
+  outline:2px solid #ffcce6;outline-offset:3px;
+}
+body[data-babo-redesign="aurora"] :is(.card,.tile,.account-workspace,.identity-card,.conversation-row,.creator-links){
+  border-color:var(--noir-edge)!important;
+  box-shadow:0 8px 24px #08050d24!important;
+}
+/* Art is a backdrop for honest editorial/empty states only, never a fake live. */
+body[data-babo-page="home"] .home-live-showcase:has(#homeLiveStatus:not([hidden])) {
+  position:relative;isolation:isolate;min-height:clamp(208px,35vw,300px);
+  padding:clamp(16px,4vw,32px)!important;
+  display:flex!important;flex-direction:column;justify-content:flex-end;gap:12px;
+  background:
+    linear-gradient(90deg,#110d20f5 0%,#110d20cf 38%,#110d202a 100%),
+    linear-gradient(0deg,#100c19e8,transparent 70%),
+    url('/babo-noir.webp') center right/cover no-repeat!important;
+  border:1px solid #815572!important;border-radius:22px!important;
+  box-shadow:0 16px 42px #08051155!important;
+}
+body[data-babo-page="home"] .home-live-showcase:has(#homeLiveStatus:not([hidden])) .home-live-heading{
+  justify-content:space-between;align-items:center;
+}
+body[data-babo-page="home"] .home-live-showcase:has(#homeLiveStatus:not([hidden])) #homeLiveTitle{
+  font-size:clamp(27px,6vw,44px);line-height:1.06;max-width:72%;color:#fff4fb!important;
+}
+body[data-babo-page="home"] .home-live-showcase:has(#homeLiveStatus:not([hidden])) #homeLiveStatus{
+  max-width:420px;background:transparent!important;border:0!important;padding:0!important;
+  color:#f0e5f4!important;font-size:14px;line-height:1.55;box-shadow:none!important;margin:0!important;
+}
+body[data-babo-page="home"] .home-live-heading .see{color:#ffd6e8!important;white-space:nowrap}
+body[data-babo-page="home"] #homeLiveCards:not([hidden]) .home-live-card{
+  border-radius:18px!important;border-color:#65435f!important;overflow:hidden;
+}
+body[data-babo-page="home"] #novidades .rail-profile,
+body[data-babo-page="explore"] #discover .rail-profile{
+  background:linear-gradient(145deg,#2a203c,#181424)!important;
+  border:1px solid #624461!important;border-radius:18px!important;
+}
+body[data-babo-page="home"] .app-install{background:#1c1629e8!important;border-color:#4f385b!important}
+body[data-babo-page="explore"] .discover-hero,
+body[data-babo-page="area"] .ob-area-hero{
+  background:linear-gradient(90deg,#171126f5 0%,#171126ce 54%,#17112648),url('/babo-noir.webp') center right/cover no-repeat!important;
+  border:1px solid #684461!important;border-radius:20px!important;
+  padding:clamp(18px,4vw,28px)!important;box-shadow:none!important;
+}
+body[data-babo-page="explore"] .discover-hero h1,
+body[data-babo-page="area"] .ob-area-hero h1{color:#fff4fb!important;font-size:clamp(29px,6vw,44px)}
+body[data-babo-page="explore"] .explore-tabs a[aria-current="page"] {
+  background:#4b244e!important;border-color:#bd709b!important;color:#ffe9f4!important;
+}
+body[data-babo-page="profile"] .identity-card .identity-cover{
+  background:linear-gradient(90deg,#16102272,#25162e1a),url('/babo-noir.webp') center right/cover no-repeat!important;
+  min-height:clamp(112px,24vw,180px)!important;
+}
+body[data-babo-page="wallet"] .wallet-balance{
+  background:linear-gradient(100deg,#21172cf5,#21172c9c),url('/babo-noir.webp') center right/cover no-repeat!important;
+  border-color:#825b72!important;
+}
+body[data-babo-page="wallet"] .wallet-balance strong{color:var(--noir-gold)!important}
+body[data-babo-page="chat"] :is(.conversation-row,.thread-head,.compose){background:#20192de8!important;border-color:#48324e!important}
+body[data-babo-page="chat"] .mine .message-bubble{background:#59304e!important;border-color:#845375!important}
+body[data-babo-redesign="aurora"] nav[aria-label="Navegação principal"]{
+  background:#171224f2!important;border-color:#644461!important;box-shadow:0 -8px 30px #0c071c44!important;
+}
+body[data-babo-redesign="aurora"] nav[aria-label="Navegação principal"] a:is(.active,[aria-current]){
+  color:#ffabd0!important;
+}
+body[data-babo-redesign="aurora"] nav[aria-label="Navegação principal"] a:is([href="/ao-vivo.html"],[href="/live.html?studio=1"]) b{
+  background:linear-gradient(135deg,#ed478b,#a949c1)!important;border-radius:12px!important;
+}
+@media(max-width:360px){
+ body[data-babo-page="home"] .home-live-showcase:has(#homeLiveStatus:not([hidden])){padding:15px!important}
+ body[data-babo-page="home"] .home-live-showcase:has(#homeLiveStatus:not([hidden])) .home-live-heading{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){body[data-babo-redesign="aurora"] *{scroll-behavior:auto!important}}
