@@ -49,7 +49,12 @@ body[data-babo-page="home"] .home-live-status, body[data-babo-page="home"] .app-
  background:linear-gradient(142deg,#392447e8,#261a43e6)!important;
  border-color:#d893c95c!important;
 }
-body[data-babo-page="home"] .rail-profile{background:#231a3bcd!important;border-color:#8d6db037!important}
+/* Home highlights: identity circles and labels sit directly on the page background. */
+body[data-babo-page="home"] #novidades .rail-profile,
+body[data-babo-page="home"] #novidades .rail-profile:hover,
+body[data-babo-page="home"] #novidades .rail-profile:focus-visible{
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
 body[data-babo-page="home"] .story-ring{background:conic-gradient(#e97db4,#a586f5,#59457e,#e5a16c,#e97db4)!important;border-color:#bd9cd0!important;box-shadow:0 0 12px #af70d52e!important}
 
 body[data-babo-page="home"] header.topbar{border-bottom:1px solid #e880c5a1!important;box-shadow:0 3px 18px #9a3ad644!important}
