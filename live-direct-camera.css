@@ -23,3 +23,17 @@ body.studio-preparing #studioDialog #studioGo{font-size:14px;min-height:42px;mar
 body.studio-preparing #liveStage :is(.live-top,.overlay-bottom,.support-strip,#liveMenu,#studioLiveMeta){visibility:hidden!important}
 body.studio-preparing #liveStage.camera-on #localVideo{visibility:visible!important}
 @media(max-height:520px){body.studio-preparing #studioDialog{max-height:72dvh}}
+
+/* Five-second start countdown is centered over the already-visible local camera. */
+#studioCountdown[hidden]{display:none!important}
+body.studio-preparing #studioDialog[data-countdown="true"]{
+ top:50%;bottom:auto;left:50%;transform:translate(-50%,-50%);
+ width:min(310px,calc(100% - 36px));max-height:80dvh;
+ background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;text-align:center;
+}
+#studioDialog[data-countdown="true"] #studioForm{display:none!important}
+#studioCountdown{display:flex;flex-direction:column;align-items:center;gap:10px;color:white;text-shadow:0 2px 12px #000}
+#studioCountdown p{margin:0;font-weight:800;font-size:19px}
+#studioCountdownNumber{display:grid;place-items:center;width:130px;height:130px;border:2px solid #ff8fb9;border-radius:50%;background:#160b23a6;font-size:88px;line-height:1;font-weight:900;color:#fff;box-shadow:0 0 30px #f44c8870}
+#studioCountdown small{font-size:12px}
+#studioCountdownCancel{min-height:44px;padding:9px 24px;border-radius:22px;border:1px solid #ffe0ee75;background:#170d26e8;color:white;font-size:14px}

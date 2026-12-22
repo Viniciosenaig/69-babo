@@ -65,10 +65,10 @@ body[data-babo-page] nav[aria-label="Navegação principal"] a,body[data-babo-re
 body[data-babo-page] nav[aria-label="Navegação principal"] a:is(.active,[aria-current]),body[data-babo-redesign="aurora"] nav[aria-label="Navegação principal"] a:is(.active,[aria-current]){
  color:#f78eb7!important;background:transparent!important;box-shadow:none!important;
 }
-body[data-babo-page] nav[aria-label="Navegação principal"] a[href="/ao-vivo.html"] b,body[data-babo-redesign="aurora"] nav[aria-label="Navegação principal"] a[href="/ao-vivo.html"] b{
+body[data-babo-page] nav[aria-label="Navegação principal"] a:is([href="/ao-vivo.html"],[href="/live.html?studio=1"]) b,body[data-babo-redesign="aurora"] nav[aria-label="Navegação principal"] a:is([href="/ao-vivo.html"],[href="/live.html?studio=1"]) b{
  width:31px!important;height:30px!important;border-radius:10px!important;background:#a73764!important;color:white!important;box-shadow:none!important;
 }
-body[data-babo-page] nav[aria-label="Navegação principal"] a[href="/ao-vivo.html"][aria-current] b{background:#da4785!important}
+body[data-babo-page] nav[aria-label="Navegação principal"] a:is([href="/ao-vivo.html"],[href="/live.html?studio=1"])[aria-current] b{background:#da4785!important}
 body[data-babo-page] nav[aria-label="Navegação principal"] a b svg{width:22px;height:22px;stroke-width:1.7}
 body[data-babo-redesign="aurora"][data-babo-page="chat"] :is(.conversation-row,.thread-head,.compose){background:#16141d!important;border-color:#302935!important;box-shadow:none!important}
 body[data-babo-redesign="aurora"][data-babo-page="chat"] .messages{background:#0b0b11!important}
