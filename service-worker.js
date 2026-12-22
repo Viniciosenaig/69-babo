@@ -1,5 +1,5 @@
-const CACHE='69-babo-v17';
-const ASSETS=['/theme.css','/premium-ui.css','/babo-refined.css','/discovery-refined.css','/live-chat-refined.css','/creator-refined.css','/account-refined.css','/babo-art.css','/social-ui.css','/mobile-entry.css','/app-install.js','/manifest.webmanifest','/icon.svg','/icon-180.png','/icon-192.png','/icon-512.png','/favicon.ico'];
+const CACHE='69-babo-v18';
+const ASSETS=['/theme.css','/premium-ui.css','/babo-refined.css','/discovery-refined.css','/live-chat-refined.css','/creator-refined.css','/account-refined.css','/home-brand.css','/babo-header-logo.svg','/launch-splash.js','/Logo%20neon%20%E2%80%9C69%20BABO%E2%80%9D%20com%20coroa%20e%20LIVE.png','/babo-art.css','/social-ui.css','/mobile-entry.css','/app-install.js','/manifest.webmanifest','/icon.svg','/icon-180.png','/icon-192.png','/icon-512.png','/favicon.ico'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

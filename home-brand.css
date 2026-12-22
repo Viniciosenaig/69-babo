@@ -1,0 +1,24 @@
+/* Approved full-width home header. Only the homepage loads this sheet. */
+body[data-babo-page="home"] header.topbar{isolation:isolate!important;position:relative!important;background:#100b15!important;overflow:visible!important}
+body[data-babo-page="home"] header.topbar::before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:0;background:linear-gradient(90deg,#160b1a0a,#0a071470 68%),url('/babo-header-logo.svg') center/min(100%,1000px) 100% no-repeat}
+body[data-babo-page="home"] header.topbar .brand-cover img{opacity:0!important}
+body[data-babo-page="home"] header.topbar .top-actions .icon-btn,body[data-babo-page="home"] header.topbar #accountModules summary{background:#100d17d8!important;border:1px solid #8f577b70!important}
+body[data-babo-page="home"] header.topbar #homeAccount{background:#1a1424dc!important;border:1px solid #cb76a797!important;color:#f9e5f4!important}
+/* More room for the brand artwork at the narrowest usable viewport. */
+@media(max-width:339px){body[data-babo-page="home"] header.topbar::before{background-size:100% 100%,86% 100%;background-position:center,left center}}
+/* In-app cold-start artwork, never a blocking loading screen. */
+#baboLaunchSplash[hidden]{display:none!important}
+#baboLaunchSplash{
+ position:fixed;inset:0;z-index:2147482000;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;
+ overflow:hidden;pointer-events:none;color:#f7eff7;
+ background:radial-gradient(ellipse at 48% 45%,#38102e 0%,#1b0e24 36%,#0b0a12 76%);
+}
+#baboLaunchSplash::before, #baboLaunchSplash::after{content:"";position:absolute;pointer-events:none;border-radius:50%;z-index:-1}
+#baboLaunchSplash::before{width:min(112vw,82vh);aspect-ratio:1;border:1px solid #d566ad72;box-shadow:0 0 80px #ac2b7345,inset 0 0 65px #9a426130;transform:rotate(-14deg)}
+#baboLaunchSplash::after{width:min(142vw,102vh);aspect-ratio:1;border:1px solid #b57baf26;box-shadow:0 0 90px #71165c20}
+#baboLaunchSplash .launch-content{width:100%;min-width:0;height:100%;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:0}
+#baboLaunchSplash img{display:block;width:min(128vw,1100px);max-width:none;height:auto;object-fit:contain;filter:drop-shadow(0 12px 35px #dc2b8c45)}
+#baboLaunchSplash .launch-caption{margin-top:24px;letter-spacing:.3em;font:600 11px/1.5 system-ui,sans-serif;color:#e5b9d3;text-align:center;padding:0 14px}
+#baboLaunchSplash .launch-caption::after{display:block;content:"";width:40px;height:1px;background:#dfb86c;margin:18px auto 0}
+#baboLaunchSplash.launch-leaving{opacity:0;transition:opacity .16s ease}
+@media(prefers-reduced-motion:reduce){#baboLaunchSplash.launch-leaving{transition:none}}
