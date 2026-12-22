@@ -1,0 +1,90 @@
+/* BABO · avatar frames. Pure decoration: no badges, role changes or fabricated photos. */
+:root {
+  --frame-rose:#ffaad8;
+  --frame-purple:#8d67ff;
+  --frame-gold:#ffdb9f;
+  --frame-aqua:#8bebf7;
+  --frame-gradient:conic-gradient(from 215deg,#f5b5fd,#9672ff 22%,#ff83c8 48%,#ffe0b2 65%,#e475bf 85%,#f5b5fd);
+}
+body[data-babo-page][data-babo-redesign] :is(.avatar,.rail-avatar,.home-live-avatar,.host-avatar,.live-comment-avatar,.viewer-row-avatar,.reference-viewer-avatar,.reference-gift-avatar),
+body .portrait .avatar-mark {
+  --frame-width:2px;
+  position:relative;
+  isolation:isolate;
+  border-radius:50%!important;
+  overflow:hidden;
+  border:1px solid #c180b9!important;
+  box-shadow:0 0 0 1px #1a0d2b,0 0 0 2px #e79bdc57,0 0 11px #bc5ffb3c!important;
+}
+body[data-babo-page][data-babo-redesign] :is(.avatar,.rail-avatar,.home-live-avatar,.host-avatar,.live-comment-avatar,.viewer-row-avatar,.reference-viewer-avatar,.reference-gift-avatar)::after,
+body .portrait .avatar-mark::after {
+  content:"";
+  position:absolute;
+  z-index:4;
+  pointer-events:none;
+  inset:0;
+  border-radius:50%;
+  border:1px solid #f4bbd9;
+  box-sizing:border-box;
+}
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)) {
+ body[data-babo-page][data-babo-redesign] :is(.avatar,.rail-avatar,.home-live-avatar,.host-avatar,.live-comment-avatar,.viewer-row-avatar,.reference-viewer-avatar,.reference-gift-avatar)::after,
+ body .portrait .avatar-mark::after {
+   border:0;
+   padding:var(--frame-width);
+   background:var(--frame-gradient);
+   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+   -webkit-mask-composite:xor;
+   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+   mask-composite:exclude;
+ }
+}
+body[data-babo-page][data-babo-redesign] :is(.avatar,.rail-avatar,.home-live-avatar,.host-avatar,.live-comment-avatar,.viewer-row-avatar,.reference-viewer-avatar,.reference-gift-avatar) img {
+  border-radius:50%!important;object-fit:cover;
+}
+body[data-babo-page="profile"][data-babo-redesign] #profileCard #avatar,
+body[data-babo-page="area"][data-babo-redesign] .account-overview .avatar {
+  --frame-width:3px;
+  border:1px solid #f6bfdc!important;
+  box-shadow:0 0 0 2px #160d24,0 0 0 3px #f0b9e2a0,0 0 22px #c75de04d!important;
+}
+body[data-babo-page="home"] .story-ring {
+  padding:2px!important;
+  background:var(--frame-gradient)!important;
+  box-shadow:0 0 0 2px #171021,0 0 0 3px #d38be65c,0 0 12px #b74de24a!important;
+}
+body[data-babo-page="home"] .story-ring .story-face {border-radius:50%!important}
+body[data-babo-page="home"] #novidades .rail-profile .rail-avatar,
+body[data-babo-page="explore"] #discover .rail-profile .rail-avatar {
+  --frame-width:2px;
+  box-shadow:0 0 0 1px #1a0d2b,0 0 0 2px #ed9cdb85,0 0 13px #b751e344!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage :is(.host-avatar,.live-comment-avatar,.reference-viewer-avatar,.reference-gift-avatar){
+  --frame-width:1.5px;
+  border:1px solid #f3b7e0!important;
+  box-shadow:0 0 0 1px #271138a0,0 0 7px #ea7bd54d!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .host-avatar {
+  --frame-width:2px;
+  box-shadow:0 0 0 1px #271138a0,0 0 0 2px #e9a9ef66,0 0 9px #ea7bd55e!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side .reference-viewer-avatar {
+  background:#261a3b70!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #supportRanks button span {
+  box-shadow:0 0 0 1px #160c237f,0 0 5px #e8b6fc4d!important;
+  border-width:1.5px!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #supportRanks button:nth-child(1) span {border-color:var(--frame-gold)!important;box-shadow:0 0 0 1px #613e335e,0 0 6px #ffd79660!important;}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #supportRanks button:nth-child(2) span {border-color:var(--frame-aqua)!important;}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #supportRanks button:nth-child(3) span {border-color:#f0a280!important;}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #supportRanks button:nth-child(4) span {border-color:#cc9df8!important;}
+/* Existing verified owner styling only; never create a status from a visual frame. */
+body[data-babo-page][data-babo-redesign] :is(.owner-account .avatar,.owner-live-comment .live-comment-avatar) {
+  --frame-gradient:conic-gradient(from 220deg,#d38742,#fff1be,#f3b55c,#fff6d0,#d38742);
+  border-color:#f7d28a!important;
+  box-shadow:0 0 0 1px #281825,0 0 0 2px #e4b66899,0 0 10px #e5b95a55!important;
+}
+body[data-babo-page][data-babo-redesign] :is(.host-avatar,.live-comment-avatar,.reference-viewer-avatar,.avatar):focus-visible {
+  outline:2px solid white!important;outline-offset:3px;
+}
