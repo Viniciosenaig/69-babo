@@ -32,8 +32,7 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage.camera-on::b
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage :is(.live-top,.overlay-bottom) :is(button,a,input):focus-visible{
  outline:2px solid #fff4fa!important;outline-offset:2px;
 }
-/* The gift picker is an overlay, too: retain artwork and price labels, not cards. */
-body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel,
+/* Gift artwork and price labels sit on a softly tinted, outlined shelf. */
 body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #gifts .gift,
 body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #gifts .gift .gift-icon-row,
 body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #closeGifts{
@@ -48,9 +47,21 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel .gift:focus-
 body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #closeGifts:focus-visible{
  outline:2px solid #fff4fa!important;outline-offset:1px;
 }
-/* Do not layer chat and typing controls behind the now-transparent gift shelf. */
-body[data-babo-page="live"][data-babo-redesign="aurora"]:has(#giftPanel:not([hidden])) #liveStage .overlay-bottom{
- visibility:hidden!important;pointer-events:none!important;
+/* Give the shelf its own row so the camera, comments and composer stay visible. */
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .overlay-bottom:has(#giftPanel:not([hidden])){
+ grid-template-areas:"chat chat" "gifts gifts" "composer react" "status status";
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #giftPanel{
+ grid-area:gifts;position:relative!important;inset:auto!important;
+ transform:none!important;justify-self:end;margin:0!important;
+ width:min(100%,340px)!important;height:min(30dvh,210px)!important;max-height:30dvh!important;
+ background:rgba(35,19,49,.25)!important;border:1px solid rgba(255,255,255,.68)!important;
+ border-radius:18px!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ overflow:hidden!important;
+}
+@media(max-height:480px){
+ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .overlay-bottom:has(#giftPanel:not([hidden])) #chat{max-height:12dvh}
 }
 body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel .gift .gift-icon-row .gift-count{
  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
