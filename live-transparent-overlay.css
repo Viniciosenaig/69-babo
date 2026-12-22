@@ -1,0 +1,57 @@
+/* Camera controls float over the image: no cards, pills or dark glass. */
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage :is(
+ .live-top,.host-identity,.host-info,.support-strip,#supportRanks,#supportRanks button,
+ #supportRanks button span,#hostToggle,.exit-live,#viewerToggle,#liveFollow,
+ #liveFollow[aria-pressed="true"],.live-demo-indicator,#mode,.overlay-bottom,
+ .chat,#form,#form #message,#form #openGifts,#form button[type="submit"],.live-actions,#likeLive,
+ #studioLiveMeta,#studioLiveMeta button
+){
+ background:transparent!important;border-color:transparent!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #chat :is(.live-comment-line,.owner-live-comment,.owner-live-entry,.owner-signature-role,.owner-signature-seal),
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form button{
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #message::placeholder{color:#fff!important;opacity:.95}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage :is(.live-top,.overlay-bottom,#studioLiveMeta){
+ text-shadow:0 1px 3px #000,0 0 4px #000;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #message,
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form button,
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #likeLive{
+ text-shadow:0 1px 3px #000,0 0 4px #000;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #openGifts svg{
+ filter:drop-shadow(0 1px 2px #321025);width:25px;height:25px;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage.camera-on::before{
+ background:none!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage :is(.live-top,.overlay-bottom) :is(button,a,input):focus-visible{
+ outline:2px solid #fff4fa!important;outline-offset:2px;
+}
+/* The gift picker is an overlay, too: retain artwork and price labels, not cards. */
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel,
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #gifts .gift,
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #gifts .gift .gift-icon-row,
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #closeGifts{
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel::after{content:none!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel :is(.drawer-head,.gift strong,.gift small,.gift-count){
+ text-shadow:0 1px 3px #000,0 0 4px #000;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel .gift:focus-visible,
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #closeGifts:focus-visible{
+ outline:2px solid #fff4fa!important;outline-offset:1px;
+}
+/* Do not layer chat and typing controls behind the now-transparent gift shelf. */
+body[data-babo-page="live"][data-babo-redesign="aurora"]:has(#giftPanel:not([hidden])) #liveStage .overlay-bottom{
+ visibility:hidden!important;pointer-events:none!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel .gift .gift-icon-row .gift-count{
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
