@@ -110,3 +110,14 @@ html:root body[data-babo-page="chat"][data-ob-dock] :is(.inbox,.messages){
 html:root body[data-babo-page="chat"][data-ob-dock] .thread{
  background:var(--babo-page-wallpaper)!important;background-attachment:fixed!important;
 }
+
+/* Consistent optional recharge link across insufficient-balance preview flows. */
+body .coin-shortage-note{
+ display:grid;gap:5px;padding:6px 0;color:#ffdfab;font-size:12px;line-height:1.35;
+}
+body .coin-recharge-link{
+ display:inline-flex;justify-content:center;align-items:center;min-height:38px;padding:7px 9px;
+ border:1px solid #ecb77590;border-radius:10px;background:#8a4974;color:#fff4dc!important;
+ font-size:12px;font-weight:750;text-decoration:none;text-align:center;white-space:normal;
+}
+body :is(.coin-shortage-note,.coin-recharge-link)[hidden]{display:none!important}
