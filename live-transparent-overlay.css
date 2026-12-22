@@ -3,7 +3,7 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage :is(
  .live-top,.host-identity,.host-info,.support-strip,#supportRanks,#supportRanks button,
  #supportRanks button span,#hostToggle,.exit-live,#viewerToggle,#liveFollow,
  #liveFollow[aria-pressed="true"],.live-demo-indicator,#mode,.overlay-bottom,
- .chat,#form,#form #message,#form #openGifts,#form button[type="submit"],.live-actions,#likeLive,
+ .chat,#form,#form #message,#form #openGifts,#form button[type="submit"],.live-actions,
  #studioLiveMeta,#studioLiveMeta button
 ){
  background:transparent!important;border-color:transparent!important;
@@ -19,8 +19,7 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage :is(.live-to
  text-shadow:0 1px 3px #000,0 0 4px #000;
 }
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #message,
-body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form button,
-body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #likeLive{
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form button{
  text-shadow:0 1px 3px #000,0 0 4px #000;
 }
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #openGifts svg{
@@ -49,7 +48,7 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #giftPanel #closeGifts:
 }
 /* Give the shelf its own row so the camera, comments and composer stay visible. */
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .overlay-bottom:has(#giftPanel:not([hidden])){
- grid-template-areas:"chat chat" "gifts gifts" "composer react" "status status";
+ grid-template-areas:"chat" "gifts" "composer" "status";
 }
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #giftPanel{
  grid-area:gifts;position:relative!important;inset:auto!important;
@@ -74,13 +73,6 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #messa
 
 /* Reference layout: concise information on top, people/camera controls at
    right, a compact gift announcement above ascending comments, and the existing composer. The video remains the dominant surface. */
-body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top .reference-stats{
- grid-column:1/-1;grid-row:4;display:flex;align-items:center;gap:8px;justify-content:flex-start;
-}
-body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-stats button{
- font-size:10px;font-weight:700;min-height:24px;padding:3px 0!important;color:#ffe5b8!important;text-shadow:0 1px 3px #000;
-}
-body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-stats small{color:#fff;font-size:10px}
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side{
  display:flex;flex-direction:column;align-items:center;gap:6px;position:absolute;right:10px;top:33%;z-index:4;
 }
@@ -101,10 +93,10 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-s
 }
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side button:disabled{opacity:.45}
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .overlay-bottom{
- grid-template-areas:"notice notice" "chat chat" "composer react" "status status";
+ grid-template-columns:minmax(0,1fr);grid-template-areas:"notice" "chat" "composer" "status";
 }
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .overlay-bottom:has(#giftPanel:not([hidden])){
- grid-template-areas:"notice notice" "chat chat" "gifts gifts" "composer react" "status status";
+ grid-template-columns:minmax(0,1fr);grid-template-areas:"notice" "chat" "gifts" "composer" "status";
 }
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #effect{
  grid-area:notice;position:relative!important;inset:auto!important;
@@ -152,4 +144,25 @@ body[data-babo-page="live"] #liveStage.clean :is(.reference-side,.reference-pane
 }
 @media(prefers-reduced-motion:reduce){
  body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #chat :is(.live-comment-line,.owner-live-comment):last-child{animation:none}
+}
+
+/* The gift stays on the right with comfortable breathing room, even while typing. */
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form{
+ padding:3px 7px 3px 10px!important;gap:7px;min-height:42px;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #openGifts{
+ width:40px;height:38px;min-width:40px;min-height:38px;flex-basis:40px;
+}
+
+/* Elegant, readable identity typography without changing the displayed username. */
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .host-info strong{
+ font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-size:clamp(11px,3.45vw,14px)!important;font-style:italic;font-weight:800;
+ letter-spacing:.035em;line-height:1.18;color:#fff2fb!important;
+ text-shadow:0 1px 3px #210b2a,0 0 5px #61314e85;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #chat .live-comment-name{
+ font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-size:11.5px!important;font-weight:700;font-style:italic;letter-spacing:.025em;
+ color:#ffe4f4!important;text-shadow:0 1px 3px #210b2a,0 0 5px #61314e85;
 }
