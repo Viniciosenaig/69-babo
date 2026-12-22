@@ -2,8 +2,17 @@
 body[data-babo-page="home"] header.topbar{isolation:isolate!important;position:relative!important;background:#100b15!important;overflow:visible!important}
 body[data-babo-page="home"] header.topbar::before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:0;background:linear-gradient(100deg,#bf408f16 0%,#bb268a60 46%,#713ddc65 100%),url('/babo-header-logo-v2.svg') center/min(100%,1000px) 100% no-repeat}
 body[data-babo-page="home"] header.topbar .brand-cover img{opacity:0!important}
-body[data-babo-page="home"] header.topbar .top-actions .icon-btn,body[data-babo-page="home"] header.topbar #accountModules summary{background:#100d17d8!important;border:1px solid #8f577b70!important}
-body[data-babo-page="home"] header.topbar #homeAccount{background:#1a1424dc!important;border:1px solid #cb76a797!important;color:#f9e5f4!important}
+/* Discreet icon-only controls over the original brand strip. */
+body[data-babo-page="home"] header.topbar .top-actions{background:transparent!important;box-shadow:none!important;border:0!important;gap:3px!important}
+body[data-babo-page="home"] header.topbar .top-actions :is(.icon-btn,#homeAccount,#accountModules summary){
+ display:grid!important;place-items:center;flex:none;min-width:34px!important;width:34px!important;height:44px!important;
+ padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:8px!important;color:#fff5fb!important;
+}
+body[data-babo-page="home"] header.topbar .top-actions :is(.icon-btn,#homeAccount,#accountModules summary) svg{width:19px!important;height:19px!important;display:block;filter:drop-shadow(0 1px 2px #51234c85)}
+body[data-babo-page="home"] header.topbar .top-actions :is(.icon-btn,#homeAccount,#accountModules summary):focus-visible{outline:2px solid #ffe5f3;outline-offset:0}
+body[data-babo-page="home"] header.topbar .top-actions #homeAccount .account-label{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
 body[data-babo-page="home"] header.topbar .home-crown-art{
  position:absolute;left:max(12px,calc((100vw - 1000px)/2 + 15px));top:0px;
  width:39px;height:21px;pointer-events:none;z-index:1;overflow:visible;filter:drop-shadow(0 1px 2px #7a3b09a1);
