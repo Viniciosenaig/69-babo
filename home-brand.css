@@ -60,3 +60,8 @@ body[data-babo-page="home"] .story-ring{background:conic-gradient(#e97db4,#a586f
 body[data-babo-page="home"] header.topbar{border-bottom:1px solid #e880c5a1!important;box-shadow:0 3px 18px #9a3ad644!important}
 body[data-babo-page="home"] .home-live-heading .see{color:#ffd8ec!important}
 body[data-babo-page="home"] :is(.section-head .see,.install-link){color:#ffd0e6!important}
+
+/* On the initial menu LIVE opens the creator camera; preserve its dock styling. */
+body[data-babo-page="home"] nav[aria-label="Navegação principal"] #homeLiveShortcut b{
+ width:31px!important;height:30px!important;border-radius:10px!important;background:#a73764!important;color:white!important;box-shadow:none!important;
+}

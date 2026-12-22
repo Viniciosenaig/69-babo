@@ -20,9 +20,9 @@ test('studio form permits direct launch and retains the camera and release gates
  assert.ok(form);
  assert.doesNotMatch(form,/id="studioCategory"|\brequired\b|\(obrigatório\)/);
  assert.match(form,/id="studioTitle" maxlength="60"/);
- assert.match(form,/id="studioDescription" rows="3" maxlength="240"/);
- assert.match(form,/Teste privado\. Sua câmera não será transmitida pela internet/);
+ assert.match(form,/id="studioDescription" rows="2" maxlength="240"/);
+ assert.match(form,/Câmera privada\. Sua imagem não será transmitida pela internet/);
  assert.match(html,/normalizeStudioMeta\(studioTitle.value,studioDescription.value\)/);
- assert.match(html,/const started=await startLocal\(meta\)/);
+ assert.match(html,/const started=await startLocal\(meta,true\)/);
  assert.match(html,/if\(creatorShare===null\)/);
 });

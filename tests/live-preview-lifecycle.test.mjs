@@ -23,7 +23,7 @@ function fixture(){
    if(awaiting){const ready=awaiting;await ready;}
    if(error)throw Error('camera unavailable');
    let stopped=false,onEnded;
-   const track={stop(){stopped=true;},get stopped(){return stopped;},addEventListener(type,handler){if(type==='ended')onEnded=handler;},end(){onEnded();}};
+   const track={stop(){stopped=true;},get stopped(){return stopped;},get readyState(){return stopped?'ended':'live';},addEventListener(type,handler){if(type==='ended')onEnded=handler;},end(){onEnded();}};
    tracks.push(track);lastTrack=track;
    return {getTracks:()=>[track],getVideoTracks:()=>[track]};
  };
@@ -37,7 +37,7 @@ function fixture(){
  function clearPrivateHost(){hostEpoch++;}
  ${html.slice(begin,end)}
  ${finish}
- globalThis.api={startLocal,stopLocal,finishCreatorLive,
+ globalThis.api={prepareLocalCamera,startLocal,stopLocal,finishCreatorLive,
  gift(coins){return studioEarnings?.acceptTestGift('local-'+(++studioGiftSerial),coins)??false;},
  get active(){return studioActive;},get details(){return studioMeta;},get busy(){return cameraBusy;}};
  `,context);
@@ -79,4 +79,19 @@ test('cancelled initial camera permission cannot create earnings; camera shortcu
  f.api.stopLocal();complete();assert.equal(await pending,false);assert.equal(f.track().stopped,true);
  assert.equal(f.api.active,false);assert.equal(f.api.gift(100),false);
  f.api.finishCreatorLive();assert.equal(f.stats().dialogOpened,0);
+});
+
+
+test('camera preparation is local and has no session or gifts before Start',async()=>{
+ const f=fixture();assert.equal(await f.api.prepareLocalCamera(),true);
+ assert.equal(f.api.active,false);assert.equal(f.api.gift(100),false);
+ assert.equal(f.stage.classList.contains('camera-on'),true);assert.equal(f.stage.classList.contains('private-studio'),false);
+ assert.equal(await f.api.startLocal({title:'',description:''},true),true);
+ assert.equal(f.stats().requests,1);assert.equal(f.api.active,true);assert.equal(f.api.gift(100),true);
+ f.api.finishCreatorLive();assert.equal(f.track().stopped,true);
+});
+test('cancelling preparation stops the camera and late permission cannot start a session',async()=>{
+ const f=fixture();const complete=f.defer();const pending=f.api.prepareLocalCamera();
+ f.api.stopLocal();complete();assert.equal(await pending,false);
+ assert.equal(f.track().stopped,true);assert.equal(f.api.active,false);assert.equal(f.api.gift(100),false);
 });
