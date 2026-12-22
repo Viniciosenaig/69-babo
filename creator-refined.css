@@ -1,0 +1,28 @@
+body:is([data-babo-page="area"],[data-babo-page="publicar"],[data-babo-page="minhas-publicacoes"],[data-babo-page="wallet"],[data-babo-page="gifts"],[data-babo-page="ranking"]){--creator-base:#100f16;--creator-surface:#17151f;--creator-line:#322b3c;--creator-soft:#c5bdcd;--creator-gold:#dfbd86;background:var(--creator-base)}
+body[data-babo-redesign="aurora"] :is(.module-masthead,.ob-area-hero,.account-overview){background:var(--creator-surface);border-color:var(--creator-line);box-shadow:none}
+body[data-babo-redesign="aurora"] .module-masthead .module-object{opacity:.65;max-width:68px;max-height:68px}
+.creator-primary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.creator-primary .btn{width:100%;min-height:45px;text-align:center;justify-content:center;padding-inline:6px;line-height:1.25}
+.creator-hold{font-size:.82rem;margin:8px 0 14px}
+.creator-links{border:1px solid var(--creator-line);border-radius:16px;padding:0 14px;background:var(--creator-surface)}
+.creator-links a{color:inherit;min-height:58px;display:grid;grid-template-columns:1fr auto;gap:3px;padding:9px 0;text-decoration:none}
+.creator-links a+a{border-top:1px solid var(--creator-line)}
+.creator-links small{grid-column:1;color:var(--creator-soft)}
+.creator-links a span{grid-column:2;grid-row:1/3;align-self:center;color:#ef96bc}
+.creator-file-placeholder{display:grid;min-height:104px;place-content:center;text-align:center;gap:4px;background:radial-gradient(ellipse at 45% 0,#342037,#1b1724 74%);border:1px dashed #67415f;border-radius:12px;color:#efc6de}
+.creator-file-placeholder span{font-size:24px}
+body[data-babo-page="publicar"] .private-file-zone{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,2fr);gap:12px;align-items:center;margin-top:10px}
+body[data-babo-page="publicar"] #postFile{max-width:100%}
+body[data-babo-page="minhas-publicacoes"] #posts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+body[data-babo-page="minhas-publicacoes"] #posts .post{min-width:0;align-self:start;margin:0;background:var(--creator-surface);border-color:var(--creator-line)}
+body[data-babo-page="minhas-publicacoes"] #posts .media{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+body[data-babo-page="minhas-publicacoes"] #posts .empty-state{grid-column:1/-1}
+body[data-babo-page="wallet"] .wallet-balance{padding:20px;background:linear-gradient(135deg,#21182a,#17151f);border-color:#49324c}
+body[data-babo-page="wallet"] .wallet-balance strong{font-size:clamp(2.1rem,9vw,3.1rem);color:var(--creator-gold);line-height:1.1;letter-spacing:-.035em;margin:8px 0}
+.wallet-details summary,body[data-babo-page="area"] details summary,body[data-babo-page="ranking"] details summary{cursor:pointer;font-weight:700}
+body[data-babo-page="gifts"] #gifts{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px}
+body[data-babo-page="gifts"] #gifts .gift{background:#1b1724;border-color:#403048;border-radius:12px;text-align:center;min-width:0;padding:10px 6px;box-shadow:none}
+body[data-babo-page="gifts"] #gifts .gift small{color:var(--creator-gold)}
+body[data-babo-page="gifts"] #stage{min-height:144px;border-color:var(--creator-line);background-color:#14121c}
+.ranking-empty{color:#ece1ef;background:var(--creator-surface);border:1px dashed #58425b;border-radius:14px;padding:18px;margin-top:14px}
+@media(max-width:400px){body[data-babo-page="gifts"] #gifts{grid-template-columns:repeat(3,minmax(0,1fr))}body[data-babo-page="gifts"] #gifts .gift strong{overflow-wrap:anywhere;font-size:.82rem}}

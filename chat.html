@@ -8,7 +8,7 @@
 <script>document.documentElement.classList.add('babo-auth-pending');</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/auth-gate.js?v=1" data-mode="protected"></script>
 <link rel="stylesheet" href="/babo-aurora.css?v=2">
-</head>
+<link rel="stylesheet" href="/babo-refined.css?v=1"><link rel="stylesheet" href="/live-chat-refined.css?v=1"></head>
 <body data-babo-page="chat" data-ob-dock="true" data-babo-redesign="aurora">
 <main class="chat-shell" id="chatShell">
 <section class="inbox" id="inbox" aria-label="Perfis e conversas">
@@ -16,7 +16,7 @@
 <p id="officialStatus" class="demo-note" role="status" aria-live="polite">Verificando disponibilidade das mensagens privadas…</p>
 <div class="inbox-tools"><button id="refreshChat" type="button" class="icon-action" aria-label="Atualizar conversas">↻</button> <a class="demo-link" href="/chat-demo.html">Experimentar demonstração</a></div>
 <div id="officialControls" hidden><label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Pesquisar perfis" aria-label="Pesquisar perfis" autocomplete="off"></label>
-<form id="contactForm" class="official-request"><label for="username">Nova conversa</label><input id="username" placeholder="@usuário" maxlength="25" required autocomplete="off" autocapitalize="off"><button type="submit">Solicitar conversa</button></form>
+<details class="chat-contact-options"><summary>Solicitar conversa por @usuário</summary><form id="contactForm" class="official-request"><label for="username">Nova conversa</label><input id="username" placeholder="@usuário" maxlength="25" required autocomplete="off" autocapitalize="off"><button type="submit">Solicitar conversa</button></form></details>
 <h2 class="directory-heading">Suas conversas</h2><div id="conversationList" class="conversation-list" aria-label="Lista de conversas"></div><p id="emptyList" class="empty" hidden>Nenhuma conversa encontrada.</p><h2 class="directory-heading">Perfis disponíveis</h2><label class="discover-setting"><input type="checkbox" id="discoverable"> Mostrar meu perfil na lista</label><button id="searchProfiles" type="button" class="directory-search">Buscar perfis</button><div id="directoryList" class="conversation-list" aria-label="Perfis disponíveis"></div><p id="emptyDirectory" class="empty" hidden>Nenhum perfil disponível.</p></div>
 </section>
 <section class="thread" id="thread" aria-label="Conversa selecionada" hidden>
