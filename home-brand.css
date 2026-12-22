@@ -28,3 +28,24 @@ body[data-babo-page="home"] header.topbar .home-crown-art{
 #baboLaunchSplash .launch-caption::after{display:block;content:"";width:40px;height:1px;background:#dfb86c;margin:18px auto 0}
 #baboLaunchSplash.launch-leaving{opacity:0;transition:opacity .16s ease}
 @media(prefers-reduced-motion:reduce){#baboLaunchSplash.launch-leaving{transition:none}}
+
+/* Futuristic homepage atmosphere: brand violet/magenta, soft metallic lines.
+   The content, buttons, navigation and all other screens retain their sizing. */
+body[data-babo-page="home"][data-babo-redesign="aurora"]{
+ min-height:100vh;
+ background:
+  radial-gradient(ellipse 80% 49% at 105% 8%,#b94f9b45 0%,transparent 73%),
+  radial-gradient(ellipse 92% 56% at -20% 68%,#7059bd65 0%,transparent 70%),
+  radial-gradient(ellipse 99% 46% at 90% 99%,#6c255b52 0%,transparent 70%),
+  repeating-linear-gradient(130deg,transparent 0 55px,#cdb4fa0a 56px 57px,transparent 58px 112px),
+  linear-gradient(147deg,#241844 0%,#1d1738 40%,#291a48 71%,#1c1635 100%)!important;
+ background-attachment:fixed!important;
+ color:#f7f3fa;
+}
+body[data-babo-page="home"] .shell{background:transparent!important}
+body[data-babo-page="home"] .home-live-status, body[data-babo-page="home"] .app-install{
+ background:linear-gradient(142deg,#261b42ee,#21182fe9)!important;
+ border-color:#80659f55!important;
+}
+body[data-babo-page="home"] .rail-profile{background:#231a3bcd!important;border-color:#8d6db037!important}
+body[data-babo-page="home"] .story-ring{background:conic-gradient(#e97db4,#a586f5,#59457e,#e5a16c,#e97db4)!important;border-color:#bd9cd0!important;box-shadow:0 0 12px #af70d52e!important}
