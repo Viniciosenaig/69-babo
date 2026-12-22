@@ -1,9 +1,9 @@
 /* Consumer discovery: matte surfaces, real content first. */
 body[data-babo-page="home"],body[data-babo-page="explore"],body[data-babo-page="profile"]{background:#0b0a10!important;color:#f7f3f9}
 body[data-babo-page="home"] header.topbar{position:relative!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:5px max(14px,calc((100vw - 1000px)/2))!important;min-height:60px!important;height:auto!important;overflow:visible!important;background:#100e17!important;border-bottom:1px solid #30283a!important}
-body[data-babo-page="home"] header.topbar .brand-cover{display:flex!important;background:none!important;isolation:auto!important;flex:0 1 auto!important;height:42px!important;width:auto!important;overflow:visible!important}
+body[data-babo-page="home"] header.topbar .brand-cover{display:flex!important;background:none!important;isolation:auto!important;flex:0 1 auto!important;height:49px!important;width:auto!important;overflow:visible!important}
 body[data-babo-page="home"] header.topbar .brand-cover::before,body[data-babo-page="home"] header.topbar .brand-cover::after{content:none!important}
-body[data-babo-page="home"] header.topbar .brand-cover img{width:50px!important;height:42px!important;box-shadow:none!important;filter:none!important;border-radius:0!important;object-fit:contain!important}
+body[data-babo-page="home"] header.topbar .brand-cover img{width:62px!important;height:49px!important;box-shadow:none!important;filter:none!important;border-radius:0!important;object-fit:contain!important}
 body[data-babo-page="home"] header.topbar .top-actions{display:flex!important;align-items:center;justify-content:flex-end;flex-wrap:nowrap!important;gap:6px!important;min-width:0!important;padding:0!important}
 body[data-babo-page="home"] header.topbar .top-actions :is(.icon-btn,summary){min-width:38px;width:38px!important;height:40px!important;background:#181522!important;border-color:#372d40!important;box-shadow:none!important}
 body[data-babo-page="home"] header.topbar #homeAccount{font-size:11px!important;padding:8px!important;white-space:nowrap;border-radius:9px}
@@ -39,7 +39,7 @@ body[data-babo-page="profile"] #safety{margin:0 0 10px!important;padding:0 10px!
 body[data-babo-page="profile"] #safety summary{cursor:pointer;font-size:12px;min-height:44px;display:flex;gap:9px;align-items:center}
 body[data-babo-page="profile"] #safety summary span{color:#f195be;font-size:24px;line-height:1}
 body[data-babo-page="profile"] #safety[open]{padding-bottom:12px!important}
-body[data-babo-page="home"] header.topbar .brand-cover{position:static!important;flex:0 0 54px!important;min-width:54px!important;align-self:center!important;justify-content:center!important}
-body[data-babo-page="home"] header.topbar .brand-cover img{display:block!important;position:static!important;transform:none!important;max-width:100%!important;opacity:1!important}
+body[data-babo-page="home"] header.topbar .brand-cover{position:static!important;flex:0 0 64px!important;min-width:64px!important;padding:0!important;align-self:center!important;justify-content:center!important}
+body[data-babo-page="home"] header.topbar .brand-cover img{display:block!important;position:static!important;transform:none!important;max-width:100%!important;min-width:62px!important;flex:none!important;opacity:1!important}
 body[data-babo-page="explore"][data-babo-redesign] .discover-hero{padding:9px 0!important;background:none!important;border:none!important;box-shadow:none!important}
 body[data-babo-page="explore"][data-babo-redesign] .discover-hero h1{text-align:left;color:#f7f1fa!important;background:none!important;-webkit-text-fill-color:#f7f1fa!important}
