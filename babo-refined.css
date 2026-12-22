@@ -78,3 +78,35 @@ body[data-babo-redesign="aurora"][data-babo-page="chat"] .mine .message-bubble{b
  body[data-babo-page] nav[aria-label="Navegação principal"] a{font-size:10px!important;min-height:48px!important}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* Single source of truth for the approved, colorful initial-screen wallpaper. */
+:root{
+ --babo-page-wallpaper:
+  radial-gradient(ellipse 110% 54% at 105% 4%,#f43c9aaa 0%,transparent 70%),
+  radial-gradient(ellipse 110% 55% at -22% 47%,#6946eda8 0%,transparent 74%),
+  radial-gradient(ellipse 120% 46% at 105% 98%,#df437c7f 0%,transparent 75%),
+  radial-gradient(ellipse 84% 29% at -12% 100%,#453ebf91,transparent 79%),
+  repeating-linear-gradient(128deg,transparent 0 60px,#e9d5ff1a 61px 62px,transparent 63px 124px),
+  linear-gradient(65deg,transparent 18%,#eaa7d010 19%,transparent 20% 68%,#e6b96c2b 68.5%,transparent 69%),
+  linear-gradient(147deg,#3b246e 0%,#32206d 38%,#502455 74%,#30235e 100%);
+}
+/* Do not reveal protected content while authentication is pending. Cards and
+   interactive surfaces retain their own backgrounds and readable contrast. */
+html:root:not(.babo-auth-pending){
+ background:#3b246e!important;
+}
+html:root:not(.babo-auth-pending) body:is([data-babo-page],.trust-refined){
+ min-height:100vh;
+ background:var(--babo-page-wallpaper)!important;
+ background-attachment:fixed!important;
+}
+html:root:not(.babo-auth-pending) body:is([data-babo-page],.trust-refined)::before{opacity:0!important}
+/* Chat has full-height internal screens, rather than only body-level content. */
+html:root body[data-babo-page="chat"] .chat-shell,
+html:root body[data-babo-page="chat"][data-ob-dock] :is(.inbox,.messages){
+ background:transparent!important;
+}
+html:root body[data-babo-page="chat"][data-ob-dock] .thread{
+ background:var(--babo-page-wallpaper)!important;background-attachment:fixed!important;
+}
