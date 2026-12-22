@@ -1,5 +1,13 @@
 // Official text chat. Demo content is never loaded by this module.
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+export function parseChatTarget(search){
+ const name=new URLSearchParams(search).get('u');
+ return /^[a-z0-9_]{3,24}$/i.test(name||'')?name.toLowerCase():null;
+}
+export function selectPeerThread(rows,peer){
+ const matches=rows.filter(t=>t.peer===peer);
+ return matches.find(t=>['accepted','pending'].includes(t.state))||matches[0]||null;
+}
 const fail=()=>new Error('Chat privado indisponível. Confira a sessão e a liberação.');
 function unwrap(response){if(response?.error)throw fail();return response?.data;}
 export function createOfficialChatClient(client){
@@ -16,8 +24,10 @@ export function createOfficialChatClient(client){
  async function rpc(name,args,ctx){same(ctx.version);return unwrap(await client.rpc(name,args));}
  const threadId=value=>{if(!uuid.test(String(value)))throw fail();return String(value);};
  const directoryFor=async(query,ctx)=>{const q=String(query).trim().replace(/^@/,'').slice(0,40);const rows=await rpc('babo_official_chat_directory',{p_search:q},ctx)||[];return rows.filter(p=>p.user_id!==ctx.uid&&uuid.test(p.user_id));};
- async function threadsFor(ctx){
-   const rows=unwrap(await client.from('babo_chat_threads').select('id,requester_id,recipient_id,state,created_at,accepted_at').order('created_at',{ascending:false}).limit(100))||[];same(ctx.version);
+ async function threadsFor(ctx,peer=null){
+   let query=client.from('babo_chat_threads').select('id,requester_id,recipient_id,state,created_at,accepted_at');
+   if(peer!==null){const id=threadId(peer);if(id===ctx.uid)throw fail();query=query.or('and(requester_id.eq.'+ctx.uid+',recipient_id.eq.'+id+'),and(requester_id.eq.'+id+',recipient_id.eq.'+ctx.uid+')');}
+   const rows=unwrap(await query.order('created_at',{ascending:false}).limit(100))||[];same(ctx.version);
    const own=rows.filter(r=>uuid.test(r.id)&&uuid.test(r.requester_id)&&uuid.test(r.recipient_id)&&r.requester_id!==r.recipient_id&&(r.requester_id===ctx.uid||r.recipient_id===ctx.uid)&&['pending','accepted','declined','closed'].includes(r.state));
    const ids=[...new Set(own.map(t=>t.requester_id===ctx.uid?t.recipient_id:t.requester_id))];
    const profiles=ids.length?unwrap(await client.from('profiles').select('user_id,username,display_name').in('user_id',ids))||[]:[];
@@ -31,7 +41,13 @@ export function createOfficialChatClient(client){
   discoverable(){return run(ctx=>rpc('babo_official_chat_discoverable',{},ctx));},
   setDiscoverable(value){return run(ctx=>{if(typeof value!=='boolean')throw fail();return rpc('babo_official_chat_set_discoverable',{p_enabled:value},ctx);});},
   requestPeer(id){return run(ctx=>{const peer=threadId(id);if(peer===ctx.uid)throw fail();return rpc('babo_official_chat_request',{p_peer:peer},ctx);});},
-  threads(){return run(threadsFor);},
+  lookupPeer(name){return run(async ctx=>{
+   if(!/^[a-z0-9_]{3,24}$/.test(name))throw fail();
+   const profile=unwrap(await client.from('profiles').select('user_id,username,display_name').eq('username',name).maybeSingle());same(ctx.version);
+   if(!profile?.user_id||profile.user_id===ctx.uid||!uuid.test(profile.user_id)||profile.username!==name)throw Error('Perfil indisponível.');
+   return profile;
+  });},
+  threads(peer=null){return run(ctx=>threadsFor(ctx,peer));},
   snapshot(query=''){return run(async ctx=>{
     // A single account-scoped readiness check for the inbox; RLS still guards every read.
     const [threads,directory,discoverable]=await Promise.all([threadsFor(ctx),directoryFor(query,ctx),rpc('babo_official_chat_discoverable',{},ctx)]);
@@ -56,15 +72,17 @@ export function createOfficialChatClient(client){
 export function mountOfficialChat(doc,client,host=window){
  const api=createOfficialChatClient(client),$=id=>doc.getElementById(id);
  let threads=[],directory=[],selected=null,reply=null,revision=0,busy=false,refreshQueued=false,scheduled=false,enabled=false,suspended=false,signedOut=false,activeUid=null,lastRendered=null;
+ let directTarget=parseChatTarget(host.location?.search),directProfile=null;
+ const leaveDirect=()=>{directTarget=null;directProfile=null;$('directRequest').hidden=true;};
  const visible=()=>!doc.hidden&&!suspended&&!signedOut;
  const status=text=>$('officialStatus').textContent=text;
- const feedback=text=>{status(text);$('threadFeedback').textContent=text;$('threadFeedback').hidden=!selected;};
+ const feedback=text=>{status(text);$('threadFeedback').textContent=text;$('threadFeedback').hidden=!selected&&!directProfile;};
  const make=(tag,cls,text)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
  const labels={pending:'Solicitação pendente',accepted:'Conversa aceita',declined:'Solicitação recusada',closed:'Conversa encerrada'};
  const valid=version=>version===revision&&visible();
  function clearReply(){reply=null;$('replyBar').hidden=true;$('replyText').textContent='';}
  function clearThread(){
-  selected=null;lastRendered=null;clearReply();$('messages').replaceChildren();$('message').value='';
+  selected=null;directProfile=null;$('directRequest').hidden=true;lastRendered=null;clearReply();$('messages').replaceChildren();$('message').value='';
   $('thread').hidden=true;$('threadEmpty').hidden=false;$('chatShell').classList.remove('thread-open');
   $('compose').hidden=true;$('requestActions').hidden=true;$('closeThread').hidden=true;
   $('peerName').textContent='';$('peerHandle').textContent='';$('peerAvatar').textContent='';$('threadNotice').textContent='';
@@ -83,20 +101,21 @@ export function mountOfficialChat(doc,client,host=window){
   $('conversationList').replaceChildren(...rows.map(t=>{
    const b=make('button','conversation-row');b.type='button';if(t.id===selected)b.setAttribute('aria-current','true');
    const av=make('span','avatar',(t.name[0]||'?').toUpperCase()),info=make('span','contact-info');info.append(make('strong','',t.name),make('small','',labels[t.state]||'Conversa'));b.append(av,info);
-   b.addEventListener('click',()=>perform(async version=>{if(!threads.some(row=>row.id===t.id))return;openThread(t.id);renderList();await renderThread(version);}));return b;
+   b.addEventListener('click',()=>perform(async version=>{if(!threads.some(row=>row.id===t.id))return;leaveDirect();openThread(t.id);renderList();await renderThread(version);}));return b;
   }));
   $('emptyList').hidden=rows.length>0;
   const peers=new Set(threads.map(t=>t.peer));const profiles=directory.filter(p=>!peers.has(p.user_id)&&(String(p.display_name||'')+' '+p.username).toLowerCase().includes(q));
   $('directoryList').replaceChildren(...profiles.map(p=>{
    const name=p.display_name||p.username,b=make('button','conversation-row');b.type='button';
    const av=make('span','avatar',(name[0]||'?').toUpperCase()),info=make('span','contact-info');info.append(make('strong','',name),make('small','','@'+p.username),make('span','contact-meta','Solicitar conversa'));b.append(av,info);
-   b.addEventListener('click',()=>perform(async v=>{if(!directory.some(row=>row.user_id===p.user_id)||!host.confirm('Solicitar conversa com @'+p.username+'?'))return;const id=await api.requestPeer(p.user_id);if(!valid(v))return;openThread(id);await refresh(v);}));return b;
+   b.addEventListener('click',()=>perform(async v=>{if(!directory.some(row=>row.user_id===p.user_id)||!host.confirm('Solicitar conversa com @'+p.username+'?'))return;leaveDirect();const id=await api.requestPeer(p.user_id);if(!valid(v))return;openThread(id);await refresh(v);}));return b;
   }));$('emptyDirectory').hidden=profiles.length>0;
  }
  function openThread(id){
   if(selected!==id){clearThread();selected=id;lastRendered=null;}
  }
  function showThread(t){
+  $('directRequest').hidden=true;directProfile=null;
   $('peerName').textContent=t.name;$('peerHandle').textContent=t.handle?'@'+t.handle:'';
   $('peerAvatar').textContent=(t.name[0]||'?').toUpperCase();$('threadNotice').textContent=labels[t.state]||'Conversa';
   $('requestActions').hidden=!(t.state==='pending'&&t.incoming);$('compose').hidden=t.state!=='accepted';$('closeThread').hidden=!['pending','accepted'].includes(t.state);
@@ -128,6 +147,22 @@ export function mountOfficialChat(doc,client,host=window){
   panel.replaceChildren(...elements);panel.scrollTop=atBottom?panel.scrollHeight:oldTop;
   lastRendered={id,signature};
  }
+ function showDirectProfile(p){
+  clearThread();directProfile=p;
+  const name=p.display_name||p.username;
+  $('peerName').textContent=name;$('peerHandle').textContent='@'+p.username;$('peerAvatar').textContent=(name[0]||'?').toUpperCase();
+  $('threadNotice').textContent='Nova conversa';$('directRequest').hidden=false;
+  $('thread').hidden=false;$('threadEmpty').hidden=true;$('chatShell').classList.add('thread-open');
+ }
+ async function openDirect(version){
+  const p=await api.lookupPeer(directTarget);if(!valid(version))return;
+  const rows=await api.threads(p.user_id);if(!valid(version))return;
+  const found=selectPeerThread(rows,p.user_id);
+  if(found){
+   threads=threads.filter(t=>t.id!==found.id);threads.unshift(found);
+   openThread(found.id);renderList();await renderThread(version);
+  }else showDirectProfile(p);
+ }
  async function refresh(version){
   if(!valid(version))return false;
   try{
@@ -136,7 +171,7 @@ export function mountOfficialChat(doc,client,host=window){
    if(activeUid!==null&&activeUid!==data.uid){lock();return false;}
    activeUid=data.uid;threads=data.threads;directory=data.directory;$('discoverable').checked=data.discoverable===true;
    enabled=true;$('officialControls').hidden=false;status('Mensagens privadas · escolha com quem conversar.');renderList();
-   if(selected)await renderThread(version);
+   if(directTarget)await openDirect(version);else if(selected)await renderThread(version);
    if(valid(version)){$('threadFeedback').textContent='';$('threadFeedback').hidden=true;}
    return valid(version)&&enabled;
   }catch{
@@ -164,7 +199,12 @@ export function mountOfficialChat(doc,client,host=window){
  const selectedThread=()=>threads.find(t=>t.id===selected);
  $('refreshChat').addEventListener('click',queueRefresh);$('refreshThread').addEventListener('click',queueRefresh);$('searchProfiles').addEventListener('click',queueRefresh);$('search').addEventListener('input',renderList);
  $('discoverable').addEventListener('change',()=>{const value=$('discoverable').checked;perform(async v=>{await api.setDiscoverable(value);if(valid(v))await refresh(v);});});
- $('contactForm').addEventListener('submit',e=>{e.preventDefault();perform(async v=>{const id=await api.request($('username').value);if(!valid(v))return;$('username').value='';openThread(id);await refresh(v);});});
+ $('requestDirect').addEventListener('click',()=>perform(async v=>{
+  if(!enabled||!directTarget||!directProfile)return;
+  const peer=directProfile.user_id,button=$('requestDirect');button.disabled=true;
+  try{await api.requestPeer(peer);if(valid(v))await refresh(v);}finally{button.disabled=false;}
+ }));
+ $('contactForm').addEventListener('submit',e=>{e.preventDefault();perform(async v=>{leaveDirect();const id=await api.request($('username').value);if(!valid(v))return;$('username').value='';openThread(id);await refresh(v);});});
  for(const [id,accept] of [['acceptRequest',true],['declineRequest',false]])$(id).addEventListener('click',()=>perform(async v=>{
   const t=selectedThread();if(!t||t.state!=='pending'||!t.incoming)return;
   await api.decide(t.id,accept);if(valid(v))await refresh(v);
@@ -175,9 +215,9 @@ export function mountOfficialChat(doc,client,host=window){
   perform(async v=>{await api.send(t.id,body,quoted);if(valid(v)&&selected===t.id){if($('message').value===body)$('message').value='';if(reply===quoted)clearReply();await refresh(v);}});
  });
  $('cancelReply').addEventListener('click',clearReply);
- $('back').addEventListener('click',()=>{revision++;clearThread();renderList();});
+ $('back').addEventListener('click',()=>{revision++;leaveDirect();clearThread();renderList();});
  client.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){signedOut=true;lock();return;}
+  if(event==='SIGNED_OUT'){signedOut=true;leaveDirect();lock();return;}
   if(event==='SIGNED_IN'){signedOut=false;if(activeUid!==session?.user?.id){lock();queueRefresh();}return;}
   if(event==='USER_UPDATED'&&!signedOut){lock();queueRefresh();}
  });

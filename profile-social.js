@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id);
 const showStats=(f,g,p)=>{ $('followerCount').textContent=Number(f).toLocaleString('pt-BR'); $('followingCount').textContent=Number(g).toLocaleString('pt-BR'); $('postCount').textContent=Number(p).toLocaleString('pt-BR');};
 const demoItems=[{type:'image',title:'Foto de apresentação',price:0},{type:'video',title:'Vídeo de apresentação',price:0},{type:'image',title:'Foto exclusiva',price:100},{type:'video',title:'Vídeo exclusivo',price:300}];
-function gallery(demo=false){
+async function gallery(demo=false){
+ const coin=demo?await import('/coin-preview-wallet.mjs?v=1'):null;const wallet=coin?.getBrowserPreviewWallet();const opened=new Set();
  $('profileGallery').hidden=false;
  const items=demo?demoItems:[];
  const render=filter=>{
@@ -10,12 +11,12 @@ function gallery(demo=false){
   const filtered=items.filter(x=>filter==='all'||(filter==='locked'?x.price>0:x.type===filter));
   for(const item of filtered){
    const card=document.createElement('article');card.className='media-item';
-   const art=document.createElement('div');art.className='media-art';art.textContent=item.price?'🔒':item.type==='image'?'▧':'▶';art.setAttribute('aria-hidden','true');
+   const art=document.createElement('div');art.className='media-art';const unlocked=opened.has(item.title);art.textContent=item.price&&!unlocked?'🔒':item.type==='image'?'▧':'▶';art.setAttribute('aria-hidden','true');
    const meta=document.createElement('div');meta.className='media-meta';
    const title=document.createElement('strong');title.textContent=item.title;
    const label=document.createElement('small');label.textContent=item.price?'🎁 '+item.price+' moedas (exemplo)':'Prévia gratuita · exemplo';
    meta.append(title,label);
-   if(item.price){const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='Enviar presente';button.onclick=()=>{$('galleryNote').textContent='Demonstração: este presente desbloquearia o conteúdo por '+item.price+' moedas. Nenhuma moeda foi cobrada e nenhum arquivo real foi liberado.';};meta.append(button);}
+   if(item.price){const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=unlocked?'Liberado em teste':'Enviar presente';button.disabled=unlocked;const notice=document.createElement('div');notice.className='coin-shortage-note';const showShortage=()=>{notice.hidden=false;notice.replaceChildren(document.createTextNode(coin.COIN_SHORTAGE_TEXT),coin.makeRechargeLink(document))};notice.hidden=unlocked||wallet.balance>=item.price;if(!notice.hidden)showShortage();button.onclick=()=>{if(opened.has(item.title))return;const paid=wallet.spend(item.price);if(!paid.ok){showShortage();return;}opened.add(item.title);render(filter);$('galleryNote').textContent='Exemplo liberado. Saldo de teste: '+paid.balance.toLocaleString('pt-BR')+' moedas. Nenhum arquivo real foi aberto.';};meta.append(button,notice);}
    card.append(art,meta);$('mediaGrid').append(card);
   }
   $('galleryNote').textContent=demo?'Exemplos ilustrativos de publicação. Nenhum arquivo ou saldo real.':'Nenhuma publicação pública disponível. As mídias aguardam liberação segura.';
@@ -27,6 +28,13 @@ window.BaboProfileSocial={
  demo(){ $('socialPanel').hidden=false;let following=false;showStats(128,42,4);const button=$('followButton');button.hidden=false;button.onclick=()=>{following=!following;button.setAttribute('aria-pressed',String(following));button.textContent=following?'✓ Seguindo':'+ Seguir';showStats(128+Number(following),42,4);$('followStatus').textContent='Apenas demonstração; nenhuma conta real foi alterada.';};gallery(true);},
  async init(client,user,profile){
   $('socialPanel').hidden=false;gallery();const button=$('followButton'),status=$('followStatus');let ready=false,following=false;
+  const message=$('messageButton');
+  message.hidden=true;
+  if(user?.id&&profile.user_id&&user.id!==profile.user_id&&/^[a-z0-9_]{3,24}$/i.test(profile.username)){
+   message.href='/chat.html?u='+encodeURIComponent(profile.username.toLowerCase());
+   message.hidden=false;
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){message.hidden=true;message.removeAttribute('href');}});
+  }
   if(!user||!profile.user_id){status.textContent='Entre na conta para seguir criadores e ver estatísticas.';return;}
   const refresh=async()=>{const {data,error}=await client.rpc('babo_profile_social_stats',{target_username:profile.username});if(error||!data?.length){status.textContent='Estatísticas indisponíveis.';return false;}const s=data[0];showStats(s.followers,s.following,s.posts);return true;};
   try{ready=await refresh();if(!ready)return;if(user.id===profile.user_id){$('followingLink').disabled=false;$('followingLink').onclick=()=>location.assign('/ao-vivo.html?following=1#creatorSearch');return;}

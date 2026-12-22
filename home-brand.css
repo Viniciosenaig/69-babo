@@ -1,0 +1,62 @@
+/* Approved full-width home header. Only the homepage loads this sheet. */
+body[data-babo-page="home"] header.topbar{isolation:isolate!important;position:relative!important;background:#100b15!important;overflow:visible!important}
+body[data-babo-page="home"] header.topbar::before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:0;background:linear-gradient(100deg,#bf408f16 0%,#bb268a60 46%,#713ddc65 100%),url('/babo-header-logo-v2.svg') center/min(100%,1000px) 100% no-repeat}
+body[data-babo-page="home"] header.topbar .brand-cover img{opacity:0!important}
+/* Discreet icon-only controls over the original brand strip. */
+body[data-babo-page="home"] header.topbar .top-actions{background:transparent!important;box-shadow:none!important;border:0!important;gap:3px!important}
+body[data-babo-page="home"] header.topbar .top-actions :is(.icon-btn,#homeAccount,#accountModules summary){
+ display:grid!important;place-items:center;flex:none;min-width:34px!important;width:34px!important;height:44px!important;
+ padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:8px!important;color:#fff5fb!important;
+}
+body[data-babo-page="home"] header.topbar .top-actions :is(.icon-btn,#homeAccount,#accountModules summary) svg{width:19px!important;height:19px!important;display:block;filter:drop-shadow(0 1px 2px #51234c85)}
+body[data-babo-page="home"] header.topbar .top-actions :is(.icon-btn,#homeAccount,#accountModules summary):focus-visible{outline:2px solid #ffe5f3;outline-offset:0}
+body[data-babo-page="home"] header.topbar .top-actions #homeAccount .account-label{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+body[data-babo-page="home"] header.topbar .home-crown-art{
+ position:absolute;left:max(12px,calc((100vw - 1000px)/2 + 15px));top:0px;
+ width:39px;height:21px;pointer-events:none;z-index:1;overflow:visible;filter:drop-shadow(0 1px 2px #7a3b09a1);
+}
+@media(min-width:700px){body[data-babo-page="home"] header.topbar .home-crown-art{width:59px;height:24px;left:max(24px,calc((100vw - 1000px)/2 + 31px))}}
+@media(max-width:339px){body[data-babo-page="home"] header.topbar .home-crown-art{width:29px;height:18px;left:9px;top:2px}}
+/* More room for the brand artwork at the narrowest usable viewport. */
+@media(max-width:339px){body[data-babo-page="home"] header.topbar::before{background-size:100% 100%,86% 100%;background-position:center,left center}}
+/* In-app cold-start artwork, never a blocking loading screen. */
+#baboLaunchSplash[hidden]{display:none!important}
+#baboLaunchSplash{
+ position:fixed;inset:0;z-index:2147482000;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;
+ overflow:hidden;pointer-events:none;color:#f7eff7;
+ background:radial-gradient(ellipse at 48% 45%,#38102e 0%,#1b0e24 36%,#0b0a12 76%);
+}
+#baboLaunchSplash::before, #baboLaunchSplash::after{content:"";position:absolute;pointer-events:none;border-radius:50%;z-index:-1}
+#baboLaunchSplash::before{width:min(112vw,82vh);aspect-ratio:1;border:1px solid #d566ad72;box-shadow:0 0 80px #ac2b7345,inset 0 0 65px #9a426130;transform:rotate(-14deg)}
+#baboLaunchSplash::after{width:min(142vw,102vh);aspect-ratio:1;border:1px solid #b57baf26;box-shadow:0 0 90px #71165c20}
+#baboLaunchSplash .launch-content{width:100%;min-width:0;height:100%;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:0}
+#baboLaunchSplash img{display:block;width:min(128vw,1100px);max-width:none;height:auto;object-fit:contain;filter:drop-shadow(0 12px 35px #dc2b8c45)}
+#baboLaunchSplash .launch-caption{margin-top:24px;letter-spacing:.3em;font:600 11px/1.5 system-ui,sans-serif;color:#e5b9d3;text-align:center;padding:0 14px}
+#baboLaunchSplash .launch-caption::after{display:block;content:"";width:40px;height:1px;background:#dfb86c;margin:18px auto 0}
+#baboLaunchSplash.launch-leaving{opacity:0;transition:opacity .16s ease}
+@media(prefers-reduced-motion:reduce){#baboLaunchSplash.launch-leaving{transition:none}}
+
+/* The wallpaper is shared by all BABO screens through babo-refined.css. */
+body[data-babo-page="home"] .shell{background:transparent!important}
+body[data-babo-page="home"] .home-live-status, body[data-babo-page="home"] .app-install{
+ background:linear-gradient(142deg,#392447e8,#261a43e6)!important;
+ border-color:#d893c95c!important;
+}
+/* Home highlights: identity circles and labels sit directly on the page background. */
+body[data-babo-page="home"] #novidades .rail-profile,
+body[data-babo-page="home"] #novidades .rail-profile:hover,
+body[data-babo-page="home"] #novidades .rail-profile:focus-visible{
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+body[data-babo-page="home"] .story-ring{background:conic-gradient(#e97db4,#a586f5,#59457e,#e5a16c,#e97db4)!important;border-color:#bd9cd0!important;box-shadow:0 0 12px #af70d52e!important}
+
+body[data-babo-page="home"] header.topbar{border-bottom:1px solid #e880c5a1!important;box-shadow:0 3px 18px #9a3ad644!important}
+body[data-babo-page="home"] .home-live-heading .see{color:#ffd8ec!important}
+body[data-babo-page="home"] :is(.section-head .see,.install-link){color:#ffd0e6!important}
+
+/* On the initial menu LIVE opens the creator camera; preserve its dock styling. */
+body[data-babo-page="home"] nav[aria-label="Navegação principal"] #homeLiveShortcut b{
+ width:31px!important;height:30px!important;border-radius:10px!important;background:#a73764!important;color:white!important;box-shadow:none!important;
+}

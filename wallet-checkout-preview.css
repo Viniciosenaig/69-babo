@@ -1,0 +1,48 @@
+/* Checkout review, local visual rehearsal only. */
+body[data-babo-page="wallet"] #checkoutContinue{
+ width:100%;min-height:47px;margin-top:12px;background:linear-gradient(110deg,#dc407c,#a768d0)!important;
+ color:#fff!important;border:1px solid #f2a4d9a8!important;border-radius:13px;font-size:15px;font-weight:800;
+}
+body[data-babo-page="wallet"] #checkoutContinue:disabled{opacity:.5}
+body[data-babo-page="wallet"] #checkoutPreview{
+ width:min(440px,calc(100% - 22px));max-height:min(90dvh,850px);margin:auto;padding:0;
+ background:linear-gradient(155deg,#37205a,#20172f 55%,#281432)!important;color:#fff4fa;
+ border:1px solid #e7aee28c;border-radius:23px;box-shadow:0 20px 56px #160c2e89;overflow:auto;
+}
+body[data-babo-page="wallet"] #checkoutPreview::backdrop{background:#180a2caa;backdrop-filter:blur(2px)}
+body[data-babo-page="wallet"] .checkout-frame{display:grid;gap:13px;padding:19px}
+body[data-babo-page="wallet"] .checkout-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+body[data-babo-page="wallet"] .checkout-brand{font-size:10px;color:#ffc3e5;font-weight:800;letter-spacing:.18em}
+body[data-babo-page="wallet"] .checkout-head h2{font-size:24px;line-height:1.12;margin:4px 0 0}
+body[data-babo-page="wallet"] #checkoutClose{width:36px;min-width:36px;min-height:36px;padding:0!important;font-size:25px;background:transparent!important;border:0!important;box-shadow:none!important;color:white}
+body[data-babo-page="wallet"] .checkout-warning{margin:0;color:#ffe29b;font-size:10px;letter-spacing:.08em;font-weight:800}
+body[data-babo-page="wallet"] .checkout-summary{display:grid;gap:5px;border:1px solid #e6b3e25c;border-radius:15px;padding:13px;background:#4b2c6170}
+body[data-babo-page="wallet"] #checkoutPackage{font-size:12px;color:#f5d5f3}
+body[data-babo-page="wallet"] #checkoutCoins{font-size:24px;font-weight:850;color:#fff1c6}
+body[data-babo-page="wallet"] .checkout-summary>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff28;padding-top:8px;font-size:13px}
+body[data-babo-page="wallet"] #checkoutTotal{font-size:20px;color:#fff}
+body[data-babo-page="wallet"] #checkoutMethods h3{margin:0 0 8px;font-size:15px}
+body[data-babo-page="wallet"] .checkout-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body[data-babo-page="wallet"] .checkout-methods button{display:grid;justify-items:center;gap:2px;min-width:0;padding:9px 5px!important;border:1px solid #d8b1ec58!important;border-radius:12px;background:#24182f!important;box-shadow:none!important;color:#fff!important;font-weight:750}
+body[data-babo-page="wallet"] .checkout-methods button[aria-pressed="true"]{border-color:#ffcaec!important;background:#62345b!important}
+body[data-babo-page="wallet"] .checkout-methods button span{font-size:24px;line-height:1}
+body[data-babo-page="wallet"] .checkout-methods small{font-size:10px;line-height:1.2;font-weight:400;color:#e9cfe9}
+body[data-babo-page="wallet"] .checkout-details{display:grid;justify-items:center;gap:6px;text-align:center;border:1px solid #eec2e04a;background:#21162c9e;border-radius:13px;padding:10px}
+body[data-babo-page="wallet"] .checkout-details p{margin:0;color:#e2cfeb;font-size:11px;line-height:1.4}
+body[data-babo-page="wallet"] .checkout-qr{position:relative;display:grid;place-items:center;width:74px;height:74px;background:#f5eef4;color:#382449;border-radius:7px}
+body[data-babo-page="wallet"] .checkout-qr svg{width:66px;height:66px;opacity:.35}
+body[data-babo-page="wallet"] .checkout-qr b{position:absolute;inset:auto 0 6px;background:#fff;color:#351844;font-size:11px;letter-spacing:.12em}
+body[data-babo-page="wallet"] .checkout-card-art{font-size:42px;line-height:1;color:#ffd7ec}
+body[data-babo-page="wallet"] .checkout-details button{background:transparent!important;box-shadow:none!important;border:1px solid #ffffff44!important;border-radius:10px;color:#d6b4df!important;min-height:32px;font-size:11px;opacity:.65}
+body[data-babo-page="wallet"] #checkoutProgress{margin:0;font-size:13px;line-height:1.35;color:#ffe4b1}
+body[data-babo-page="wallet"] #checkoutApprove{background:linear-gradient(110deg,#e54b94,#a16bd9)!important;border:1px solid #f3b4e8a8!important;color:white!important;font-size:14px;font-weight:800;border-radius:12px;min-height:45px;padding:10px}
+body[data-babo-page="wallet"] #checkoutBack{background:transparent!important;border:1px solid #eac4f05b!important;box-shadow:none!important;color:#fff3fa!important;min-height:39px;border-radius:10px;padding:8px}
+body[data-babo-page="wallet"] #checkoutPreview [hidden]{display:none!important}
+/* Keep the summary and both controls within a typical portrait mobile screen. */
+body[data-babo-page="wallet"] #checkoutPreview{max-height:min(94dvh,850px)}
+body[data-babo-page="wallet"] #checkoutPreview .checkout-frame{gap:10px;padding:16px}
+body[data-babo-page="wallet"] #checkoutPreview .checkout-summary{padding:10px}
+body[data-babo-page="wallet"] #checkoutPreview .checkout-details>strong{font-size:16px!important;line-height:1.2;margin:0;color:#fff0c6}
+body[data-babo-page="wallet"] #checkoutPreview .checkout-details{gap:6px;padding:9px}
+body[data-babo-page="wallet"] #checkoutPreview .checkout-methods button{transition:none!important;padding:7px 5px!important}
+body[data-babo-page="wallet"] #checkoutPreview .checkout-methods button[aria-pressed="true"]{background:#63345d!important;border-color:#ffcaec!important}

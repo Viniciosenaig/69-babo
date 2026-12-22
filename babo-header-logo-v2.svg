@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="175" viewBox="0 0 1000 175" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="base"><stop stop-color="#1e081b"/><stop offset=".6" stop-color="#391130"/><stop offset="1" stop-color="#100b1d"/></linearGradient>
+  <linearGradient id="chrome" x1="0" y1="0" x2=".14" y2="1">
+   <stop stop-color="#fff9fc"/><stop offset=".22" stop-color="#e6d6e1"/><stop offset=".42" stop-color="#ad8499"/><stop offset=".49" stop-color="#fdf0f8"/><stop offset=".57" stop-color="#7a536b"/><stop offset=".74" stop-color="#efdae7"/><stop offset="1" stop-color="#fff9fc"/>
+  </linearGradient>
+  <linearGradient id="gold" x2="0.3" y2="1"><stop stop-color="#fff5bf"/><stop offset=".23" stop-color="#f9c45c"/><stop offset=".48" stop-color="#b36b0d"/><stop offset=".7" stop-color="#ffdc7f"/><stop offset="1" stop-color="#8e4b0c"/></linearGradient>
+  <radialGradient id="goldBall" cx=".32" cy=".26" r=".8"><stop stop-color="#fff9cc"/><stop offset=".38" stop-color="#ffe088"/><stop offset=".7" stop-color="#d98d13"/><stop offset="1" stop-color="#925118"/></radialGradient>
+ </defs>
+ <path fill="url(#base)" d="M0 0h1000v175H0z"/>
+ <path fill="none" stroke="#ca3f8f" stroke-width="2" opacity=".3" d="M0 148 165 0M53 175 235 0M778 175 1000 18"/>
+ <g transform="translate(34 8)">
+  <g font-family="Arial Black, Arial, sans-serif" font-size="85" font-weight="900" font-style="italic" letter-spacing="-4" textLength="345" lengthAdjust="spacingAndGlyphs">
+   <text x="3" y="117" fill="#631c47" stroke="#d82e8c" stroke-width="4">69 BABO</text>
+   <text x="1" y="113" fill="url(#chrome)" stroke="#ec83c3" stroke-width="1.8" paint-order="stroke fill">69 BABO</text>
+  </g>
+  <text x="176" y="146" text-anchor="middle" fill="#fce1ed" font-family="Arial,sans-serif" font-size="23" font-weight="700" letter-spacing="1.4" textLength="350" lengthAdjust="spacingAndGlyphs">ENTRETENIMENTO · CONEXÃO</text>
+ </g>
+ <text x="430" y="137" font-family="Arial Black,Arial,sans-serif" font-size="145" font-weight="900" font-style="italic" fill="#d0529a" opacity=".06">BABO</text>
+ <path d="M0 174H1000" stroke="#cc6fa3" opacity=".55" stroke-width="3"/>
+</svg>

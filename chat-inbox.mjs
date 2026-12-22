@@ -1,3 +1,4 @@
+import {createCoinPreviewWallet,getBrowserPreviewWallet,COIN_SHORTAGE_TEXT,makeRechargeLink} from './coin-preview-wallet.mjs';
 // Local-only conversation preview; no network, storage, or real user records.
 export const demoContacts=[
  {id:'lua',name:'Lua',handle:'lua_demo',color:'#bd437f',messages:[{id:'l1',direction:'in',text:'Oi! Tudo bem com você?',time:'14:42'},{id:'l2',direction:'in',text:'Você viu a novidade do BABO?',time:'14:43'}],unread:2,order:5},
@@ -37,7 +38,7 @@ export function createInbox(contacts=demoContacts){
 }
 
 // Fictional media offers, one explicit gift tap per item. No wallet or network operations.
-export function createDemoVideoPreview(){
+export function createDemoVideoPreview(wallet=createCoinPreviewWallet()){
  const offers=Object.freeze([
   Object.freeze({mediaId:'demo-video',kind:'video',label:'Vídeo privado',giftId:10,name:'Diamante',icon:'💎',price:100,simulation:true}),
   Object.freeze({mediaId:'demo-photo',kind:'photo',label:'Foto privada',giftId:7,name:'Estrela',icon:'★',price:30,simulation:true})
@@ -46,8 +47,9 @@ export function createDemoVideoPreview(){
  const available=contact=>contact?.id==='lua'&&!contact.request&&!contact.blocked;
  return Object.freeze({
   available,
+  get balance(){return wallet.balance},
   offers(contact){return available(contact)?offers:[]},
-  sendGift(contact,mediaId,quote){const o=offers.find(x=>x.mediaId===mediaId);if(!available(contact)||!o||sent.has(mediaId)||quote?.mediaId!==mediaId||quote?.giftId!==o.giftId||quote?.price!==o.price)return false;sent.add(mediaId);return true},
+  sendGift(contact,mediaId,quote){const o=offers.find(x=>x.mediaId===mediaId);if(!available(contact)||!o||sent.has(mediaId)||quote?.mediaId!==mediaId||quote?.giftId!==o.giftId||quote?.price!==o.price)return false;if(!wallet.spend(o.price).ok)return false;sent.add(mediaId);return true},
   isConfirmed(contact,mediaId){return available(contact)&&sent.has(mediaId)}
  });
 }
@@ -60,7 +62,7 @@ export function creatorMediaStatus(kind,unlocked){
 export function mountInbox(doc,model=createInbox()){
  const $=id=>doc.getElementById(id), make=(tag,cls,text)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
  let filter='profiles';
- const media=createDemoVideoPreview();
+ const media=createDemoVideoPreview(getBrowserPreviewWallet());
  function mediaCard(c,offer){
   const item=make('article','message-item demo-media-item'),bubble=make('div','message-bubble demo-media-card');
   const done=media.isConfirmed(c,offer.mediaId);
@@ -71,8 +73,9 @@ export function mountInbox(doc,model=createInbox()){
   const button=make('button','demo-media-gift',done?'Presente enviado':offer.icon+' '+offer.name+' · '+offer.price+' moedas fictícias');
   button.type='button';button.disabled=done;
   button.setAttribute('aria-label',done?'Presente enviado':('Enviar '+offer.name+' por '+offer.price+' moedas fictícias para liberar '+offer.label.toLowerCase()));
-  button.addEventListener('click',()=>{if(media.sendGift(model.selected,offer.mediaId,offer))renderThread()});
-  preview.append(emblem,status,button);bubble.append(heading,preview,make('p','demo-note',done?'Nenhum arquivo real foi aberto.':'Toque no presente para liberar. Nenhum saldo real será debitado.'));
+  button.addEventListener('click',()=>{if(media.sendGift(model.selected,offer.mediaId,offer))renderThread();else if(media.balance<offer.price){notice.hidden=false;notice.replaceChildren(doc.createTextNode(COIN_SHORTAGE_TEXT),makeRechargeLink(doc));}});
+  const notice=make('div','coin-shortage-note');notice.hidden=done||media.balance>=offer.price;if(!notice.hidden)notice.append(doc.createTextNode(COIN_SHORTAGE_TEXT),makeRechargeLink(doc));
+  preview.append(emblem,status,button,notice);bubble.append(heading,preview,make('p','demo-note',done?'Nenhum arquivo real foi aberto.':'Toque no presente para liberar. Nenhum saldo real será debitado.'));
   item.append(bubble);return item;
  }
  function creatorMediaCard(kind,unlocked){

@@ -1,0 +1,26 @@
+/* Account, trust and operations. Scoped to avoid affecting public screens. */
+body.trust-refined{--trust-bg:#100f15;--trust-panel:#19171f;--trust-border:#36313d;--trust-ink:#f4eff6;--trust-muted:#c1b8c7;--trust-accent:#fb91bd;background:var(--trust-bg)!important;color:var(--trust-ink);font-family:system-ui,sans-serif}
+body.trust-refined .top{background:#141219!important;box-shadow:none!important;border-bottom:1px solid var(--trust-border)!important}
+body.trust-refined main{width:100%;margin-inline:auto}
+body.trust-refined .ops-hero,body.trust-refined .card,body.trust-refined .ops-workspace,body.trust-refined .verify-card,body.trust-refined .recovery-card,body.trust-refined:not([data-babo-page]) main>section{background:var(--trust-panel)!important;border:1px solid var(--trust-border)!important;border-radius:16px!important;box-shadow:none!important}
+body.trust-refined h1,body.trust-refined h2{letter-spacing:-.025em;line-height:1.2}
+body.trust-refined :is(p,li){line-height:1.6}
+body.trust-refined .muted{color:var(--trust-muted)!important}
+body.trust-refined a:focus-visible,body.trust-refined button:focus-visible,body.trust-refined input:focus-visible,body.trust-refined select:focus-visible,body.trust-refined summary:focus-visible{outline:2px solid var(--trust-accent);outline-offset:3px}
+body.trust-refined :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;background:#121017!important;color:var(--trust-ink)!important;border:1px solid #514456!important}
+body.trust-refined .ops-nav a{border-color:var(--trust-border)!important;background:#1e1a25!important;box-shadow:none!important;min-height:44px}
+body.trust-refined .ops-object{opacity:.55}
+body.trust-refined [hidden]{display:none!important}
+body.trust-refined[data-babo-page=login] main{max-width:560px;padding-top:24px}
+body.trust-refined[data-babo-page=login] .card::before,body.trust-refined[data-babo-page=login] .card::after{display:none!important}
+body.trust-refined[data-babo-page=admin] .owner-hero{border-color:#6a5540!important}
+body.trust-refined[data-babo-page=admin] .owner-hero h1{color:#f2ddbb}
+body.trust-refined[data-babo-page=admin] #ownerOversight{scroll-margin-top:80px;border-color:#65465a!important}
+body.trust-refined[data-babo-page=admin] a[href="#ownerOversight"]{background:#352332!important;color:#ffbad7}
+@media(max-width:480px){
+body.trust-refined .ops-main,body.trust-refined .wrap{padding-inline:14px}
+body.trust-refined .ops-hero{padding:16px!important}
+body.trust-refined .ops-hero .ops-object{display:none!important}
+body.trust-refined .ops-nav{gap:8px}
+}
+body.trust-refined,body.trust-refined *{box-sizing:border-box}
