@@ -1,9 +1,15 @@
 /* Approved full-width home header. Only the homepage loads this sheet. */
 body[data-babo-page="home"] header.topbar{isolation:isolate!important;position:relative!important;background:#100b15!important;overflow:visible!important}
-body[data-babo-page="home"] header.topbar::before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:0;background:linear-gradient(90deg,#160b1a0a,#0a071470 68%),url('/babo-header-logo.svg') center/min(100%,1000px) 100% no-repeat}
+body[data-babo-page="home"] header.topbar::before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:0;background:linear-gradient(90deg,#160b1a0a,#0a071470 68%),url('/babo-header-logo-v2.svg') center/min(100%,1000px) 100% no-repeat}
 body[data-babo-page="home"] header.topbar .brand-cover img{opacity:0!important}
 body[data-babo-page="home"] header.topbar .top-actions .icon-btn,body[data-babo-page="home"] header.topbar #accountModules summary{background:#100d17d8!important;border:1px solid #8f577b70!important}
 body[data-babo-page="home"] header.topbar #homeAccount{background:#1a1424dc!important;border:1px solid #cb76a797!important;color:#f9e5f4!important}
+body[data-babo-page="home"] header.topbar .home-crown-art{
+ position:absolute;left:max(12px,calc((100vw - 1000px)/2 + 15px));top:0px;
+ width:39px;height:21px;pointer-events:none;z-index:1;overflow:visible;filter:drop-shadow(0 1px 2px #7a3b09a1);
+}
+@media(min-width:700px){body[data-babo-page="home"] header.topbar .home-crown-art{width:59px;height:24px;left:max(24px,calc((100vw - 1000px)/2 + 31px))}}
+@media(max-width:339px){body[data-babo-page="home"] header.topbar .home-crown-art{width:29px;height:18px;left:9px;top:2px}}
 /* More room for the brand artwork at the narrowest usable viewport. */
 @media(max-width:339px){body[data-babo-page="home"] header.topbar::before{background-size:100% 100%,86% 100%;background-position:center,left center}}
 /* In-app cold-start artwork, never a blocking loading screen. */
