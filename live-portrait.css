@@ -1,0 +1,32 @@
+/* Portrait mode: original photograph only for the local demo; never presented as real video. */
+body[data-babo-page="live"][data-babo-redesign="aurora"]:not(.studio-preparing):not(.creator-live-mode) #liveStage:not(.camera-on,.private-studio,.premium-audience-preview,.premium-audience-locked){
+ background:#150c25 url('/babo-live-editorial.webp') center 42%/cover no-repeat!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"]:not(.studio-preparing):not(.creator-live-mode) #liveStage:not(.camera-on,.private-studio,.premium-audience-preview,.premium-audience-locked)::before{
+ background:linear-gradient(180deg,#0d081d94 0%,transparent 20%,transparent 48%,#13091c8c 100%)!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"]:not(.studio-preparing):not(.creator-live-mode) #liveStage:not(.camera-on,.private-studio,.premium-audience-preview,.premium-audience-locked) #liveCenter{
+ position:absolute;top:clamp(76px,12dvh,108px);left:12px;right:12px;display:block;min-height:0;pointer-events:none;text-align:left;margin:0;padding:0;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"]:not(.studio-preparing):not(.creator-live-mode) #liveStage:not(.camera-on,.private-studio,.premium-audience-preview,.premium-audience-locked) #liveCenter :is(svg,h2){display:none!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #liveCenter p{font-size:11px;color:#fceefc;text-shadow:0 1px 3px #170a29;margin:0}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .live-top{column-gap:5px;row-gap:3px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .host-avatar{width:34px;height:34px;flex-basis:34px;border:1px solid #fbe3fa}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .host-info strong{font-style:normal;letter-spacing:0}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #liveFollow{background:#942b7c88!important;border:1px solid #ffb2e7a3!important;min-height:32px;padding:0 10px!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #liveFollow[aria-pressed="true"]{background:#25152d99!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side{top:auto;bottom:clamp(104px,19dvh,166px);right:12px;gap:6px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side button{
+ width:42px;height:42px;min-width:42px;min-height:42px;border-radius:50%;background:#160d2b3b!important;border:1px solid #f7e6ff36!important;
+}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side #likeLive{color:#ff94c7!important;background:#4d1a4b4d!important;font-size:11px;gap:0}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #likeLive svg{width:22px;height:22px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #likeLive[data-active="true"] svg{fill:#ff78b8}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #chat{max-width:calc(100% - 52px);max-height:min(21dvh,160px)}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #chat :is(.live-comment-line,.owner-live-comment){background:transparent!important;border:0!important;padding:3px 0!important;box-shadow:none!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #chat .live-comment-name{font-style:normal}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form #message{background:#110a234c!important;border:1px solid #fff7!important}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #form :is(#openGifts,button[type="submit"]){background:#391b4f75!important;border-radius:50%;border:1px solid #f8cbeb55!important;min-height:40px;min-width:40px}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage.premium-audience-locked .reference-side{visibility:hidden!important;pointer-events:none}
+body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage [hidden]{display:none!important}
+@media(max-height:540px){body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side{bottom:92px;gap:2px}body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side button{height:34px;min-height:34px;width:34px;min-width:34px}}
