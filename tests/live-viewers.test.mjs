@@ -55,7 +55,9 @@ test('all viewer controls are wired to real HTML ids',()=>{
 test('shared room lists a connected viewer and follows/unfollows without navigation',async()=>{
  const app=await setup();
  assert.equal(app.node('viewerCount').textContent,'1');
- app.node('viewerToggle').click();await app.flush();
+ assert.equal(app.node('refViewerAvatars').children.length,1);
+ assert.equal(app.node('refViewerAvatars').children[0].textContent,'C');
+ app.node('refViewers').click();await app.flush();
  assert.equal(app.node('viewerSheet').hidden,false);
  assert.equal(app.node('viewerList').children.length,1);
  await app.node('viewerList').children[0].click();
@@ -78,6 +80,7 @@ test('private studio never sends shared room presence',async()=>{
  app.node('viewerToggle').click();await app.flush();
  assert.equal(app.counts().heartbeat,0);
  assert.equal(app.node('viewerCount').textContent,'0');
+ assert.equal(app.node('refViewerAvatars').children.length,0);
  assert.match(app.node('viewerListNote').textContent,/prévia é privada/);
 });
 

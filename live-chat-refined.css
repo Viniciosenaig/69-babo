@@ -1,0 +1,38 @@
+/* Local refinements: leave authorization and runtime release flags untouched. */
+body[data-babo-page=discovery][data-babo-redesign=aurora] :is(.creator-launch,.directory),
+body.social-page[data-babo-page=connect] .card {
+ background:#16131cff!important;border-color:#d7b7dd2c!important;box-shadow:none!important
+}
+body[data-babo-page=discovery][data-babo-redesign=aurora] .creator-launch {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+ gap:12px;align-items:center;padding:16px;min-height:0;margin-block:12px
+}
+body[data-babo-page=discovery][data-babo-redesign=aurora] .shared-test-room {
+ grid-template-columns:minmax(0,1fr) auto
+}
+body[data-babo-page=discovery] .creator-launch h2 { margin:0 0 4px;overflow-wrap:normal;word-break:normal }
+body[data-babo-page=discovery] .creator-launch p { margin:0;color:#cec1d3;line-height:1.45 }
+body[data-babo-page=discovery] .creator-launch .studio-primary { min-height:44px;white-space:normal }
+body[data-babo-page=discovery] .discovery-tabs {display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:530px) {
+ body[data-babo-page=discovery][data-babo-redesign=aurora] .creator-launch {grid-template-columns:auto minmax(0,1fr)}
+ body[data-babo-page=discovery][data-babo-redesign=aurora] .shared-test-room {grid-template-columns:minmax(0,1fr)}
+ body[data-babo-page=discovery][data-babo-redesign=aurora] .creator-launch .studio-primary {grid-column:1/-1;justify-self:stretch;justify-content:center}
+}
+body[data-babo-page=live] #liveStage .support-strip {gap:3px;padding:0}
+body[data-babo-page=live] #liveStage .live-top #supportRanks span {background:#241a2c45!important;border-color:#d4afd667!important}
+body[data-babo-page=live] #liveStage .rank-caption {font-size:8px;letter-spacing:.08em;color:#f2d3a2}
+body[data-babo-page=live] #liveStage .live-comment-line {background:none!important;box-shadow:none!important;border:0!important}
+body[data-babo-page=live] #liveStage #form {min-height:39px}
+body[data-babo-page=live] #liveStage #message {font-size:max(16px,1em)}
+body[data-babo-page=live] #liveStage #hostPanel {border-color:#c68aac44;box-shadow:none}
+.chat-contact-options {margin:8px 0 13px;border-bottom:1px solid #d7b7dd25;color:#eee4f1}
+.chat-contact-options summary,.connect-shortcuts summary {cursor:pointer;padding:9px 0;font-size:.82rem;color:#f8a4ca}
+.chat-contact-options[open] summary {margin-bottom:4px}
+body[data-babo-page=chat][data-ob-dock=true] :is(.inbox,.thread) {background:#15121b!important;box-shadow:none!important}
+body[data-babo-page=chat][data-ob-dock=true] .conversation-row {border-color:#d0a8d32b}
+body[data-babo-page=chat][data-ob-dock=true] .compose {gap:6px;padding-inline:8px}
+body[data-babo-page=chat][data-ob-dock=true] .compose textarea {font-size:16px}
+body[data-babo-page=chat] .composer-tool {flex:0 0 auto}
+.connect-shortcuts {margin:10px 0;padding:0 12px;border:1px solid #ba91c238;border-radius:12px}
+.connect-shortcuts[open] .social-nav {padding-bottom:7px}

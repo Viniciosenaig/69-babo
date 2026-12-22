@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="175" viewBox="0 0 1000 175" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="base"><stop stop-color="#1e081b"/><stop offset=".6" stop-color="#391130"/><stop offset="1" stop-color="#100b1d"/></linearGradient>
+  <linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#e9d6dd"/><stop offset=".35" stop-color="#fff"/><stop offset=".53" stop-color="#6f415e"/><stop offset=".8" stop-color="#b58ca2"/><stop offset="1" stop-color="#e3d2d9"/></linearGradient>
+  <linearGradient id="gold"><stop stop-color="#fff0b4"/><stop offset="1" stop-color="#c88c36"/></linearGradient>
+ </defs>
+ <path fill="url(#base)" d="M0 0h1000v175H0z"/>
+ <path fill="none" stroke="#ca3f8f" stroke-width="2" opacity=".3" d="M0 148 165 0M53 175 235 0M778 175 1000 18"/>
+ <g transform="translate(29 15) skewX(-9)">
+   <path d="m8 9 10 17L35 1l12 24L62 8l9 31H2z" fill="url(#gold)" stroke="#a86e35" stroke-width="1.4"/>
+   <text x="2" y="105" font-family="Arial Black,Arial,sans-serif" font-size="86" font-weight="900" letter-spacing="-5.5" stroke="#cf458d" stroke-width="1.8" fill="url(#chrome)">69 BABO</text>
+   <rect x="228" y="115" width="94" height="22" rx="11" fill="#ac235b" stroke="#d75e9b"/>
+   <text x="275" y="131" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="900" fill="#fff" letter-spacing="1">LIVE</text>
+ </g>
+ <text x="430" y="137" font-family="Arial Black,Arial,sans-serif" font-size="145" font-weight="900" font-style="italic" fill="#d0529a" opacity=".06">BABO</text>
+ <path d="M0 174H1000" stroke="#cc6fa3" opacity=".55" stroke-width="3"/>
+</svg>

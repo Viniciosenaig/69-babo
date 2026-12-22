@@ -59,3 +59,10 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Revisão de exceções com MFA: recusar ou solicitar nova confirmação; aprovação positiva exige confirmação confiável do fornecedor. Sem envio de CPF ou selfie nesta beta.
 - [x] Guardas no banco exigem identidade verificada para inserir conteúdo nas tabelas de criadores e solicitar novo saque. Compras e uso de moedas não receberam essa exigência. Os bloqueios comerciais antigos continuam ativos.
 - [ ] Autorizar e configurar fornecedor externo, verificação do titular com CPF/data de nascimento e selfie comparada a fonte confiável, teste do webhook autenticado e integração de retorno. Habilitar apenas após teste e revisão de privacidade, sem cobrança automática.
+
+
+## Fiscalização pelo OWNER
+- Preservar a conta de dono no servidor e sessão com duas etapas; o papel administrativo não deve ser concedido por interface, e-mail inserido no navegador ou permissões comuns de equipe.
+- Antes de abrir LIVE gratuita ou Premium, validar duas contas: acesso de fiscalização da conta OWNER autenticada e bloqueio para conta comum. Acesso de fiscalização não deve cobrar moedas, criar uma compra, publicar uma sala ou registrar a entrada do OWNER para o público. As ações administrativas devem registrar operador, motivo, alvo, ação e data.
+- Antes de publicar conteúdo pago, validar entrada na fila de revisão mediante envio do criador e autorização dos participantes. Rascunhos privados não entram automaticamente. Para chat, validar a análise de evidências enviadas em uma denúncia sem conceder leitura geral das conversas ou arquivos.
+- Na homologação, confirmar que conta comum e sessão sem duas etapas não veem dados de fiscalização, que o encerramento da sessão limpa a interface e que as proteções de maioridade, consentimento e pagamento não foram alteradas.

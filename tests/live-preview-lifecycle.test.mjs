@@ -18,14 +18,21 @@ function fixture(){
  const stage={classList:classes(),querySelector:()=>null};
  let error=false,awaiting=null,requests=0,resets=0,dialogOpened=0,lastTrack,studioOpened=0;
  const tracks=[];
- const getUserMedia=async()=>{
+ let denyAudio=false,audioRequests=0;
+ const getUserMedia=async(constraints)=>{
    requests++;
+   if(constraints.audio)audioRequests++;
    if(awaiting){const ready=awaiting;await ready;}
-   if(error)throw Error('camera unavailable');
-   let stopped=false,onEnded;
-   const track={stop(){stopped=true;},get stopped(){return stopped;},addEventListener(type,handler){if(type==='ended')onEnded=handler;},end(){onEnded();}};
-   tracks.push(track);lastTrack=track;
-   return {getTracks:()=>[track],getVideoTracks:()=>[track]};
+   if(error||denyAudio&&constraints.audio)throw Error('device unavailable');
+   function makeTrack(kind){
+     let stopped=false,onEnded;
+     const track={kind,enabled:true,stop(){stopped=true;},get stopped(){return stopped;},get readyState(){return stopped?'ended':'live';},addEventListener(type,handler){if(type==='ended')onEnded=handler;},end(){onEnded?.();}};
+     tracks.push(track);return track;
+   }
+   const media=[];
+   if(constraints.video){const track=makeTrack('video');media.push(track);lastTrack=track;}
+   if(constraints.audio)media.push(makeTrack('audio'));
+   return {getTracks:()=>[...media],getVideoTracks:()=>media.filter(t=>t.kind==='video'),getAudioTracks:()=>media.filter(t=>t.kind==='audio'),addTrack(t){media.push(t);},removeTrack(t){const i=media.indexOf(t);if(i>=0)media.splice(i,1);}};
  };
  const context=vm.createContext({
    $,stage,createLiveEarnings,document:{body:{classList:classes()}},navigator:{mediaDevices:{getUserMedia}},
@@ -37,12 +44,12 @@ function fixture(){
  function clearPrivateHost(){hostEpoch++;}
  ${html.slice(begin,end)}
  ${finish}
- globalThis.api={startLocal,stopLocal,finishCreatorLive,
+ globalThis.api={prepareLocalCamera,startLocal,stopLocal,finishCreatorLive,
  gift(coins){return studioEarnings?.acceptTestGift('local-'+(++studioGiftSerial),coins)??false;},
- get active(){return studioActive;},get details(){return studioMeta;},get busy(){return cameraBusy;}};
+ get active(){return studioActive;},get details(){return studioMeta;},get busy(){return cameraBusy;},get audio(){return localStream?.getAudioTracks().filter(t=>t.readyState==='live').length||0;}};
  `,context);
- return {api:context.api,$,stage,tracks,track:()=>lastTrack,stats:()=>({requests,resets,dialogOpened,studioOpened}),
-   fail:state=>error=state,defer(){let resolve;awaiting=new Promise(r=>resolve=r);return ()=>{awaiting=null;resolve();};}};
+ return {api:context.api,$,stage,tracks,track:()=>lastTrack,stats:()=>({requests,audioRequests,resets,dialogOpened,studioOpened}),
+   fail:state=>error=state,denyAudio:state=>denyAudio=state,defer(){let resolve;awaiting=new Promise(r=>resolve=r);return ()=>{awaiting=null;resolve();};}};
 }
 const meta={title:'Prévia de teste',category:'conversa',description:''};
 test('fresh preview starts from zero and camera replacement preserves earned test gifts and metadata',async()=>{
@@ -79,4 +86,32 @@ test('cancelled initial camera permission cannot create earnings; camera shortcu
  f.api.stopLocal();complete();assert.equal(await pending,false);assert.equal(f.track().stopped,true);
  assert.equal(f.api.active,false);assert.equal(f.api.gift(100),false);
  f.api.finishCreatorLive();assert.equal(f.stats().dialogOpened,0);
+});
+
+
+test('camera preparation is local and has no session or gifts before Start',async()=>{
+ const f=fixture();assert.equal(await f.api.prepareLocalCamera(),true);
+ assert.equal(f.api.active,false);assert.equal(f.api.gift(100),false);assert.equal(f.stats().audioRequests,0);assert.equal(f.api.audio,0);
+ assert.equal(f.stage.classList.contains('camera-on'),true);assert.equal(f.stage.classList.contains('private-studio'),false);
+ assert.equal(await f.api.startLocal({title:'',description:''},true),true);
+ assert.equal(f.stats().requests,2);assert.equal(f.stats().audioRequests,1);assert.equal(f.api.audio,1);assert.equal(f.api.active,true);assert.equal(f.api.gift(100),true);
+ f.api.finishCreatorLive();assert.equal(f.track().stopped,true);
+});
+test('cancelling preparation stops the camera and late permission cannot start a session',async()=>{
+ const f=fixture();const complete=f.defer();const pending=f.api.prepareLocalCamera();
+ f.api.stopLocal();complete();assert.equal(await pending,false);
+ assert.equal(f.track().stopped,true);assert.equal(f.api.active,false);assert.equal(f.api.gift(100),false);
+});
+
+test('microphone denial does not start the preview and permits retry',async()=>{
+ const f=fixture();await f.api.prepareLocalCamera();f.denyAudio(true);
+ assert.equal(await f.api.startLocal(meta,true),false);
+ assert.equal(f.api.active,false);assert.equal(f.api.audio,0);assert.equal(f.track().stopped,false);
+ f.denyAudio(false);assert.equal(await f.api.startLocal(meta,true),true);assert.equal(f.api.audio,1);
+ f.api.finishCreatorLive();assert.ok(f.tracks.every(t=>t.stopped));
+});
+test('cancelling while microphone permission is pending stops late audio',async()=>{
+ const f=fixture();await f.api.prepareLocalCamera();const complete=f.defer();
+ const pending=f.api.startLocal(meta,true);f.api.stopLocal();complete();
+ assert.equal(await pending,false);assert.equal(f.api.active,false);assert.ok(f.tracks.every(t=>t.stopped));
 });
