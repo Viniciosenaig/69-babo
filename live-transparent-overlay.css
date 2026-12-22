@@ -96,7 +96,6 @@ body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-s
  text-shadow:0 1px 3px #000;filter:drop-shadow(0 1px 2px #0006);
 }
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side button svg{width:22px;height:22px}
-body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage #refMic[aria-pressed="true"]{color:#ffb4e6!important}
 body[data-babo-page="live"][data-babo-redesign="aurora"] #liveStage .reference-side .reference-viewer-avatar{
  border:1px solid #ffe6f4b0!important;border-radius:50%;background:#4c276966!important;font-weight:800;
 }
