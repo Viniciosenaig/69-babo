@@ -1,6 +1,6 @@
 # 69 BABO
 
-Plataforma digital para criadores de conteúdo maiores de 18 anos. Projeto em desenvolvimento.
+Plataforma digital de entretenimento sensual não explícito para criadores e público maiores de 18 anos. Projeto em desenvolvimento.
 
 ## Funcionalidades planejadas
 - Cadastro e login de usuários.
@@ -35,7 +35,9 @@ Plataforma digital para criadores de conteúdo maiores de 18 anos. Projeto em de
 - Consentimento documentado de todas as pessoas retratadas.
 - Moderação, denúncia, bloqueio e remoção de conteúdo.
 - Proteção de dados, controle de acesso e armazenamento privado de mídia.
-- Antes de ativar pagamentos, lives ou conteúdo adulto, validar por escrito as políticas dos provedores de hospedagem, pagamentos e lojas de aplicativos.
+- Pornografia, nudez íntima explícita, atos sexuais e oferta de serviços sexuais são proibidos em todos os espaços, gratuitos e pagos.
+- Antes de ativar pagamentos, lives ou publicação de conteúdo, validar por escrito as políticas dos provedores de hospedagem, pagamentos e lojas de aplicativos.
+- Cobranças exclusivamente Pix, em teste até aprovação comercial e homologação; sem cobranças reais.
 
 ## Estado atual
 Protótipo visual inicial. As telas atuais não processam pagamentos, não autenticam usuários e não publicam mídia. Essas funções dependem da integração segura com o backend e da aprovação dos provedores.
