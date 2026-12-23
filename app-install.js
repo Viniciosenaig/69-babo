@@ -58,5 +58,17 @@
     });
     sync();
   }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' }).then(registration => {
+      let lastCheck = 0;
+      const check = () => {
+        if (document.hidden || Date.now() - lastCheck < 60_000) return;
+        lastCheck = Date.now();
+        registration.update().catch(() => {});
+      };
+      check();
+      document.addEventListener('visibilitychange', check);
+      window.addEventListener('pageshow', check);
+    }).catch(() => {});
+  }
 })();
