@@ -63,3 +63,14 @@
   Cache-Control: no-store
 /index.html
   Cache-Control: no-store
+
+/documentos*
+  Cache-Control: no-store
+/termos*
+  Cache-Control: no-store
+/regras*
+  Cache-Control: no-store
+/service-worker.js
+  Cache-Control: no-store
+/manifest.webmanifest
+  Cache-Control: no-store
