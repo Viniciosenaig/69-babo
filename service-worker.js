@@ -1,8 +1,8 @@
-const CACHE='69-babo-v16';
+const CACHE='69-babo-v17';
 const ASSETS=['/theme.css','/premium-ui.css','/babo-art.css','/social-ui.css','/mobile-entry.css','/app-install.js','/manifest.webmanifest','/icon.svg','/icon-180.png','/icon-192.png','/icon-512.png','/favicon.ico'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(path => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
@@ -23,7 +23,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, { cache: 'no-store' });
       const directive = response.headers.get('Cache-Control') || '';
       if (response.ok && !response.redirected && !/\b(private|no-store)\b/i.test(directive)) {
         try { await cache.put(cacheKey, response.clone()); } catch { /* Storage may be full. */ }
