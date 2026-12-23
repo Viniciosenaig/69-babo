@@ -472,6 +472,9 @@
     "requiresConfirmation": true,
     "paymentMethods": [
       "PIX"
-    ]
+    ],
+    "commercialApprovalRequired": true,
+    "commercialApprovalStatus": "pending",
+    "productionChargesBlocked": true
   }
 }
