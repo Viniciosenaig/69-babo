@@ -11,3 +11,9 @@ wrangler.jsonc
 **/*.md
 tests/**
 beta-public/**
+
+# Server-only code and environment configuration
+server/**
+supabase/**
+scripts/**
+**/.env*
