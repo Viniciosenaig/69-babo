@@ -121,3 +121,55 @@ body .coin-recharge-link{
  font-size:12px;font-weight:750;text-decoration:none;text-align:center;white-space:normal;
 }
 body :is(.coin-shortage-note,.coin-recharge-link)[hidden]{display:none!important}
+
+/* Aurora Premium — editorial typography and restrained visual polish.
+   Local font stacks only; no external requests or changes to business rules. */
+:root {
+ --babo-font-ui: "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif;
+ --babo-font-display: "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif;
+ --babo-font-editorial: "Baskerville", "Georgia", serif;
+}
+body:is([data-babo-page],.trust-refined) {
+ font-family:var(--babo-font-ui)!important;
+ font-kerning:normal; -webkit-font-smoothing:antialiased;
+}
+body:is([data-babo-page],.trust-refined) :is(button,input,textarea,select) {
+ font-family:var(--babo-font-ui)!important;
+}
+body:is([data-babo-page],.trust-refined) :is(h1,h2,h3,h4) {
+ font-family:var(--babo-font-display)!important;
+ font-weight:650;letter-spacing:-.025em;line-height:1.22;
+ text-wrap:balance;
+}
+body:is([data-babo-page],.trust-refined) :is(h1,.home-live-heading,.directory-heading) {
+ font-weight:700;letter-spacing:-.035em;
+}
+body:is([data-babo-page],.trust-refined) :is(p,li,dd) {
+ line-height:1.55;overflow-wrap:anywhere;
+}
+body:is([data-babo-page],.trust-refined) :is(button,.btn,.primary,.coin-recharge-link) {
+ letter-spacing:.015em;font-weight:650;
+}
+body[data-babo-page] :is(.username,.live-comment-name,.host-identity strong,.rail-profile strong,.creator strong) {
+ font-family:var(--babo-font-display)!important;
+ font-weight:650;letter-spacing:.015em;overflow-wrap:anywhere;
+}
+body[data-babo-page="live"] :is(.live-comment-name,.host-identity strong) {
+ text-shadow:0 1px 4px #000b;
+}
+body[data-babo-page="wallet"] .wallet-balance {
+ font-variant-numeric:tabular-nums lining-nums;
+ border-color:#d8a74b80!important;
+}
+body[data-babo-page]:not([data-babo-page="live"]) :is(.identity-card,.account-overview,.wallet-balance,.conversation-row) {
+ border-radius:18px!important;
+}
+body[data-babo-page]:not([data-babo-page="live"]) :is(.identity-card,.account-overview,.wallet-balance) {
+ box-shadow:0 8px 24px #10092130!important;
+}
+body[data-babo-page] :is(a,button,input,textarea,select):focus-visible {
+ outline:2px solid #ffe0f3;outline-offset:3px;
+}
+@media (max-width:360px) {
+ body[data-babo-page] :is(h1,h2,h3) {overflow-wrap:anywhere}
+}
