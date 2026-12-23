@@ -118,3 +118,10 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] 62 asserções no PostgreSQL Beta com contas sintéticas e rollback confirmado; 401/401 testes Node locais (seis novos do adaptador).
 - [ ] Nove corridas de recarga com PostgreSQL independente no CI descartável, incluindo crédito/estorno repetido, disputa de pagamento e gasto concorrente.
 - [ ] Homologar escritor restrito, gateway externo de teste, consentimento e idade reais, conciliação dos ganhos 70/30 e modelo comercial antes de produção. Nenhum portão de dinheiro foi ativado.
+
+
+## Fiscalização pelo OWNER
+- Preservar a conta de dono no servidor e sessão com duas etapas; o papel administrativo não deve ser concedido por interface, e-mail inserido no navegador ou permissões comuns de equipe.
+- Antes de abrir LIVE gratuita ou Premium, validar duas contas: acesso de fiscalização da conta OWNER autenticada e bloqueio para conta comum. Acesso de fiscalização não deve cobrar moedas, criar uma compra, publicar uma sala ou registrar a entrada do OWNER para o público. As ações administrativas devem registrar operador, motivo, alvo, ação e data.
+- Antes de publicar conteúdo pago, validar entrada na fila de revisão mediante envio do criador e autorização dos participantes. Rascunhos privados não entram automaticamente. Para chat, validar a análise de evidências enviadas em uma denúncia sem conceder leitura geral das conversas ou arquivos.
+- Na homologação, confirmar que conta comum e sessão sem duas etapas não veem dados de fiscalização, que o encerramento da sessão limpa a interface e que as proteções de maioridade, consentimento e pagamento não foram alteradas.

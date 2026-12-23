@@ -22,3 +22,43 @@ test('invalid code retains pending factor and clears input',async()=>{const x=fi
 test('hidden page clears secret, signout clears challenge',async()=>{const x=fixture();await x.setup();x.document.hidden=true;x.events.visibilitychange();assert.equal(x.nodes.mfaSecret.textContent,'');x.events.auth('SIGNED_OUT',null);await x.verify();assert.deepEqual(x.calls,['enroll']);assert.equal(x.nodes.mfaChallenge.hidden,true);});
 test('non-owner never enrolls or verifies',async()=>{const x=fixture({user:'ordinary'});await x.setup();assert.deepEqual(x.calls,[]);});
 test('already AAL2 no enrollment or reset',async()=>{const x=fixture({initial:[verified],level:'aal2'});await x.setup();await x.reset();assert.deepEqual(x.calls,[]);});
+
+function ownerPanelFixture(user){
+ const panel={hidden:true},login={hidden:true};
+ let resolveRole,started,authEvent;
+ const querying=new Promise(resolve=>{started=resolve;});
+ const client={auth:{getUser:async()=>({data:{user}}),onAuthStateChange:fn=>{authEvent=fn;}},
+  from(){return {select(){return this;},eq(){return this;},maybeSingle(){started();return new Promise(resolve=>{resolveRole=resolve;});}};}};
+ const document={querySelector:()=>({}),getElementById:()=>({})};
+ const verify=source.slice(source.indexOf('  let adminAccessVersion=0;'),source.indexOf('const levelForm='));
+ const listener=source.match(/  client\.auth\.onAuthStateChange\(\(event\) => \{\n    if\(event==='SIGNED_OUT'\)[\s\S]*?\n  \}\);/)?.[0];
+ assert.ok(listener);
+ const context=vm.createContext({client,document,adminContent:panel,loginPanel:login,showMessage(){},setTimeout});
+ vm.runInContext(verify+listener+'globalThis.verifyOwner=verifyAdmin;',context);
+ const run=context.verifyOwner();
+ return {panel,login,run,querying,adminRole:()=>resolveRole({data:{role:'admin'}}),signOut:()=>authEvent('SIGNED_OUT')};
+}
+
+test('fiscalização is inside the OWNER panel and uses existing moderation routes',()=>{
+ const section=source.match(/<section[^>]+id="ownerOversight"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(section);
+ assert.ok(source.indexOf('id="adminContent" hidden') < source.indexOf('id="ownerOversight"'));
+ for(const path of ['/moderacao.html','/verificacao-admin.html','/penalidades.html','/recursos.html','#adminSecurity']){
+  assert.ok(section.includes('href="'+path+'"'));
+ }
+});
+test('moderation entry stays hidden for another admin',async()=>{
+ const x=ownerPanelFixture({id:'non-owner'});
+ await x.querying;x.adminRole();await x.run;
+ assert.equal(x.panel.hidden,true);
+});
+test('confirmed OWNER can enter the existing panel',async()=>{
+ const x=ownerPanelFixture({id:'db2e0c73-444a-4509-aa90-6954c3843ae9'});
+ await x.querying;x.adminRole();await x.run;
+ assert.equal(x.panel.hidden,false);
+});
+test('sign-out discards an unfinished OWNER authorization check',async()=>{
+ const x=ownerPanelFixture({id:'db2e0c73-444a-4509-aa90-6954c3843ae9'});
+ await x.querying;x.signOut();x.adminRole();await x.run;
+ assert.equal(x.panel.hidden,true);assert.equal(x.login.hidden,false);
+});
