@@ -74,3 +74,34 @@
   Cache-Control: no-store
 /manifest.webmanifest
   Cache-Control: no-store
+
+/como-funciona*
+  Cache-Control: no-store
+
+# Revalidate presentation assets on each online load to avoid stale app appearance.
+/theme.css
+  Cache-Control: no-cache, must-revalidate
+/premium-ui.css
+  Cache-Control: no-cache, must-revalidate
+/babo-art.css
+  Cache-Control: no-cache, must-revalidate
+/social-ui.css
+  Cache-Control: no-cache, must-revalidate
+/mobile-entry.css
+  Cache-Control: no-cache, must-revalidate
+/live-studio.css
+  Cache-Control: no-cache, must-revalidate
+/chat-inbox.css
+  Cache-Control: no-cache, must-revalidate
+/app-install.js
+  Cache-Control: no-cache, must-revalidate
+/profile-rail.js
+  Cache-Control: no-cache, must-revalidate
+/live-viewers.js
+  Cache-Control: no-cache, must-revalidate
+/official-chat.mjs
+  Cache-Control: no-cache, must-revalidate
+/chat-tools.mjs
+  Cache-Control: no-cache, must-revalidate
+/babo-catalog.json
+  Cache-Control: no-cache, must-revalidate
