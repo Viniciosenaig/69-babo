@@ -466,6 +466,16 @@
     "requiresVerifiedAge": true,
     "requiresModeration": true
   },
+  "contentPolicy": {
+    "audienceMinimumAge": 18,
+    "category": "non_explicit_sensual_entertainment",
+    "pornographyAllowed": false,
+    "explicitIntimateNudityAllowed": false,
+    "sexualActsAllowed": false,
+    "appliesToPaidAndFreeContent": true,
+    "reportsRequireManualReview": true,
+    "automaticAccountBlocksFromReports": false
+  },
   "rechargeSelection": {
     "mode": "official_packages_only",
     "paymentsEnabled": false,
