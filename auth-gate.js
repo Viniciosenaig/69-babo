@@ -14,13 +14,14 @@
   window.addEventListener('pageshow',event=>{if(event.persisted)revalidate();});
   return;
  }
- const guarded=new Set(['/perfil','/live','/ao-vivo','/explorar','/chat','/connect','/wallet','/gifts','/ranking','/area','/publicar','/minhas-publicacoes','/seguranca','/admin','/moderacao','/verificacao','/verificacao-admin','/privacidade-admin','/equipe','/penalidades','/recursos']);
+ const guarded=new Set(['/perfil','/live','/ao-vivo','/explorar','/chat','/connect','/wallet','/gifts','/ranking','/area','/publicar','/minhas-publicacoes','/seguranca','/admin','/moderacao','/verificacao','/verificacao-admin','/documentos','/privacidade-admin','/equipe','/penalidades','/recursos']);
  const isGuardedLink=a=>{try{const u=new URL(a.href,location.href);return u.origin===location.origin&&guarded.has(u.pathname.replace(/\.html$/,'').replace(/\/$/,''));}catch{return false;}};
  client?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')++generation;});
  let replay=false,busy=false;
  document.addEventListener('click',async ev=>{
   if(replay)return;
-  const a=ev.target.closest('a'),action=ev.target.closest('[data-login],[data-feed],.feed-preview,.story:not(.own-story),[data-feature]');
+  const target=ev.target;if(!target?.closest)return;
+  const a=target.closest('a'),action=target.closest('[data-login],[data-feed],.feed-preview,.story:not(.own-story),[data-feature]');
   if(!(a&&isGuardedLink(a))&&!action)return;
   ev.preventDefault();ev.stopImmediatePropagation();if(busy)return;busy=true;
   const version=generation;
