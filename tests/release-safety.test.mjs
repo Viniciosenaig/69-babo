@@ -79,3 +79,29 @@ test('service worker never intercepts documents, private requests or APIs',()=>{
     assert.equal(caught,false,c.url);
   }
 });
+
+test('new app release discards obsolete BABO caches but preserves other caches',async()=>{
+  const events={},deleted=[];let claimed=false,work;
+  vm.runInNewContext(read('service-worker.js'),{
+    self:{location:{origin},addEventListener:(n,f)=>events[n]=f,clients:{claim:()=>{claimed=true}}},
+    URL,caches:{keys:async()=>['69-babo-v15','69-babo-v16','69-babo-v17','unrelated-cache'],delete:async k=>{deleted.push(k)}}
+  });
+  events.activate({waitUntil:p=>work=p});await work;
+  assert.deepEqual(deleted,['69-babo-v15','69-babo-v16']); assert.ok(claimed);
+});
+test('online CSS requests bypass browser HTTP cache without modifying user data',async()=>{
+  const events={};let responded,opts,storedKey;
+  const response={ok:true,redirected:false,headers:{get:()=>''},clone:()=>response};
+  vm.runInNewContext(read('service-worker.js'),{
+    self:{location:{origin},addEventListener:(n,f)=>events[n]=f},URL,
+    caches:{open:async()=>({put:async k=>storedKey=k})},
+    fetch:async (request,options)=>{opts=options;return response}
+  });
+  events.fetch({request:{url:origin+'/theme.css?v=2',method:'GET',mode:'cors',destination:'style',headers:{has:()=>false}},respondWith:p=>responded=p});
+  assert.equal(await responded,response);assert.equal(opts.cache,'no-store');assert.equal(storedKey,origin+'/theme.css');
+});
+test('current release marker and public rules remain reachable from homepage',()=>{
+ const h=read('index.html');
+ for(const path of ['/como-funciona.html','/regras.html','/termos.html','/privacidade.html']) assert.ok(h.includes('href="'+path+'"'),path);
+ assert.ok(h.includes('2026.12.22-r2'));
+});
