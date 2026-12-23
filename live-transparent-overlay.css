@@ -250,3 +250,10 @@ body[data-babo-page="live"] #giftPanel #liveGiftFunds{
 body[data-babo-page="live"] #giftPanel #liveGiftFunds .coin-recharge-link{min-height:29px;padding:5px 8px;font-size:11px}
 body[data-babo-page="live"] #giftPanel #liveGiftFunds[hidden],
 body[data-babo-page="live"] #giftPanel #liveGiftFunds .coin-recharge-link[hidden]{display:none!important}
+
+/* Cinematic finish without relocating controls or changing access. */
+body[data-babo-page="live"] #liveStage :is(.live-comment-name,.host-identity){text-shadow:0 1px 3px #000,0 2px 8px #0008}
+body[data-babo-page="live"] #premiumAudience .premium-audience-card{border-radius:22px;border-color:#f5d6a48c;box-shadow:0 8px 28px #170c3030}
+body[data-babo-page="live"] #premiumAudience h2{font-weight:650;letter-spacing:-.025em}
+body[data-babo-page="live"] #premiumAudience #premiumAudiencePrice{font-variant-numeric:tabular-nums;letter-spacing:.025em}
+@media(prefers-reduced-motion:reduce){body[data-babo-page="live"] #premiumAudience *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
