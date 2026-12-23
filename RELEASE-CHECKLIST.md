@@ -12,7 +12,8 @@ Estado: prévia visual e funcional em homologação; não autoriza lançamento c
 - [ ] Testar dois usuários de ponta a ponta: perfil, publicação privada, acesso cruzado negado, denúncia, bloqueio, moderação, MFA. Testes em Android e iPhone.
 - [ ] Definir política final de conteúdo, verificação de idade, identidade e consentimento conforme finalidade; revisar termos e privacidade, capacidade real de remoção/atendimento e autorizações de provedores.
 - [x] DNS e HTTPS do domínio 69babo.com.br confirmados em 18/12/2026.
-- [ ] Validar origens Auth e redirecionamentos de confirmação e recuperação no domínio oficial.
+- [x] Configurar origens Auth e lista de redirecionamento no domínio oficial.
+- [ ] Validar confirmação de e-mail e recuperação de senha de ponta a ponta com uma conta de teste.
 - [ ] Integrar provedor de transmissão autorizado e testado (sem contratação automática); servidor emite autorização limitada e verifica elegibilidade. Validar dois espectadores, chat e moderação, encerramento e desconexões.
 - [ ] Escolher e validar pacotes de moedas com o OWNER (README antigo não corresponde ao catálogo), provedor e webhooks idempotentes; conciliar ganhos históricos, saldos, taxas e estornos. Nenhum pagamento ou saque deverá ser desbloqueado por esta versão.
 - [ ] Revisar backups, restore, alertas, limites de abuso, controles de acesso e plano de rollback.
@@ -29,7 +30,8 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Testes automáticos de presença, seleção de perfil, seguir/deixar de seguir e privacidade do estúdio (6 cenários de interface simulada). A presença compartilhada não transmite vídeo; o OWNER não é listado.
 - [x] Funções administrativas públicas alteradas para invocadores; implementação protegida em schema interno. Testes transacionais verificam bloqueio de visitantes, conta comum e exigência AAL2 para decisão de denúncia, sem alterar dados. Avisos anteriores de SECURITY DEFINER público removidos no advisor.
 - [x] Interface de recuperação de senha adicionada; testes com serviço simulado. Não envia e-mails nos testes.
-- [ ] Confirmar em Auth > URL Configuration o Site URL https://69babo.com.br e os redirects https://69babo.com.br/recuperar.html e https://69babo.com.br/recuperar; confirmar remetente e entrega com conta convidada, inclusive clique no link e nova senha.
+- [x] Site URL corrigido e três URLs exatas cadastradas no painel Auth oficial: https://69babo.com.br/, https://69babo.com.br/recuperar.html e https://69babo.com.br/recuperar.
+- [ ] Confirmar remetente e entrega com conta convidada, inclusive clique no link e nova senha.
 - [ ] Habilitar proteção contra senhas comprometidas, se disponível no plano contratado; manter senha forte e MFA. O advisor ainda sinaliza esse item.
 - [ ] Confirmar login Google OAuth se realmente necessário; exige provedor e configuração específicos. Não ativado automaticamente.
 - [ ] Validar visual da LIVE com duas contas autenticadas em aparelhos reais.
@@ -59,3 +61,12 @@ A execução dos testes de referência não comprova funcionamento de ponta a po
 - [x] Revisão de exceções com MFA: recusar ou solicitar nova confirmação; aprovação positiva exige confirmação confiável do fornecedor. Sem envio de CPF ou selfie nesta beta.
 - [x] Guardas no banco exigem identidade verificada para inserir conteúdo nas tabelas de criadores e solicitar novo saque. Compras e uso de moedas não receberam essa exigência. Os bloqueios comerciais antigos continuam ativos.
 - [ ] Autorizar e configurar fornecedor externo, verificação do titular com CPF/data de nascimento e selfie comparada a fonte confiável, teste do webhook autenticado e integração de retorno. Habilitar apenas após teste e revisão de privacidade, sem cobrança automática.
+
+## Revisão técnica — 22/12/2026 (Brasília)
+- [x] Domínio oficial HTTPS acessível; redirecionamento de visitantes para login na carteira e na central de documentos; tela de recuperação e regras públicas acessíveis.
+- [x] Correção do Site URL de Auth (antes localhost) e confirmação dos três redirecionamentos permitidos no projeto oficial.
+- [x] Exclusão de diretórios de servidores, scripts internos, Supabase e arquivos de ambiente dos assets; cabeçalhos no-store ampliados; proteção de navegação da central de documentos.
+- [x] 11/11 testes de regressão locais (`node --test tests/release-safety.test.mjs`); não substituem testes integrados reais.
+- [x] Consulta de banco oficial: 44/44 tabelas públicas com RLS; advisor sem ERROR; proteção de senhas comprometidas ainda sinalizada. RLS ativo não comprova, por si só, todas as políticas corretas.
+- [x] Flags oficiais de chat real, mídia de chat e presentes em LIVE continuam desabilitadas no banco. Catálogo permanece Pix exclusivamente, pagamentos reais desativados e aprovação comercial pendente.
+- [ ] Verificar o novo deploy e homologação em aparelhos reais: entrega do e-mail, instalação, duas contas, câmera/microfone e transmissão, mídia/consentimento e privacidade. Não ativar operações reais.
