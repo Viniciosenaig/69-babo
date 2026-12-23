@@ -469,6 +469,9 @@
   "rechargeSelection": {
     "mode": "official_packages_only",
     "paymentsEnabled": false,
-    "requiresConfirmation": true
+    "requiresConfirmation": true,
+    "paymentMethods": [
+      "PIX"
+    ]
   }
 }
