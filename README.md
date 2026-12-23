@@ -17,12 +17,7 @@ Plataforma digital de entretenimento sensual não explícito para criadores e p�
 - Participação do criador: **30%**.
 - Saques: **manuais**, com valor mínimo de **R$ 50,00**.
 - Taxas de transferência/saque: por conta do criador.
-- Pacotes de moedas:
-  - 100 moedas = R$ 11,00
-  - 500 moedas = R$ 16,00
-  - 1.000 moedas = R$ 32,00
-  - 5.000 moedas = R$ 145,00
-  - 10.000 moedas = R$ 280,00
+- Pacotes de moedas: consulte o catálogo único `babo-catalog.json`; os valores da simulação não constituem oferta de pagamentos reais.
 
 ## Tecnologias planejadas
 - Supabase: autenticação e banco de dados.
@@ -40,4 +35,4 @@ Plataforma digital de entretenimento sensual não explícito para criadores e p�
 - Cobranças exclusivamente Pix, em teste até aprovação comercial e homologação; sem cobranças reais.
 
 ## Estado atual
-Protótipo visual inicial. As telas atuais não processam pagamentos, não autenticam usuários e não publicam mídia. Essas funções dependem da integração segura com o backend e da aprovação dos provedores.
+Prévia Web/PWA em homologação, com autenticação integrada ao Supabase e regras de acesso. As operações financeiras reais, publicação de mídia privada, transmissão comercial e demais recursos sujeitos à aprovação continuam bloqueados. Consulte `RELEASE-CHECKLIST.md` para distinguir os testes realizados dos critérios de lançamento ainda pendentes.
