@@ -60,3 +60,8 @@ body[data-babo-page="home"] :is(.section-head .see,.install-link){color:#ffd0e6!
 body[data-babo-page="home"] nav[aria-label="Navegação principal"] #homeLiveShortcut b{
  width:31px!important;height:30px!important;border-radius:10px!important;background:#a73764!important;color:white!important;box-shadow:none!important;
 }
+
+/* Editorial finish: preserve original logo and creator-first layout. */
+body[data-babo-page="home"] .home-live-heading{letter-spacing:-.025em;line-height:1.25}
+body[data-babo-page="home"] .story-ring{box-shadow:0 0 0 1px #e5b8d955,0 4px 12px #170b3033!important}
+body[data-babo-page="home"] .home-live-status{border-radius:18px!important;line-height:1.5}
