@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildTestOrder, normalizeTestOrder, pixOnlyConfig} from '../finance/orders-pix-candidate/mercadopago-orders-sandbox.mjs';
+import {createHmac} from 'node:crypto';
+import {buildTestOrder, normalizeTestOrder, pixOnlyConfig, verifyTestOrderWebhook} from '../finance/orders-pix-candidate/mercadopago-orders-sandbox.mjs';
 const pix={id:'pix',payment_type_id:'bank_transfer',status:'active'};
 const methods=[pix,{id:'visa',payment_type_id:'credit_card',status:'active'},
  {id:'other_bank',payment_type_id:'bank_transfer',status:'active'}];
@@ -29,4 +30,15 @@ test('only authentic settled Pix evidence becomes a credit candidate',()=>{
   assert.equal(candidate(m).result,'review');
  assert.equal(candidate({id:'pix',type:'bank_transfer'},{status:'action_required',total_paid_amount:'0.00'}).result,'pending');
  assert.throws(()=>candidate({id:'pix',type:'bank_transfer'},{live_mode:true}));
+});
+
+test('webhook uses unchanged Orders resource ID and rejects a different application',()=>{
+ const now=Date.parse('2026-12-24T00:00:00Z'),ts=String(now),requestId='test-notification';
+ const secret=Buffer.from('fictional-secret-for-checkout-orders-tests');
+ const sign=id=>'ts='+ts+',v1='+createHmac('sha256',secret).update('id:'+id+';request-id:'+requestId+';ts:'+ts+';').digest('hex');
+ const body={live_mode:false,type:'order',user_id:'101',application_id:'102',data:{id:provider}};
+ const input={dataId:provider,requestId,signature:sign(provider),secret,now,sellerId:'101',applicationId:'102',body};
+ assert.equal(verifyTestOrderWebhook(input),true);
+ assert.equal(verifyTestOrderWebhook({...input,signature:sign(provider.toLowerCase())}),false);
+ assert.equal(verifyTestOrderWebhook({...input,body:{...body,application_id:'103'}}),false);
 });
