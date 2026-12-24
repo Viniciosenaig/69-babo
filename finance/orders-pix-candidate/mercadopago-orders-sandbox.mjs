@@ -74,7 +74,7 @@ export function acceptTestOrderCreated(o,reservation){
     checkoutUrl:o.checkout_url,priceCents:reservation.priceCents});
 }
 
-// HMAC is over the query resource ID (lowercase for alphanumeric IDs), request
+// HMAC is over the query resource ID as received (Checkout Pro Orders SDK), request
 // header and exact timestamp. Docs show millisecond timestamps; support seconds
 // for compatibility. A five-minute replay window is a conservative lab policy.
 export function verifyTestOrderWebhook({dataId,requestId,signature,secret,now,body,sellerId,applicationId}={}){
@@ -89,7 +89,7 @@ export function verifyTestOrderWebhook({dataId,requestId,signature,secret,now,bo
   if(!/^(?:\d{10}|\d{13})$/.test(ts??'') || !/^[0-9a-fA-F]{64}$/.test(v1??'')) return false;
   const ms=Number(ts)*(ts.length===10?1000:1);
   if(Math.abs(now-ms)>300000) return false;
-  const mac=createHmac('sha256',secret).update('id:'+dataId.toLowerCase()+';request-id:'+requestId+';ts:'+ts+';').digest();
+  const mac=createHmac('sha256',secret).update('id:'+dataId+';request-id:'+requestId+';ts:'+ts+';').digest();
   return timingSafeEqual(mac,Buffer.from(v1,'hex'));
 }
 
