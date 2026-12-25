@@ -55,8 +55,15 @@ export function makeOwnerPixCheckout({cfg={},verifyBuyer,store,clock=Date.now,fe
   if(!result.ok||!result.headers.get('content-type')?.includes('application/json'))throw Error('provider_unavailable');
   return result.json();
  }
+ async function record(r,phase,d){
+  if(typeof store.recordObservation!=='function')return;
+  const p=Array.isArray(d?.transactions?.payments)&&d.transactions.payments.length===1?d.transactions.payments[0]:null;
+  await store.recordObservation(r,phase,{returnedApplicationId:num(d?.integration_data?.application_id),receiverId:num(d?.user_id),providerOrderId:LIVE_ORDER.test(d?.id??'')?d.id:null,providerPaymentId:PAYMENT.test(p?.id??'')?p.id:null,reportedCents:amount(d?.total_amount),paidCents:amount(d?.total_paid_amount),status:typeof d?.status==='string'&&/^[a-z_]{1,40}$/.test(d.status)?d.status:null});
+ }
  async function inspect(r){
-  const details=normalized(await api('/'+r.providerOrderId,{method:'GET'}),r);
+  const raw=await api('/'+r.providerOrderId,{method:'GET'});
+  await record(r,'confirmation',raw);
+  const details=normalized(raw,r);
   if(details.state==='confirmed'){
    const ok=await store.applyCanonicalCredit(r,details);
    return ok?out({reference:r.reference,status:'credited'}):out({reference:r.reference,status:'review'},409);
@@ -94,6 +101,7 @@ export function makeOwnerPixCheckout({cfg={},verifyBuyer,store,clock=Date.now,fe
     type:'online',processing_mode:'automatic',external_reference:row.reference,total_amount:'5.99',payer:{email:buyer.email},
     transactions:{payments:[{amount:'5.99',expiration_time:'PT30M',payment_method:{id:'pix',type:'bank_transfer'}}]},
    })});
+   await record(row,'creation',raw);
    const details=normalized(raw,row);
    if(details.state==='review'){await store.flagReview(row,'provider_review');return out({status:'review'},409);}
    row=await store.bindProviderOrder(row,details);

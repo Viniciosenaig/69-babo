@@ -24,4 +24,19 @@ create table babo_owner_pix_pilot.slot (
  check(provider_order_id is null or operation_id is not null)
 );
 revoke all on babo_owner_pix_pilot.slot from public,anon,authenticated;
+create table babo_owner_pix_pilot.observations(
+ id bigint generated always as identity primary key,
+ reference uuid not null references babo_owner_pix_pilot.slot(reference),
+ phase text not null check(phase in ('creation','confirmation')),
+ returned_application_id text check(returned_application_id ~ '^[1-9][0-9]{0,24}$'),
+ receiver_id text check(receiver_id ~ '^[1-9][0-9]{0,24}$'),
+ provider_order_id text,
+ provider_payment_id text,
+ reported_cents bigint,
+ paid_cents bigint,
+ provider_status text,
+ observed_at timestamptz not null default clock_timestamp(),
+ unique nulls not distinct(reference,phase,returned_application_id,receiver_id,provider_order_id,provider_payment_id,reported_cents,paid_cents,provider_status)
+);
+revoke all on babo_owner_pix_pilot.observations from public,anon,authenticated;
 commit;

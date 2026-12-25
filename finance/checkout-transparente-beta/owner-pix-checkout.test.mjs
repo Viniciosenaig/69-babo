@@ -99,4 +99,6 @@ test('canonical-shaped database: Pix approval makes the wallet credit appear exa
  provider=settled;assert.ok((await Promise.all([app(read()),app(read()),app(read())])).every(x=>x.status===200));
  assert.deepEqual(await credits(),{coins:100,entries:1});assert.equal(postCount,1);
  assert.equal((await db.query('select status from public.babo_recharge_orders')).rows[0].status,'approved');
+ const audit=(await db.query('select phase,returned_application_id,paid_cents::int paid_cents from babo_owner_pix_pilot.observations order by id')).rows;
+ assert.deepEqual(audit,[{phase:'creation',returned_application_id:'123',paid_cents:0},{phase:'confirmation',returned_application_id:'123',paid_cents:0},{phase:'confirmation',returned_application_id:'123',paid_cents:599}]);
 });

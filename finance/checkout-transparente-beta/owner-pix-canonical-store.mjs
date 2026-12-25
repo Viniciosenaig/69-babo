@@ -35,6 +35,12 @@ export function makeCanonicalOwnerStore({db}){
     return (await tx.query('update '+slot+' set provider_order_id=$1,provider_payment_id=$2 where singleton=true returning '+fields,[p.providerOrderId,p.providerPaymentId])).rows[0];
    });
   },
+  async recordObservation(reserved,phase,obs){
+   if(!['creation','confirmation'].includes(phase))throw Error('Invalid phase');
+   await db.query(`insert into babo_owner_pix_pilot.observations (reference,phase,returned_application_id,receiver_id,provider_order_id,provider_payment_id,reported_cents,paid_cents,provider_status)
+    select s.reference,$3,$4,$5,$6,$7,$8,$9,$10 from ${slot} s where s.reference=$1 and s.owner_id=$2 and s.operation_id is not null
+    on conflict do nothing`,[reserved.reference,reserved.ownerId,phase,obs.returnedApplicationId,obs.receiverId,obs.providerOrderId,obs.providerPaymentId,obs.reportedCents,obs.paidCents,obs.status]);
+  },
   async flagReview(reserved,reason){
    if(!['identity_or_amount','provider_review'].includes(reason))return;
    await db.query('update '+slot+' set review_required=true,review_reason=$1 where reference=$2 and owner_id=$3',[reason,reserved.reference,reserved.ownerId]);
