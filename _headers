@@ -105,3 +105,6 @@
   Cache-Control: no-cache, must-revalidate
 /babo-catalog.json
   Cache-Control: no-cache, must-revalidate
+
+/pix-teste*
+  Cache-Control: no-store
