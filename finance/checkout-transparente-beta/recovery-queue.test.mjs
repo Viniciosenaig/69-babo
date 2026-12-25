@@ -1,0 +1,56 @@
+
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createServer} from 'node:net';
+import {makeRecoveryQueue} from './recovery-queue.mjs';
+import {runRecovery} from './recovery.mjs';
+const order='ORDTST00000000000000000000000001', payment='PAYTESTFIXTURE0000000000000001';
+const orderId='20000000-0000-4000-8000-000000000001', buyer='20000000-0000-4000-8000-000000000002', ref='20000000-0000-4000-8000-000000000003';
+const cfg={enabled:true,dedicatedBetaProject:true,verifiedDedicatedTestApp:true,environment:'sandbox',flow:'checkout_transparente_orders',applicationId:'123',sellerId:'456'};
+const source=name=>readFile(new URL(name,import.meta.url),'utf8');
+test('PostgreSQL recovery queue fences abandoned claims and recovers a lost commit without extra credit',{skip:process.env.BABO_NATIVE_PG!=='1'},async t=>{
+ const {default:Embedded}=await import('embedded-postgres');
+ const dir=await mkdtemp(join(tmpdir(),'babo-recovery-'));const s=createServer();await new Promise((r,j)=>s.once('error',j).listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));
+ const cluster=new Embedded({databaseDir:join(dir,'pg'),user:'postgres',password:'local-fixture-only',port,persistent:true,autoRehydrateSymlinks:true,postgresFlags:['-c','unix_socket_directories=','-h','127.0.0.1'],initdbFlags:['--no-locale'],onLog:()=>{}});
+ const clients=[];let started=false;
+ t.after(async()=>{for(const c of clients)await c.end().catch(()=>{});if(started)await cluster.stop();await rm(dir,{recursive:true,force:true});});
+ await cluster.initialise();await cluster.start();started=true;
+ const open=async()=>{const c=cluster.getPgClient();await c.connect();await c.query("set statement_timeout='3s'");clients.push(c);return c;};
+ const [a,b,watch]=await Promise.all([open(),open(),open()]);const qa=makeRecoveryQueue(a),qb=makeRecoveryQueue(b);
+ await watch.query("create role anon; create role authenticated; set babo.transparent_test='offline-only'");
+ await watch.query(await source('schema-lab.sql'));await watch.query(await source('recovery-queue-lab.sql'));
+ const t0=new Date(),expiry=new Date(+t0+30*60_000);
+ const insert='insert into transparent_beta_ledger.orders values($1,$2,$3,$4,$5,$6,100,599,null,null,$7,$8)';
+ const bind='update transparent_beta_ledger.orders set provider_order_id=$1,provider_payment_id=$2 where id=$3';
+ await watch.query(insert,[orderId,ref,buyer,ref,'123','456',t0,expiry]);
+ assert.equal(await qa.claim(),null);
+ await assert.rejects(watch.query('update transparent_beta_ledger.orders set provider_order_id=$1 where id=$2',[order,orderId]),/Incomplete recovery binding/);
+ await watch.query(bind,[order,payment,orderId]);
+ await assert.rejects(watch.query(bind,[order,'PAYTESTFIXTURE0000000000000002',orderId]),/Immutable recovery order/);
+ await a.query('begin');let job1;
+ try{job1=await qa.claim();assert.equal(job1.leaseToken,1);assert.equal(await qb.claim(),null);}
+ finally{await a.query('commit');}
+ assert.equal(await qa.finish({jobId:orderId,leaseToken:1,kind:'credited',reason:'confirmed'}),false);
+ await watch.query("update transparent_beta_ledger.recovery_queue set lease_until=clock_timestamp()-interval '1 second'");
+ assert.equal(await qa.finish({jobId:orderId,leaseToken:1,kind:'review',reason:'provider_review'}),false);
+ let reads=0;const bank={inspect:async()=>{reads++;if(reads===1)throw Error('timeout');return {providerOrderId:order,providerPaymentId:payment,reference:ref,cents:599,providerAt:Date.now(),status:'credit_candidate'};}};
+ const settle='select transparent_beta_ledger.settle($1,$2,$3,$4,$5,$6,$7,$8,$9) as outcome';
+ const ledger={settle:async(r,o)=>{assert.equal(r.id,orderId);assert.equal((await b.query(settle,[r.id,o.providerOrderId,o.reference,r.applicationId,r.sellerId,o.providerPaymentId,o.cents,o.status,new Date(o.providerAt)])).rows[0].outcome,'credited');throw Error('response connection lost after commit');}};
+ const one=await runRecovery({cfg,bank,queue:qb,ledger});assert.equal(one.retry,1);
+ assert.equal((await watch.query('select count(*)::int n from transparent_beta_ledger.credits')).rows[0].n,0);
+ await watch.query("update transparent_beta_ledger.recovery_queue set due_at=clock_timestamp()-interval '1 second'");
+ const two=await runRecovery({cfg,bank,queue:qb,ledger});assert.equal(two.claimed,1);
+ assert.equal(await qa.claim(),null);
+ assert.deepEqual((await watch.query('select state,attempts from transparent_beta_ledger.recovery_queue')).rows,[{state:'credited',attempts:3}]);
+ assert.deepEqual((await watch.query('select count(*)::int n,sum(coins)::int coins from transparent_beta_ledger.credits')).rows,[{n:1,coins:100}]);
+ const privilege=await watch.query("select has_function_privilege('authenticated','transparent_beta_ledger.recovery_claim()','execute') as f,has_table_privilege('anon','transparent_beta_ledger.recovery_queue','select') as t");
+ assert.deepEqual(privilege.rows,[{f:false,t:false}]);
+ const capped='20000000-0000-4000-8000-000000000007', capref='20000000-0000-4000-8000-000000000008';
+ await watch.query(insert,[capped,capref,buyer,capref,'123','456',t0,expiry]);await watch.query(bind,['ORDTST00000000000000000000000002','PAYTESTFIXTURE0000000000000002',capped]);
+ await watch.query("update transparent_beta_ledger.recovery_queue set attempts=10 where order_id=$1",[capped]);
+ assert.equal(await qa.claim(),null);
+ assert.deepEqual((await watch.query('select state,reason from transparent_beta_ledger.recovery_queue where order_id=$1',[capped])).rows,[{state:'review',reason:'attempt_limit'}]);
+});

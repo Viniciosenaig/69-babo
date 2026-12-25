@@ -26,7 +26,7 @@ function makeSignal(b=body,{t=now,kind='raw',secret=cfg.webhookSecret}={}){
  return new Request('https://beta.example.test/webhook?data.id='+oid+'&type=order',{method:'POST',headers:{'x-request-id':requestId,'x-signature':'ts='+ts+',v1='+s,'Content-Type':'application/json'},body:JSON.stringify(b)});
 }
 test('request is automatic, exactly one Pix of R$5.99, and APRO is the test payer',()=>{
- const q=sandboxRequest(r);assert.equal(q.idempotencyKey,operationId);
+ const q=sandboxRequest(r);assert.equal(q.idempotencyKey,ref);assert.notEqual(sandboxRequest({...r,reference:'33333333-3333-4333-8333-333333333333'}).idempotencyKey,q.idempotencyKey);
  assert.deepEqual(q.body.transactions.payments,[{amount:'5.99',expiration_time:'PT30M',payment_method:{id:'pix',type:'bank_transfer'}}]);
  assert.equal(q.body.payer.first_name,'APRO');assert.equal(q.body.processing_mode,'automatic');assert.equal(q.body.total_amount,'5.99');
  assert.equal(Object.hasOwn(q.body,'expiration_time'),false);assert.throws(()=>sandboxRequest({...r,environment:'production'}));

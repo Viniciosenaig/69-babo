@@ -16,7 +16,8 @@ function reservation(r){
 }
 export function sandboxRequest(r){
  reservation(r);
- return {idempotencyKey:r.operationId,body:{type:'online',processing_mode:'automatic',external_reference:r.reference,total_amount:decimal(r.cents),
+ // Use the immutable, globally unique server reservation reference. The buyer operation key is local only.
+ return {idempotencyKey:r.reference,body:{type:'online',processing_mode:'automatic',external_reference:r.reference,total_amount:decimal(r.cents),
   payer:{email:'test_payer@example.com',first_name:'APRO'},transactions:{payments:[{amount:decimal(r.cents),expiration_time:'PT30M',payment_method:{id:'pix',type:'bank_transfer'}}]}}};
 }
 export function normalizeOrder(o,r,{requireBound=true,now=Date.now()}={}){

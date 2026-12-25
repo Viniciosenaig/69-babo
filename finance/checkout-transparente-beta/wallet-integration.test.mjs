@@ -34,7 +34,7 @@ test('wallet -> sandbox service -> QR clipboard -> confirmation -> one simulated
  const timestamp=x=>({...x,created_date:new Date(clock-500).toISOString(),last_updated_date:new Date(clock-100).toISOString()});
  remote=timestamp(pending);
  const bank=makeSandboxClient(cfg,async(url,req)=>{
-  if(req.method==='POST'){posts++;assert.equal(url,PROVIDER);assert.equal(req.headers['X-Idempotency-Key'],operationId);const x=JSON.parse(req.body);
+  if(req.method==='POST'){posts++;assert.equal(url,PROVIDER);assert.equal(req.headers['X-Idempotency-Key'],ref);const x=JSON.parse(req.body);
    assert.equal(x.total_amount,'5.99');assert.deepEqual(x.transactions.payments.map(p=>p.payment_method),[{id:'pix',type:'bank_transfer'}]);}
   else{assert.equal(req.method,'GET');assert.equal(url,PROVIDER+'/'+oid);}
   return Response.json(remote);
