@@ -1,1 +1,16 @@
-{"name":"69-babo-transparent-pix-offline","private":true,"type":"module","scripts":{"test":"node --test *.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.3.15","miniflare":"3.20250718.2","qrcode":"1.5.4"}}
+{
+  "name": "69-babo-transparent-pix-offline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.15",
+    "miniflare": "3.20250718.2",
+    "qrcode": "1.5.4"
+  },
+  "dependencies": {
+    "mercadopago": "3.7.0"
+  }
+}
