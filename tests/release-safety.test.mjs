@@ -103,5 +103,5 @@ test('online CSS requests bypass browser HTTP cache without modifying user data'
 test('current release marker and public rules remain reachable from homepage',()=>{
  const h=read('index.html');
  for(const path of ['/como-funciona.html','/regras.html','/termos.html','/privacidade.html']) assert.ok(h.includes('href="'+path+'"'),path);
- assert.ok(h.includes('2026.12.22-r2'));
+ assert.ok(h.includes('2026.12.24-r3'));
 });
