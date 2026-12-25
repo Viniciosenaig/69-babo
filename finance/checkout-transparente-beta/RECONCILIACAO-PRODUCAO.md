@@ -1,0 +1,7 @@
+# Conciliação e crédito Pix: componente interno em homologação
+
+A branch adiciona verificação autenticada de um pedido vinculado e operação atômica de crédito, desativadas por padrão e sem rota pública. Não emite Pix e não contém chaves. A consulta exige aplicação, recebedor, referência, pagamento, método e valor compatíveis com a reserva de produção. Pendências, divergências, estornos e disputas não creditam.
+
+O consumidor interno usa o resultado da consulta, não os campos do corpo do webhook. Em transação, o trabalhador bloqueia a linha da reserva, confere o vínculo novamente, aprova e grava o crédito único. Nesta candidata, `paid_at` indica quando o servidor conciliou o pagamento. Os 12 testes executados com dados fictícios incluem PostgreSQL em processo, reentregas concorrentes no teste, valores divergentes, cancelamento durante a confirmação e reversão da aprovação se a gravação do crédito falhar.
+
+**Não é deploy.** A migração candidata não foi aplicada. Antes de expor a carteira, ligar o emissor à reserva persistente e ao consumidor de notificações autenticadas com as credenciais de produção corretas. Manter fila/reenvio, tratamento de reversões, acesso limitado ao banco e chave de desligamento; fazer confirmação de ponta a ponta do fluxo conectado antes da abertura. Ver [critérios de liberação](./LIBERACAO-PIX.md).
