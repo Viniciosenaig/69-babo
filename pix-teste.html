@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Teste privado de Pix | 69 BABO</title>
+<link rel="stylesheet" href="/theme.css?v=2"><link rel="stylesheet" href="/babo-refined.css?v=20261224">
+<style>
+body{margin:0;min-height:100vh;color:#fff;background:#100b16;font:16px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:32px 18px}a{color:#f4afd4}
+.card{background:#201529;border:1px solid #63415c;border-radius:20px;padding:20px;margin-top:18px}
+label{display:block;margin-bottom:9px}input[type=email],textarea{width:100%;border:1px solid #996b91;background:#130d1e;color:white;padding:11px;border-radius:9px;box-sizing:border-box;font:inherit}
+button{font:inherit;background:#a52a67;color:#fff;border:0;padding:11px 16px;border-radius:10px;margin:7px 0;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}h1{font-size:28px}img{display:block;width:min(260px,100%);margin:auto;background:white;padding:8px;box-sizing:border-box;border-radius:8px}textarea{resize:vertical;overflow-wrap:anywhere}.note{color:#e6cedf}[hidden]{display:none!important}
+</style></head><body data-babo-page="wallet"><main>
+<a href="/wallet">Voltar à carteira</a><h1>Teste privado de Pix</h1>
+<p class="note">Uma cobrança real de <strong>R$ 1,00</strong>, sem compra nem crédito de moedas. Exclusiva à conta sênior.</p>
+<p id="result" role="status" aria-live="polite">Conferindo acesso…</p>
+<div id="acesso" hidden><a href="/conta">Entrar na sua conta</a> · <a href="/seguranca">Verificação em duas etapas</a><p class="note">Depois de confirmar a conta, abra este link novamente.</p></div>
+<form class="card" id="piloto" hidden>
+<label for="payer">E-mail da pessoa que vai pagar</label>
+<input id="payer" name="payer" type="email" autocomplete="off" maxlength="128" required>
+<label><input id="agree" type="checkbox" required> A pessoa autorizou o uso do e-mail e vai pagar voluntariamente com uma conta real diferente da conta da empresa.</label>
+<button type="submit" id="generate">Gerar um Pix de R$ 1,00</button>
+</form>
+<section class="card" id="details" hidden><p id="audit"></p><img id="qr" alt="QR Code Pix de R$ 1,00" hidden>
+<div id="copyBox" hidden><label for="pix">Pix copia e cola</label><textarea readonly rows="4" id="pix"></textarea><button id="copy" type="button">Copiar Pix</button> <a id="ticket" rel="noopener noreferrer" target="_blank" hidden>Ver no Mercado Pago</a></div>
+</section>
+<button id="check" hidden type="button">Consultar o mesmo Pix</button>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{const client=window.supabase?.createClient('https://kbaesuwpsrbnijtfepfz.supabase.co','sb_publishable_qE0EpgPySkLK1x2HZf-VDQ_CMbBcUcQ');
+const api='https://kbaesuwpsrbnijtfepfz.supabase.co/functions/v1/wallet-pix-senior-only';
+const $=id=>document.getElementById(id),status=$('result'),form=$('piloto');
+const messages={armed:'Você pode gerar uma única cobrança.',closed:'A janela de emissão está fechada.',attempted:'O pedido já foi solicitado. Consulte o mesmo Pix.',verifying:'Estou aguardando a resposta do pedido. Não gere outro Pix.',pending:'Pix aguardando pagamento.',failed:'O Mercado Pago recusou este pedido. Nenhum Pix pagável foi liberado.',review:'O pedido precisa ser conferido. Não pague por outro link.',confirmed:'Recebimento confirmado pela API do Mercado Pago.',already_requested:'A cobrança já foi solicitada ou a janela terminou. Consulte o mesmo Pix.',invalid_payer:'Use o e-mail verdadeiro de outra pessoa que autorizou o teste.',unavailable:'Não foi possível consultar agora. Confira o mesmo pedido antes de tentar qualquer outra ação.'};
+let busy=false;
+function render(d){
+ const state=d.status||'unavailable';status.textContent=messages[state]||messages.unavailable;
+ form.hidden=!['armed','invalid_payer'].includes(state);
+ $('check').hidden=['armed','invalid_payer','closed'].includes(state);
+ $('details').hidden=!d.order;
+ $('audit').textContent=d.order?'Pedido '+d.order+' · Aplicação '+d.applicationId+' · '+(d.signedWebhook?'Webhook assinado recebido':'Webhook assinado ainda não registrado'):'';
+ const pending=state==='pending'&&typeof d.pix==='string'&&typeof d.qr==='string'&&/^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(d.qr);
+ $('copyBox').hidden=!pending;$('qr').hidden=!pending;$('pix').value=pending?d.pix:'';
+ if(!pending){$('qr').removeAttribute('src');$('ticket').removeAttribute('href');$('ticket').hidden=true;return;}
+ $('qr').src='data:image/png;base64,'+d.qr;
+ $('ticket').hidden=true;
+ try{const link=new URL(d.link);if(link.origin==='https://www.mercadopago.com.br'&&!link.username&&!link.password){$('ticket').href=link.href;$('ticket').hidden=false;}}catch{}
+ if(d.expiresAt){const f=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});status.textContent+=' Vence às '+f.format(new Date(d.expiresAt))+' (Brasília).';}
+}
+async function doRequest({body,details=false}={}){
+ if(busy)return;busy=true;$('generate').disabled=true;$('check').disabled=true;
+ try{
+  const session=(await client?.auth.getSession())?.data?.session;
+  if(!session?.access_token){form.hidden=true;status.textContent='Entre com a conta sênior e confirme a verificação em duas etapas.';$('acesso').hidden=false;return;}
+  const opts={method:body?'POST':'GET',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store',credentials:'omit'};
+  if(body){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+  const res=await fetch(api+(details?'?detail=1':''),opts);
+  if(res.status===403||res.status===401){render({status:'closed'});status.textContent='Este teste requer a conta sênior com verificação em duas etapas.';$('acesso').hidden=false;return;}
+  $('acesso').hidden=true;render(await res.json());
+ }catch{render({status:'unavailable'});}
+ finally{busy=false;$('generate').disabled=false;$('check').disabled=false;}
+}
+form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity()&&$('agree').checked)doRequest({body:{payerEmail:$('payer').value,consent:true}});});
+$('check').addEventListener('click',()=>doRequest({details:true}));
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pix').value);status.textContent='Código copiado. Confira R$ 1,00 e o recebedor no banco antes de pagar.';}catch{$('pix').focus();$('pix').select();}});
+doRequest();
+})();
+</script></main></body></html>
