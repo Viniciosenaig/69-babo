@@ -129,6 +129,10 @@
    await p.setLocalDescription(desc);if(!valid(t,id)||pc!==p)return;
    await waitICE(p);if(!valid(t,id)||pc!==p)return;
    const sdp=p.localDescription?.sdp;if(typeof sdp!=='string'||!sdp.includes('m=video ')||!sdp.includes('m=audio '))throw Error('invalid offer');
+   // Negotiation is non-trickle: there is no later transport for ICE candidates.
+   if(!/^a=candidate:[^\r\n]+/m.test(sdp)){
+    fail(t,id,'A rede não disponibilizou uma rota para a chamada direta. Tente novamente em outra rede.');return;
+   }
    const next=await rpc(type,id,sdp);if(valid(t,id)&&pc===p){negotiatedAt=now();render(next);}
   }
   async function advance(t){
