@@ -4,5 +4,11 @@ body[data-babo-page="live"] #studioDialog[data-countdown]{border-color:transpare
 body[data-babo-page="live"] #studioDialog[data-countdown] form{display:none}
 body[data-babo-page="live"] #studioCountdown:not([hidden]){display:grid;place-items:center;min-height:65svh;pointer-events:none}
 body[data-babo-page="live"] #studioCountdownNumber{font:800 clamp(70px,22vw,180px)/1 system-ui,sans-serif;color:rgba(255,255,255,.28)}
-body[data-babo-page="live"] .gift-effect-sender{display:block;color:#ffe8f5;font-weight:700;text-shadow:0 1px 4px #21101d;margin:0 .2em}
+/* Nudge only the floating gift animation, not the gift picker or comments. */
+#liveStage #effect{gap:5px;padding:3px 8px;border-radius:11px;border-color:hsl(var(--gift-hue,320) 85% 72% / .42);background:linear-gradient(110deg,hsl(var(--gift-hue,320) 55% 24% / .82),#171020b3)}
+#liveStage #effect>img{width:23px;height:23px;border-radius:5px;flex:none}
+#liveStage #effect>span{font-size:21px;flex:none}
+#liveStage #effect .gift-effect-caption{display:grid;min-width:0;gap:1px}
+#liveStage #effect .gift-effect-sender,#liveStage #effect .gift-effect-caption strong{font-size:11px;line-height:12px;overflow-wrap:anywhere}
+#liveStage #effect .gift-effect-sender{color:#ffe8f5;font-weight:700;text-shadow:0 1px 4px #21101d;animation:none}
 body[data-babo-page="live"] #studioRetryCamera{margin:0 0 .55rem}
