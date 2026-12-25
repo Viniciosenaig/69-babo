@@ -6,3 +6,7 @@ wrangler.jsonc
 .env*
 
 69-babo-icones.zip
+
+# Runtime-only transport authorization and local tests must never be served.
+server/**
+tests/**
