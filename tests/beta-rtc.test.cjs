@@ -4,12 +4,12 @@ const {createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG}=require('../beta-publ
 class El{constructor(){this.hidden=false;this.disabled=false;this.checked=false;this.textContent='';this.events={};this.srcObject=null;}addEventListener(n,f){this.events[n]=f;}click(){return this.events.click?.();}play(){return Promise.resolve();}}
 const call=(state,is_caller,overrides={})=>({id:'rtc-1',state,is_caller,my_ready:false,peer_ready:false,offer_sent:false,answer_sent:false,ack:false,my_connected:false,peer_connected:false,remote_sdp:null,...overrides});
 const res=call=>({call});
-function setup({ready=true,results=[res(null)],rpc,getMedia,stats,syntheticOnly=false,meterEnabled=false,hardwareMixed=false,hardwarePair=false,cameraOnly=false,hardwareReady=true,prefix='rtc-'}={}){
+function setup({ready=true,results=[res(null)],rpc,getMedia,stats,hasCandidates=true,syntheticOnly=false,meterEnabled=false,hardwareMixed=false,hardwarePair=false,cameraOnly=false,hardwareReady=true,prefix='rtc-'}={}){
  const calls=[],els=new Map(),timers=new Map(),events={},tracks=[{id:'a',kind:'audio',enabled:true,stop(){this.stopped=true;}},{id:'v',kind:'video',enabled:true,stop(){this.stopped=true;}}];let next=0,mediaRequests=[],peers=[];
  const stream={getTracks:()=>tracks,getAudioTracks:()=>[tracks[0]],getVideoTracks:()=>[tracks[1]]};
  const doc={hidden:false,getElementById(id){if(!els.has(id))els.set(id,new El());return els.get(id);},addEventListener(n,f){events[n]=f;}};
  const api={async rpc(n,args){calls.push([n,args]);if(rpc)return rpc(n,args);return {data:n==='beta_rtc_ready'?ready:['beta_rtc_hardware_available','beta_rtc_pair_available'].includes(n)?hardwareReady:(results.length>1?results.shift():results[0])};}};
- const SDP='v=0\nm=video 9 UDP/TLS/RTP/SAVPF 96\nm=audio 9 UDP/TLS/RTP/SAVPF 111';
+ const SDP='v=0\nm=video 9 UDP/TLS/RTP/SAVPF 96\nm=audio 9 UDP/TLS/RTP/SAVPF 111'+(hasCandidates?'\na=candidate:1 1 UDP 2122260223 192.0.2.1 4000 typ host':'');
  const makePeer=()=>{const p={connectionState:'new',iceGatheringState:'complete',addTrack(){},createOffer:async()=>({type:'offer',sdp:SDP}),createAnswer:async()=>({type:'answer',sdp:SDP}),async setLocalDescription(x){this.localDescription=x;},async setRemoteDescription(x){this.remoteDescription=x;},getStats:async()=>typeof stats==='function'?stats():(stats||new Map()),close(){this.closed=true;}};peers.push(p);return p;};
  const lab=createRTC(api,doc,{syntheticOnly,meterEnabled,hardwareMixed,hardwarePair,cameraOnly,prefix,scheduler:{set(fn){const id=++next;timers.set(id,fn);return id;},clear(id){timers.delete(id);}},getMedia:async mode=>{mediaRequests.push(mode);return getMedia?getMedia(mode):{stream,cleanup:()=>tracks.forEach(t=>t.stop())};},makePeer,makeRemote:()=>{const list=[];return {getTracks:()=>list,addTrack:t=>list.push(t)};},gather:async()=>{}});
  return {lab,$:id=>doc.getElementById(prefix+id),calls,timers,tracks,peers,mediaRequests,doc,events};
@@ -29,6 +29,18 @@ test('camera and microphone only open after explicit button and accepted call',a
 test('caller creates offer only when both ready and sends SDP after gathering',async()=>{
  const f=setup({results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true,peer_ready:true})),res(call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true}))]});await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();
  assert.deepEqual(f.mediaRequests,['sample']);assert.equal(f.calls.at(-1)[1].p_action,'offer');assert.match(f.calls.at(-1)[1].p_sdp,/m=video/);assert.equal(f.calls.at(-1)[1].p_call,'rtc-1');
+});
+test('without an ICE route, neither side signals candidate-free SDP; capture stops',async()=>{
+ for(const isCaller of [true,false]){
+  const initial=call('accepted',isCaller);
+  const ready=call('accepted',isCaller,{my_ready:true,peer_ready:true,offer_sent:!isCaller,remote_sdp:isCaller?null:'v=0\nfake-offer'});
+  const f=setup({hasCandidates:false,results:[res(initial),res(ready),res(call('ended',isCaller))]});
+  await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();
+  assert.equal(f.calls.some(([,x])=>['offer','answer'].includes(x?.p_action)),false);
+  assert.equal(f.calls.at(-1)[1].p_action,'end');
+  assert.ok(f.tracks.every(t=>t.stopped));assert.equal(f.peers[0].closed,true);
+  assert.match(f.$('status').textContent,/rede não disponibilizou uma rota/);
+ }
 });
 test('recipient answers only the caller SDP',async()=>{
  const f=setup({results:[res(call('accepted',false)),res(call('accepted',false,{my_ready:true,peer_ready:true,offer_sent:true,remote_sdp:'v=0\nfake-offer'})),res(call('accepted',false,{my_ready:true,peer_ready:true,offer_sent:true,answer_sent:true}))]});
