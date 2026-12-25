@@ -34,3 +34,10 @@ test('no separate catalogue; home cards are real-source only and gift display us
  assert.match(html,/Apoiador de teste/);assert.match(html,/u\.id===OWNER_ID/);
  assert.match(html,/sem transmissão, espectadores reais ou cobranças/);
 });
+
+test('the compact gift notification keeps the sender and label together',()=>{
+ const css=read('live-studio-entry.css');
+ assert.match(html,/caption\.append\(sender,label\);fx\.append\(caption\)/);
+ assert.match(css,/#liveStage #effect\{[^}]*padding:3px 8px/);
+ assert.match(css,/#liveStage #effect \.gift-effect-caption\{/);
+});

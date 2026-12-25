@@ -12,4 +12,4 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - run: node --test tests/auth-gate.test.cjs tests/finance-model.test.mjs
+      - run: node --test tests/auth-gate.test.cjs tests/finance-model.test.mjs tests/release-safety.test.mjs tests/launch-splash.test.cjs

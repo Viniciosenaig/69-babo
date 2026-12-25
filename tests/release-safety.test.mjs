@@ -105,3 +105,9 @@ test('current release marker and public rules remain reachable from homepage',()
  for(const path of ['/como-funciona.html','/regras.html','/termos.html','/privacidade.html']) assert.ok(h.includes('href="'+path+'"'),path);
  assert.ok(h.includes('2026.12.24-r3'));
 });
+test('installed PWA LIVE shortcut opens the studio directly',()=>{
+ const manifest=JSON.parse(read('manifest.webmanifest'));
+ const live=manifest.shortcuts.filter(item=>item.name==='Ao vivo');
+ assert.deepEqual(live.map(item=>item.url),['/live?studio=1']);
+ assert.match(read('live.html'),/studio/);
+});
