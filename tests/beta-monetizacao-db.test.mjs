@@ -1,0 +1,226 @@
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+const PGliteModule=process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : '@electric-sql/pglite';
+const {PGlite}=await import(PGliteModule);
+const migration=await readFile(new URL('../supabase-beta-monetizacao.sql',import.meta.url),'utf8');
+const fixture=`
+create role anon; create role authenticated; create role service_role;
+create schema auth; create schema beta_internal;
+create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}')$$;
+create function auth.uid() returns uuid language sql stable as $$select (auth.jwt()->>'sub')::uuid$$;
+create function auth.role() returns text language sql stable as $$select auth.jwt()->>'role'$$;
+create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,is_anonymous bool not null default false,deleted_at timestamptz,banned_until timestamptz);
+create table auth.sessions(id uuid primary key,user_id uuid,aal text,factor_id uuid,not_after timestamptz);
+create table auth.mfa_factors(id uuid primary key,user_id uuid,status text);
+create table beta_internal.invites(email text primary key,active bool,moderator bool);
+create table beta_internal.rtc_pair_release(singleton bool,enabled bool);
+create table beta_internal.payout_lab_creators(user_id uuid primary key,verified bool);
+create table public.profiles(user_id uuid primary key,username text unique);
+grant usage on schema auth to anon,authenticated,service_role;
+grant execute on function auth.jwt(),auth.uid(),auth.role() to anon,authenticated,service_role;
+`;
+const u=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const accounts={buyer:u(1),creator:u(2),admin:u(3),outsider:u(4),other:u(5)};
+const adminClaims={aal:'aal2',session_id:u(9999)};
+const rows=[
+ ['ads-week',9990,7],['ads-month',39990,30],['ads-premium',79990,30],['ads-official',149990,30],
+ ['boost-24h',990,1],['boost-3d',2490,3],['boost-7d',4990,7],['boost-30d',14990,30],
+ ['vip-gold',1990,null],['vip-diamond',3990,null],
+];
+const initialize=async(db)=>{
+ await db.exec(fixture);
+ for(const [name,id] of Object.entries(accounts)){
+  await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,name+'@example.test']);
+  await db.query('insert into beta_internal.invites values($1,$2,$3)',[name+'@example.test',name!=='outsider',name==='admin']);
+  await db.query('insert into public.profiles values($1,$2)',[id,name]);
+ }
+ await db.query('insert into beta_internal.payout_lab_creators values($1,true)',[accounts.creator]);
+ await db.query("insert into auth.mfa_factors values($1,$2,'verified')",[u(9998),accounts.admin]);
+ await db.query("insert into auth.sessions values($1,$2,'aal2',$3,now()+interval '1 hour')",[u(9999),accounts.admin,u(9998)]);
+};
+async function as(db,role,user,extra,sql,args=[]){
+ const claims={role,sub:user,...extra};
+ await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(claims)]);
+ await db.exec('set role '+role);
+ try{return (await db.query(sql,args)).rows[0]?.result;}
+ finally{await db.exec('reset role');}
+}
+const create=(db,user,code,request,subject=null)=>as(db,'authenticated',user,{},'select public.beta_mon_create($1,$2,$3) result',[code,u(request),subject]);
+const confirm=(db,o,ref='QA-MONPAY'+o.code.replaceAll('-',''),cents=o.cents)=>as(db,'service_role',null,{},'select public.beta_mon_confirm_simulated($1,$2,$3,$4,$5) result',[o.id,ref,cents,accounts.admin,u(9999)]);
+const decide=(db,o,a)=>as(db,'authenticated',accounts.admin,adminClaims,'select public.beta_mon_admin_decide($1,$2) result',[o.id,a]);
+const list=(db,a)=>as(db,'authenticated',a,{},'select public.beta_mon_orders() result');
+const benefits=(db,a)=>as(db,'authenticated',a,{},'select public.beta_mon_benefits() result');
+const placements=(db,a)=>as(db,'authenticated',a,{},'select public.beta_mon_placements() result');
+const seed=async(db)=>db.exec("select set_config('babo.monetizacao_beta_target','qbqwppcpihcunmdbcodv',false)");
+const failure=(fn,code)=>assert.rejects(fn,e=>e.code===code);
+
+test('69 BABO: monetização isolada no Postgres',async t=>{
+ const db=new PGlite();
+ t.after(()=>db.close());
+ await initialize(db);
+ await t.test('nega alvo ausente ou semelhante à produção',async()=>{
+  await assert.rejects(()=>db.exec(migration),/Exclusivo ao Beta/);
+  await seed(db);
+  await db.exec('create schema babo_internal');
+  await assert.rejects(()=>db.exec(migration),/Exclusivo ao Beta/);
+  await db.exec('drop schema babo_internal');
+  await db.exec('begin;'+migration+'commit');
+ });
+ await t.test('gate fechado e todos os preços vigentes preservados em centavos',async()=>{
+  const c=await as(db,'authenticated',accounts.buyer,{},'select public.beta_mon_catalog() result');
+  assert.deepEqual(c.map(o=>[o.code,o.cents,o.duration_days]),rows);
+  assert.ok(c.every(o=>!o.enabled));
+  assert.ok(c.find(o=>o.code==='vip-diamond').benefits.includes('Entrada animada nas lives'));
+  assert.ok(!c.find(o=>o.code==='vip-diamond').benefits.includes('live_entrance'));
+  await failure(()=>create(db,accounts.buyer,'vip-gold',91),'42501');
+  await failure(()=>as(db,'service_role',null,{},'select public.beta_mon_confirm_simulated($1,$2,$3,$4,$5) result',[u(900),'QA-0123456789',1990,accounts.admin,u(9999)]),'42501');
+  await db.exec('update monetizacao_beta.mon_release set enabled=true');
+ });
+ await t.test('papéis, isolamento, validação de autoria e bloqueio de acesso privilegiado',async()=>{
+  await failure(()=>as(db,'anon',null,{},'select public.beta_mon_catalog() result'),'42501');
+  await failure(()=>as(db,'authenticated',accounts.outsider,{},'select public.beta_mon_catalog() result'),'42501');
+  await failure(()=>as(db,'authenticated',accounts.buyer,{},'select * from monetizacao_beta.mon_orders'),'42501');
+  await failure(()=>as(db,'service_role',null,{},'select * from monetizacao_beta.mon_orders'),'42501');
+  await failure(()=>create(db,accounts.buyer,'boost-24h',92),'42501');
+  await failure(()=>create(db,accounts.creator,'boost-24h',93,'@buyer'),'42501');
+  await failure(()=>create(db,accounts.buyer,'vip-gold',94,'@other'),'22023');
+  await failure(()=>create(db,accounts.buyer,'ads-week',95,'<script>alert(1)</script>'),'22023');
+  await failure(()=>as(db,'authenticated',accounts.buyer,adminClaims,'select public.beta_mon_admin_overview() result'),'42501');
+  await failure(()=>as(db,'authenticated',accounts.admin,{aal:'aal2',session_id:u(765)},'select public.beta_mon_admin_overview() result'),'42501');
+  await failure(()=>as(db,'authenticated',accounts.buyer,{role:'service_role'},'select public.beta_mon_confirm_simulated($1,$2,$3,$4,$5) result',[u(900),'QA-0123456789',1990,accounts.admin,u(9999)]),'42501');
+ });
+ let activeAd;
+ await t.test('quatro planos Ads: pagamento exato, moderação, publicação, revogação e replay',async()=>{
+  for(const [i,[code,cents,d]] of rows.slice(0,4).entries()){
+   const order=await create(db,accounts.buyer,code,100+i,'  Marca Laboratório  ');
+   assert.deepEqual(await create(db,accounts.buyer,code,100+i,'Marca Laboratório'),order);
+   await failure(()=>create(db,accounts.buyer,code,100+i,'Outra Marca'),'55000');
+   assert.deepEqual(await list(db,accounts.other),[]);
+   assert.equal((await placements(db,accounts.other)).ads.length,0);
+   assert.equal(order.status,'pending_payment');
+   await failure(()=>decide(db,order,'approve_campaign'),'55000');
+   await failure(()=>confirm(db,order,undefined,cents-1),'55000');
+   await failure(()=>confirm(db,order,'ord_REAL_VALUE'),'22023');
+   await failure(()=>as(db,'service_role',null,{},'select public.beta_mon_confirm_simulated($1,$2,$3,$4,$5) result',
+    [order.id,'QA-BADADMIN09',cents,accounts.admin,u(765)]),'42501');
+   const reviewed=await confirm(db,order);
+   assert.equal(reviewed.status,'pending_review');
+   assert.equal(reviewed.starts_at,null);
+   assert.deepEqual(await confirm(db,order),reviewed);
+   assert.equal((await placements(db,accounts.other)).ads.length,0);
+   const active=await decide(db,order,'approve_campaign');
+   assert.equal(active.status,'active');
+   assert.equal(Date.parse(active.ends_at)-Date.parse(active.starts_at),d*86_400_000);
+   assert.equal((await placements(db,accounts.other)).ads[0].subject,'Marca Laboratório');
+   assert.deepEqual(await decide(db,order,'approve_campaign'),active);
+   if(i===3){activeAd=active;continue;}
+   const revoked=await decide(db,order,'revoke');
+   assert.equal(revoked.status,'revoked');
+   assert.deepEqual(await confirm(db,order),revoked);
+   assert.equal((await placements(db,accounts.other)).ads.length,0);
+  }
+ });
+ await t.test('quatro Boost: somente perfil verificado, termina em prazo exato, sem monetização alheia',async()=>{
+  for(const [i,[code,cents,d]] of rows.slice(4,8).entries()){
+   const order=await create(db,accounts.creator,code,200+i);
+   assert.equal(order.subject,'@creator');
+   await failure(()=>create(db,accounts.creator,code,300+i),'55000');
+   await failure(()=>confirm(db,order,'QA-MONPAYadsweek'),'23505');
+   const active=await confirm(db,order);
+   assert.equal(Date.parse(active.ends_at)-Date.parse(active.starts_at),d*86_400_000);
+   assert.equal((await placements(db,accounts.other)).boosts[0].subject,'@creator');
+   await db.query('update beta_internal.payout_lab_creators set verified=false where user_id=$1',[accounts.creator]);
+   assert.deepEqual((await placements(db,accounts.other)).boosts,[]);
+   await db.query('update beta_internal.payout_lab_creators set verified=true where user_id=$1',[accounts.creator]);
+   await db.query("update monetizacao_beta.mon_orders set starts_at=now()-interval '80 days',ends_at=now()-interval '1 second' where id=$1",[active.id]);
+   assert.equal((await list(db,accounts.creator)).find(r=>r.id===active.id).status,'expired');
+   assert.deepEqual((await placements(db,accounts.other)).boosts,[]);
+  }
+ });
+ await t.test('VIP Gold/Diamond: Pix mensal manual, nenhum benefício antes do pagamento, anúncios e expiração',async()=>{
+  const code=['vip-gold','vip-diamond'];
+  for(const [i,p] of code.entries()){
+   const order=await create(db,accounts.other,p,400+i);
+   assert.deepEqual(await benefits(db,accounts.other),[]);
+   assert.equal((await placements(db,accounts.other)).ads[0].id,activeAd.id);
+   await failure(()=>create(db,accounts.other,code[1-i],500+i),'55000');
+   assert.equal((await confirm(db,order)).status,'active');
+   assert.deepEqual((await placements(db,accounts.other)).ads,[]);
+   assert.equal((await placements(db,accounts.buyer)).ads[0].id,activeAd.id);
+   const b=await benefits(db,accounts.other);
+   assert.ok(['vip_badge','profile_customization','no_ads','exclusive_animations'].every(x=>b.includes(x)));
+   for(const x of ['live_entrance','custom_name','exclusive_gifts_purchase']) assert.equal(b.includes(x),i===1);
+   assert.ok(!b.some(x=>x.includes('private')));
+   await failure(()=>create(db,accounts.other,code[1-i],505+i),'55000');
+   await db.query("update monetizacao_beta.mon_orders set starts_at=now()-interval '40 days',ends_at=now()-interval '1 second' where id=$1",[order.id]);
+   assert.deepEqual(await benefits(db,accounts.other),[]);
+   assert.equal((await placements(db,accounts.other)).ads[0].id,activeAd.id);
+  }
+  assert.equal((await db.query("select monetizacao_beta.mon_end_at('2027-01-31T18:00:00Z'::timestamptz,null)::text as end_at")).rows[0].end_at,'2027-02-28 18:00:00+00');
+ });
+ await t.test('pedidos vencidos não reativam; auditoria e totais não duplicam',async()=>{
+  const overdue=await create(db,accounts.buyer,'vip-gold',800);
+  await db.query("update monetizacao_beta.mon_orders set created_at=now()-interval '25 hours' where id=$1",[overdue.id]);
+  assert.equal((await list(db,accounts.buyer)).find(o=>o.id===overdue.id).status,'expired');
+  await failure(()=>confirm(db,overdue),'55000');
+  const a=await as(db,'authenticated',accounts.admin,adminClaims,'select public.beta_mon_admin_overview() result');
+  for(const [kind,start,end] of [['ads',0,4],['boost',4,8],['vip',8,10]]){
+   const total=a.totals.find(t=>t.kind===kind);
+   assert.equal(total.simulated_cents,rows.slice(start,end).reduce((s,r)=>s+r[1],0));
+   assert.equal(total.paid_orders,end-start);
+  }
+  const audit=(await db.query("select count(*)::int n,count(*) filter(where actor=$1)::int verified_actor from monetizacao_beta.mon_audit where action='confirm_simulated'",[accounts.admin])).rows[0];
+  assert.deepEqual(audit,{n:10,verified_actor:10});
+  await db.query("update auth.sessions set not_after=now()-interval '1 second' where id=$1",[u(9999)]);
+  await failure(()=>decide(db,activeAd,'revoke'),'42501');
+ });
+});
+
+test('Edge simulation drives exact Postgres settlement, eligibility and display for the three modalities',async t=>{
+ const {simulationHandler}=await import('../supabase/functions/beta-monetization-simulate/core.mjs');
+ const db=new PGlite();
+ t.after(()=>db.close());
+ await initialize(db);await seed(db);await db.exec('begin;'+migration+'commit');
+ await db.exec('update monetizacao_beta.mon_release set enabled=true');
+ const config={SUPABASE_URL:'https://qbqwppcpihcunmdbcodv.supabase.co',BABO_MONETIZATION_SIM_ENABLED:'true',
+  SUPABASE_ANON_KEY:'anon-fixture',SUPABASE_SERVICE_ROLE_KEY:'service-fixture'};
+ const signedFixture='header.'+Buffer.from(JSON.stringify({...adminClaims,role:'authenticated',sub:accounts.admin})).toString('base64url')+'.fixture';
+ const handler=simulationHandler({env:k=>config[k],fetcher:async(url,opts)=>{
+  let v;
+  try{
+   if(url.endsWith('beta_mon_admin_overview')){
+    if(opts.headers.authorization!=='Bearer '+signedFixture || opts.headers.apikey!==config.SUPABASE_ANON_KEY)return Response.json({}, {status:403});
+    v=await as(db,'authenticated',accounts.admin,adminClaims,'select public.beta_mon_admin_overview() result');
+   }else{
+    if(opts.headers.apikey!==config.SUPABASE_SERVICE_ROLE_KEY)return Response.json({}, {status:403});
+    const {p_order,p_payment_ref,p_cents,p_admin,p_admin_session}=JSON.parse(opts.body);
+    v=await as(db,'service_role',null,{},'select public.beta_mon_confirm_simulated($1,$2,$3,$4,$5) result',[p_order,p_payment_ref,p_cents,p_admin,p_admin_session]);
+   }
+   return Response.json(v);
+  }catch(e){return Response.json({}, {status:e.code==='42501'?403:400});}
+ }});
+ const settle=(id,token=signedFixture)=>handler(new Request('https://example.test/simulate',{method:'POST',
+  headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({order_id:id})}));
+ const ad=await create(db,accounts.buyer,'ads-week',310,'Marca Beta Aurora');
+ const boost=await create(db,accounts.creator,'boost-24h',311);
+ const vip=await create(db,accounts.buyer,'vip-diamond',312);
+ assert.equal((await settle(ad.id,'x'.repeat(70))).status,403);
+ for(const [o,status] of [[ad,'pending_review'],[boost,'active'],[vip,'active']]){
+  for(let i=0;i<2;i++){
+   const r=await settle(o.id);
+   assert.equal(r.status,200); const result=await r.json();
+   assert.equal(result.simulated,true);
+   assert.equal(result.order.status,status);
+  }
+ }
+ assert.equal((await placements(db,accounts.other)).ads.length,0);
+ await decide(db,ad,'approve_campaign');
+ assert.equal((await placements(db,accounts.other)).ads.length,1);
+ assert.equal((await placements(db,accounts.other)).boosts[0].subject,'@creator');
+ assert.deepEqual((await placements(db,accounts.buyer)).ads,[]);
+ assert.ok((await benefits(db,accounts.buyer)).includes('live_entrance'));
+ const overview=await as(db,'authenticated',accounts.admin,adminClaims,'select public.beta_mon_admin_overview() result');
+ assert.equal(overview.totals.reduce((sum,o)=>sum+o.paid_orders,0),3);
+});

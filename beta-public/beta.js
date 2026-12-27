@@ -12,6 +12,7 @@ let pendingInviteFocus=!!window.location&&(new URLSearchParams(window.location?.
 const api=window.BaboBetaRecoveryRedirecting?null:window.BaboBetaEmailRedirecting?null:window.supabase?.createClient(url,key,{auth:{storageKey:betaStorageKey(window.location?.search),detectSessionInUrl:true}});
 const betaChat=api?window.BaboBetaChat?.mount(api,document):null;
 const liveLab=api?window.BaboBetaLiveLab?.mount(api,document):null;
+const betaMonPlacement=api?window.BaboBetaMonPlacement?.mount(api,document):null;
 const betaWallet=api?window.BaboBetaWallet?.mount(api,document,key):null;
 const signed=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
 const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
@@ -40,6 +41,7 @@ function showSessionAccount(username=null,connected=false){
 function configureSessionNavigation(){
  const slot=betaSessionSlot(window.location?.search);
  const home=$('beta-home');if(home)home.href='/?sessao='+slot;
+ const monetization=$('beta-monetization-link');if(monetization)monetization.href='/monetizacao?sessao='+slot;
  for(const n of ['1','2']){
   const link=$('session-link-'+n);
   if(link){if(n===slot)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
@@ -113,6 +115,7 @@ function clearMember(){
  betaChat?.reset();
  liveLab?.reset();
  betaWallet?.reset();
+ betaMonPlacement?.reset();
  betaOwnerLabel(false);
  showSessionAccount();
  account=null;epoch++;verification++;staffRevision++;releaseMedia();factor=null;
@@ -131,10 +134,10 @@ async function session(force=false){
   const user=error(await api.auth.getUser()).user;
   if(!user||error(await api.rpc('beta_status'))!==true)throw new Error('invite_required');
   if(check!==verification||loggingOut)return;
-  if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await Promise.allSettled([loadStaff(epoch),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);return;}
+  if(account?.id===user.id&&!force){appStatus('Você está na versão de teste.');await Promise.allSettled([loadStaff(epoch),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id),betaMonPlacement?.refresh(user.id)]);return;}
   if(account&&account.id!==user.id)clearMember();
   resetEmailAccess();account=user;showSessionAccount(null,true);const run=++epoch;visible('auth-panel',false);visible('member-panel',true);appStatus('Você está na versão de teste.');
-  await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id)]);openGiftRehearsal(run);
+  await Promise.allSettled([loadProfile(run),loadPosts(run),loadStaff(run),betaChat?.refresh(user.id),liveLab?.refresh(user.id),betaWallet?.refresh(user.id),betaMonPlacement?.refresh(user.id)]);openGiftRehearsal(run);
  }catch{
   if(check!==verification||loggingOut)return;
   clearMember();visible('auth-panel',true);appStatus('Não foi possível confirmar seu convite. Entre novamente ou fale com quem convidou você.');
