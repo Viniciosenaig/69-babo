@@ -1,0 +1,48 @@
+# 69 BABO · Ads, Boost e VIP no Beta fechado
+
+Esta alteração não usa a carteira de moedas para liquidar pedidos. O catálogo usa
+centavos inteiros e o backend registra pedidos e liquidações **simulados**
+separados por modalidade. O split existente de criador/plataforma continua intacto.
+Nunca enviar o segredo de serviço ao navegador, criar QR cobrável, chamar o
+Mercado Pago ou habilitar cartões neste fluxo.
+
+| Oferta | Valor | Período de ensaio |
+|---|---:|---|
+| Ads Semanal | R$ 99,90 | 7 dias |
+| Ads Mensal | R$ 399,90 | 30 dias |
+| Ads Premium | R$ 799,90 | 30 dias, apenas no ensaio |
+| Patrocinador oficial | R$ 1.499,90 | 30 dias, apenas no ensaio |
+| Boost | R$ 9,90 / 24,90 / 49,90 / 149,90 | 1 / 3 / 7 / 30 dias |
+| VIP Gold | R$ 19,90 | 1 mês |
+| VIP Diamond | R$ 39,90 | 1 mês |
+
+A validade comercial dos dois últimos Ads precisa ser definida antes de oferta
+pública. O VIP tem renovação manual; não há cobrança em segundo plano. Não
+adquire acesso a conteúdo privado nem oferece presentes gratuitamente.
+Boost amplia a exposição etiquetada, sem promessa de seguidores ou vendas.
+Ads aceita somente título de demonstração, sem imagens, rastreadores ou links externos.
+
+## Homologação
+
+- Entrar com convite na sessão correta do Beta. Abrir a central de monetização
+  pelo link na carteira de teste. Criar um pedido para ensaio.
+- Usar uma sessão administrativa de Beta com MFA. O processamento exige
+  capacidade administrativa no banco e uma credencial de serviço mantida
+  exclusivamente na função Edge.
+- Na central administrativa, simular o pagamento. Ads pago só entra na vitrine
+  após revisão; Boost/VIP conferem validade calculada no servidor. A vitrine
+  separa “Patrocinado” e “Perfil impulsionado”. VIP ativo remove patrocínio
+  empresarial da sessão e apresenta o selo de seu nível. A concessão do
+  benefício não inclui entrega de vídeo, chat privado ou moeda.
+- Repetir confirmação, valor divergente, conta errada, expiração e revogação.
+  Conferir pedido, concessão e total simulado, não apenas mudança visual.
+- Animação de entrada em LIVE, nome/moldura personalizados em perfis
+  públicos e resgate de presentes exclusivos exigem integração no respectivo
+  fluxo real e homologação. Nenhum fluxo comercial é liberado por este código.
+
+A função Edge requer o Supabase Beta exato e o segredo de configuração
+`BABO_MONETIZATION_SIM_ENABLED=true`, além das credenciais do próprio projeto.
+Não gravar o segredo no GitHub nem implantá-la na produção. Enquanto o suporte a
+simulações não estiver configurado, a função recusa o pedido. No Cloudflare,
+publicar apenas o serviço Beta e verificar o HTML, a API e o login nas sessões
+independentes. Preserve a versão oficial em todas as etapas.
