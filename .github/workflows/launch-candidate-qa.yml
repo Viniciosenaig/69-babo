@@ -1,0 +1,69 @@
+name: Homologacao integrada - sem pagamentos
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - android/**
+      - server/live-*.mjs
+      - live-transport.mjs
+      - tests/**
+      - .github/workflows/launch-candidate-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 tests/aurora_routes.py
+      - run: |
+          node --test tests/android-wrapper.test.mjs tests/home-live-preview.test.mjs tests/launch-splash.test.cjs tests/live-directory.test.mjs tests/live-gift-atomic.test.mjs tests/live-gift-catalog.test.mjs tests/live-net-summary.test.mjs tests/live-official-shortcut.test.mjs tests/live-premium-policy.test.mjs tests/live-preview-lifecycle.test.mjs tests/live-start-countdown.test.mjs tests/live-studio-meta.test.mjs tests/live-transport-grant.test.mjs tests/live-transport.test.mjs tests/release-safety.test.mjs
+  android-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Android SDK or acquire required SDK components
+        run: |
+          test -n "${ANDROID_HOME:-}"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - run: bash android/build-test-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 69-BABO-Android-homologacao
+          path: android/build/69-BABO-teste.apk*
+          retention-days: 7
+          if-no-files-found: error
+  premium-sql-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: qa_disposable
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/live-premium-entitlement-pg-temp.sql
+        env:
+          PGPASSWORD: qa_disposable
