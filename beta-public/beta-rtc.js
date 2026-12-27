@@ -37,6 +37,18 @@
   stats?.forEach?.(v=>{const kind=v.kind||v.mediaType,n=Number(v.bytesReceived);if(v.type==='inbound-rtp'&&!v.isRemote&&Object.hasOwn(counts,kind)&&Number.isFinite(n)&&n>0)counts[kind]+=n;});
   return counts;
  }
+ function relayConfig(value,now=Date.now()){
+  const allow=/^(?:turn:sp-turn1\.xirsys\.com:(?:80|3478)\?transport=(?:udp|tcp)|turns:sp-turn1\.xirsys\.com:(?:443|5349)\?transport=tcp)$/;
+  const printable=v=>typeof v==='string'&&/^[!-~]{1,4096}$/.test(v);
+  if(!Number.isSafeInteger(value?.expiresAt)||value.expiresAt<now+20000||value.expiresAt>now+120000||
+     !Array.isArray(value.iceServers)||!value.iceServers.length||value.iceServers.length>4)throw Error('relay unavailable');
+  const iceServers=value.iceServers.map(e=>{
+   if(!Array.isArray(e?.urls)||!e.urls.length||e.urls.length>8||!e.urls.every(u=>typeof u==='string'&&allow.test(u))||
+      !printable(e.username)||!printable(e.credential))throw Error('relay unavailable');
+   return {urls:[...e.urls],username:e.username,credential:e.credential};
+  });
+  return {iceServers,iceTransportPolicy:'relay',bundlePolicy:'max-bundle'};
+ }
  const receivedBoth=stats=>{const n=mediaBytes(stats);return n.audio>0&&n.video>0;};
  const freshBoth=(next,prior)=>next.audio>prior.audio&&next.video>prior.video;
  function createRTC(api,doc,opts={}){
@@ -44,7 +56,8 @@
   const $=id=>doc.getElementById(prefix+id),panel=$('panel'),local=$('local'),remote=$('remote');
   const actions=['request','accept','decline','cancel','end','camera','sample','mute','pause','listen','refresh',...(meterUI?['request-paid']:[])];
   const sched=opts.scheduler||{set:(f,n)=>setTimeout(f,n),clear:id=>clearTimeout(id)};
-  const makePeer=opts.makePeer||(()=>new root.RTCPeerConnection(CONFIG));
+  const requestRelay=hardwarePair&&typeof opts.requestRelay==='function'?opts.requestRelay:null;
+  const makePeer=opts.makePeer||((config=CONFIG)=>new root.RTCPeerConnection(config));
   const makeRemote=opts.makeRemote||(()=>new root.MediaStream());
   const getMedia=opts.getMedia||((m)=>browserMedia(m,doc,opts.sampleLabel,hardwareTest));
   const waitICE=opts.gather||gather;
@@ -111,9 +124,9 @@
    }
    $('stage').hidden=false;local.hidden=false;remote.hidden=!remoteStream?.getTracks?.().length;
    $('mute').hidden=false;$('pause').hidden=false;$('listen').hidden=remote.hidden;
-   if(c.my_connected&&c.peer_connected)status('Transmissão confirmada nos dois perfis (relato dos navegadores).');
+   if(c.my_connected&&c.peer_connected)status(requestRelay?'Transmissão por relay confirmada nos dois perfis (relato dos navegadores).':'Transmissão confirmada nos dois perfis (relato dos navegadores).');
    else if(c.my_connected)status('Recebendo áudio e vídeo. Aguardando confirmação do outro perfil.');
-   else if(c.peer_ready)status('Conectando áudio e vídeo diretamente…');
+   else if(c.peer_ready)status(requestRelay?'Conectando áudio e vídeo pelo relay de teste…':'Conectando áudio e vídeo diretamente…');
    else status('Prévia local ativa. Aguardando a outra conta escolher a mídia.');
   }
   function schedule(t){
@@ -124,10 +137,10 @@
    if(!valid(t,id))return;
    const tid=thread;lastFailure={id,message};stopLocal();call=null;hideAll();status(message);bestEnd(tid,id);
   }
-  function attachPeer(t,id){
-   const p=makePeer();pc=p;remoteStream=makeRemote();for(const track of media.stream.getTracks())p.addTrack(track,media.stream);
+  function attachPeer(t,id,config=CONFIG){
+   const p=makePeer(config);pc=p;remoteStream=makeRemote();for(const track of media.stream.getTracks())p.addTrack(track,media.stream);
    p.ontrack=e=>{if(!valid(t,id)||pc!==p)return;const track=e.track;if(!remoteStream.getTracks().some(x=>x.id===track.id))remoteStream.addTrack(track);remote.srcObject=remoteStream;remote.hidden=false;$('listen').hidden=false;try{remote.play()?.catch(()=>{});}catch{}};
-   const changed=()=>{if(!valid(t,id)||pc!==p)return;const state=p.connectionState||p.iceConnectionState;if(state==='failed'||state==='disconnected'||state==='closed')fail(t,id,'A conexão direta terminou. Faça um novo teste na mesma rede ou em outro navegador.');};
+   const changed=()=>{if(!valid(t,id)||pc!==p)return;const state=p.connectionState||p.iceConnectionState;if(state==='failed'||state==='disconnected'||state==='closed')fail(t,id,requestRelay?'A conexão por relay terminou. Faça um novo teste.':'A conexão direta terminou. Faça um novo teste na mesma rede ou em outro navegador.');};
    p.onconnectionstatechange=changed;p.oniceconnectionstatechange=changed;
    return p;
   }
@@ -137,14 +150,22 @@
    await waitICE(p);if(!valid(t,id)||pc!==p)return;
    const sdp=p.localDescription?.sdp;if(typeof sdp!=='string'||!sdp.includes('m=video ')||!sdp.includes('m=audio '))throw Error('invalid offer');
    // Negotiation is non-trickle: there is no later transport for ICE candidates.
-   if(!/^a=candidate:[^\r\n]+/m.test(sdp)){
-    fail(t,id,'A rede não disponibilizou uma rota para a chamada direta. Tente novamente em outra rede.');return;
+   if(!/^a=candidate:[^\r\n]+/m.test(sdp)||(requestRelay&&!/^a=candidate:[^\r\n]+ typ relay(?: |\r?$)/m.test(sdp))){
+    fail(t,id,requestRelay?'Não houve rota pelo retransmissor de teste. Encerre e tente novamente.':'A rede não disponibilizou uma rota para a chamada direta. Tente novamente em outra rede.');return;
    }
    const next=await rpc(type,id,sdp);if(valid(t,id)&&pc===p){negotiatedAt=now();render(next);}
   }
   async function advance(t){
-   const c=call,p=pc;if(!c||!p||!media||c.state!=='accepted'||!c.my_ready||!c.peer_ready)return;
+   const c=call;let p=pc;if(!c||!media||c.state!=='accepted'||!c.my_ready||!c.peer_ready)return;
    const id=c.id;
+   if(!p&&requestRelay){
+    try{
+     const cfg=relayConfig(await requestRelay(thread,id),now());
+     if(!valid(t,id)||call?.state!=='accepted'||!media)return;
+     p=attachPeer(t,id,cfg);
+    }catch{if(valid(t,id))fail(t,id,'Relay de teste indisponível. Encerre e tente novamente.');return;}
+   }
+   if(!p)return;
    if(c.is_caller&&!c.offer_sent){await sendDescription(p,'offer',t,id);}
    else if(!c.is_caller&&c.remote_sdp&&!c.answer_sent&&!appliedOffer){
     await p.setRemoteDescription({type:'offer',sdp:c.remote_sdp});if(!valid(t,id)||pc!==p)return;appliedOffer=true;await sendDescription(p,'answer',t,id);
@@ -166,12 +187,12 @@
   // No longer server lease, extra credentials, or background capture are permitted.
   async function advanceWithDeadline(t){
    const id=call?.id,p=pc;
-   if(!id||!p||!media||call.state!=='accepted'||!call.my_ready||!call.peer_ready){return advance(t);}
+   if(!id||(!p&&!requestRelay)||!media||call.state!=='accepted'||!call.my_ready||!call.peer_ready){return advance(t);}
    let timerId,finish;
    const stopped=new Promise(resolve=>{finish=resolve;});
    cancelNegotiation=finish;
    timerId=sched.set(()=>{
-    if(valid(t,id)&&pc===p)fail(t,id,'A negociação de áudio e vídeo demorou demais. Mantenha os dois aparelhos nesta tela e tente novamente.');
+    if(valid(t,id)&&(p?pc===p:!!requestRelay))fail(t,id,'A negociação de áudio e vídeo demorou demais. Mantenha os dois aparelhos nesta tela e tente novamente.');
     finish();
    },NEGOTIATION_DEADLINE_MS);
    try{await Promise.race([advance(t),stopped]);}
@@ -201,7 +222,7 @@
     m=await getMedia(which);if(!valid(t,id)){try{m.cleanup();}catch{}stopStream(m.stream);return;}
     if(!m?.stream?.getAudioTracks?.().length||!m?.stream?.getVideoTracks?.().length)throw Error('stream missing tracks');
     media=m;mode=which;local.srcObject=m.stream;local.muted=true;local.hidden=false;$('stage').hidden=false;try{local.play()?.catch(()=>{});}catch{}
-    attachPeer(t,id);
+    if(!requestRelay)attachPeer(t,id);
     let result;if(hardwareTest){const r=await api.rpc('beta_rtc_hardware_mark_ready',{p_thread:thread,p_call:id,p_mode:hardwarePair?'camera_pair':which});if(r.error)throw r.error;result=r.data;}else result=await rpc('ready',id);if(!valid(t,id))return;
     render(result);await advanceWithDeadline(t);
    }catch{
@@ -230,5 +251,5 @@
   root.addEventListener?.('pagehide',background);
   reset();return {reset,load};
  }
- if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS};else root.BaboBetaRTC={mount:createRTC};
+ if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig};else root.BaboBetaRTC={mount:createRTC};
 })(typeof window==='object'?window:globalThis);
