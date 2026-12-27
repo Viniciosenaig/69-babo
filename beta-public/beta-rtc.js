@@ -1,6 +1,8 @@
 'use strict';
 (function(root){
  const STATES=new Set(['pending','accepted','ended','declined','cancelled','expired']);
+ // The server closes an inactive ready participant after 20s; keep any single negotiation cycle bounded below it.
+ const NEGOTIATION_DEADLINE_MS=14000;
  const CONFIG={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
  function stopStream(stream){for(const track of stream?.getTracks?.()||[])try{track.stop();}catch{}}
  async function browserMedia(mode,doc,sampleLabel,hardwareMixed=false){
@@ -47,7 +49,7 @@
   const getMedia=opts.getMedia||((m)=>browserMedia(m,doc,opts.sampleLabel,hardwareTest));
   const waitICE=opts.gather||gather;
   const now=opts.now||(()=>Date.now());
-  let thread=null,call=null,generation=0,timer=null,busy=false,pc=null,media=null,remoteStream=null,negotiatedAt=0,appliedAnswer=false,appliedOffer=false,mode=null,gettingMedia=false,meter=null,meterGate=false,meterBalance=0,lastBytes={audio:0,video:0};
+  let thread=null,call=null,generation=0,timer=null,cancelNegotiation=null,lastFailure=null,busy=false,pc=null,media=null,remoteStream=null,negotiatedAt=0,appliedAnswer=false,appliedOffer=false,mode=null,gettingMedia=false,meter=null,meterGate=false,meterBalance=0,lastBytes={audio:0,video:0};
   const valid=(t,id)=>generation===t&&!!thread&&(!id||call?.id===id);
   const status=s=>{$('status').textContent=s;};
   const clearTimer=()=>{if(timer!==null)sched.clear(timer);timer=null;};
@@ -56,6 +58,7 @@
   const disable=x=>{for(const id of actions)$(id).disabled=x||(syntheticOnly&&id==='camera')||(cameraOnly&&id==='sample')||(id==='request-paid'&&(!meterGate||meterBalance<60)); $('consent').disabled=x;};
   const bestEnd=(tid,id)=>{if(tid&&id)rpc('end',id,null,tid).catch(()=>{});};
   function stopLocal(){
+   cancelNegotiation?.();cancelNegotiation=null;
    const p=pc,m=media;pc=null;media=null;mode=null;negotiatedAt=0;appliedAnswer=false;appliedOffer=false;lastBytes={audio:0,video:0};
    if(p){p.ontrack=null;p.onconnectionstatechange=null;p.oniceconnectionstatechange=null;try{p.close();}catch{}}
    try{m?.cleanup?.();}catch{}stopStream(m?.stream);stopStream(remoteStream);remoteStream=null;
@@ -63,7 +66,7 @@
    $('mute').textContent='Silenciar mic/áudio';$('pause').textContent='Pausar vídeo';
   }
   function reset(){
-   const oldThread=thread,oldId=call?.id,hadMedia=!!media||!!pc||gettingMedia;generation++;clearTimer();thread=null;call=null;busy=false;gettingMedia=false;
+   const oldThread=thread,oldId=call?.id,hadMedia=!!media||!!pc||gettingMedia;generation++;clearTimer();thread=null;call=null;lastFailure=null;busy=false;gettingMedia=false;
    stopLocal();if(hadMedia)bestEnd(oldThread,oldId);panel.hidden=true;hideAll();disable(false);$('consent').checked=false;meter=null;meterGate=false;meterBalance=0;if(meterUI){$('meter').hidden=true;$('meter').textContent='';}status('');
   }
   function render(result){
@@ -72,6 +75,7 @@
    if(c!==null&&(!c||typeof c.id!=='string'||!STATES.has(c.state)||typeof c.is_caller!=='boolean'||['my_ready','peer_ready','offer_sent','answer_sent','ack','my_connected','peer_connected'].some(k=>typeof c[k]!=='boolean')||(c.remote_sdp!==null&&typeof c.remote_sdp!=='string')))throw Error('invalid call');
    if(call?.id&&call.id!==c?.id&&media){stopLocal();}
    if(call&&['pending','accepted'].includes(call.state)&&(!c||!['pending','accepted'].includes(c.state)))$('consent').checked=false;
+   if(c&&lastFailure&&c.id!==lastFailure.id)lastFailure=null;
    call=c;meter=result.meter?.paid===true?result.meter:null;meterGate=result.meter_enabled===true;meterBalance=Number.isInteger(result.meter_balance)?result.meter_balance:0;
    panel.hidden=false;hideAll();
    if(meterUI){
@@ -90,6 +94,8 @@
    }
    if(!c||!['pending','accepted'].includes(c.state)){
     stopLocal();$('request').hidden=false;if(meterUI)$('request-paid').hidden=!meterGate;
+    if(lastFailure&&(!c||c.id===lastFailure.id)){status(lastFailure.message);return;}
+    if(c?.state==='expired'&&c.offer_sent&&!c.answer_sent){status('A resposta da outra sessão não chegou. Mantenha este teste aberto nos dois aparelhos, sem alternar entre contas, e tente novamente.');return;}
     status(c?{ended:'Chamada de teste encerrada.',declined:'Convite recusado.',cancelled:'Convite cancelado.',expired:'Chamada expirada. Inicie um novo teste.'}[c.state]:'Nenhuma videochamada real em andamento.');return;
    }
    if(c.state==='pending'){
@@ -99,6 +105,7 @@
    $('end').hidden=false;
    if(meter&&!meterUI){status('Abra a tela dupla para testar a cobrança fictícia.');return;}
    if(!media){
+    if(lastFailure?.id===c.id){status(lastFailure.message+' Encerre e tente novamente.');return;}
     if(c.my_ready){status('Esta sessão perdeu a mídia local. Encerre e crie uma nova chamada.');return;}
     $('camera').hidden=syntheticOnly;$('sample').hidden=cameraOnly;status(cameraOnly?'Chamada aceita. Ative a câmera e o microfone quando estiver pronto.':syntheticOnly?'Chamada aceita. Inicie a mídia sintética.':'Chamada aceita. Escolha câmera/microfone ou mídia sintética.');return;
    }
@@ -115,7 +122,7 @@
   }
   function fail(t,id,message){
    if(!valid(t,id))return;
-   const tid=thread;stopLocal();call=null;hideAll();status(message);bestEnd(tid,id);
+   const tid=thread;lastFailure={id,message};stopLocal();call=null;hideAll();status(message);bestEnd(tid,id);
   }
   function attachPeer(t,id){
    const p=makePeer();pc=p;remoteStream=makeRemote();for(const track of media.stream.getTracks())p.addTrack(track,media.stream);
@@ -155,17 +162,33 @@
     else if(meterUI&&meter?.started&&call.my_connected&&call.peer_connected&&freshBoth(counts,lastBytes)){lastBytes=counts;const next=await rpc('meter',id);if(valid(t,id)&&pc===p)render(next);}
    }
   }
+  // A pending browser/WebRTC promise must not hold the next poll indefinitely.
+  // No longer server lease, extra credentials, or background capture are permitted.
+  async function advanceWithDeadline(t){
+   const id=call?.id,p=pc;
+   if(!id||!p||!media||call.state!=='accepted'||!call.my_ready||!call.peer_ready){return advance(t);}
+   let timerId,finish;
+   const stopped=new Promise(resolve=>{finish=resolve;});
+   cancelNegotiation=finish;
+   timerId=sched.set(()=>{
+    if(valid(t,id)&&pc===p)fail(t,id,'A negociação de áudio e vídeo demorou demais. Mantenha os dois aparelhos nesta tela e tente novamente.');
+    finish();
+   },NEGOTIATION_DEADLINE_MS);
+   try{await Promise.race([advance(t),stopped]);}
+   finally{sched.clear(timerId);if(cancelNegotiation===finish)cancelNegotiation=null;}
+  }
   async function perform(action){
    if(!thread||panel.hidden||busy)return;
    if(['request','request_paid','accept','accept_paid'].includes(action)&&!$('consent').checked){status('Confirme a declaração de teste antes de convidar ou aceitar.');return;}
    if(action==='request_paid'&&(!meterUI||!meterGate||meterBalance<60)){status('São necessárias 60 moedas fictícias disponíveis para reservar o teste.');return;}
    if(action==='accept_paid'&&(!meterUI||!meter))return;
+   if(['request','request_paid'].includes(action))lastFailure=null;
    const t=generation,id=call?.id||null;clearTimer();busy=true;disable(true);
    // On end, stop capture immediately, even if the network request fails.
    if(action==='end')stopLocal();
    try{
     const result=await rpc(action,['state','request','request_paid'].includes(action)?null:id);if(!valid(t))return;
-    render(result);await advance(t);
+    render(result);await advanceWithDeadline(t);
    }catch{if(valid(t)){const had=!!media||!!pc;stopLocal();call=null;hideAll();status('Conexão ou convite indisponível. Atualize e tente novamente.');if(had)bestEnd(thread,id);}}
    finally{if(valid(t)){busy=false;disable(false);schedule(t);}}
   }
@@ -180,7 +203,7 @@
     media=m;mode=which;local.srcObject=m.stream;local.muted=true;local.hidden=false;$('stage').hidden=false;try{local.play()?.catch(()=>{});}catch{}
     attachPeer(t,id);
     let result;if(hardwareTest){const r=await api.rpc('beta_rtc_hardware_mark_ready',{p_thread:thread,p_call:id,p_mode:hardwarePair?'camera_pair':which});if(r.error)throw r.error;result=r.data;}else result=await rpc('ready',id);if(!valid(t,id))return;
-    render(result);await advance(t);
+    render(result);await advanceWithDeadline(t);
    }catch{
     if(m&&m!==media){try{m.cleanup();}catch{}stopStream(m.stream);}
     if(valid(t,id)){stopLocal();status(cameraOnly?'Não foi possível ativar câmera e microfone. Confira as permissões do navegador, encerre e tente novamente.':'Não foi possível ativar a mídia. Use o Chrome/Safari, verifique a permissão ou tente o vídeo sintético.');bestEnd(thread,id);hideAll();$('end').hidden=false;}
@@ -207,5 +230,5 @@
   root.addEventListener?.('pagehide',background);
   reset();return {reset,load};
  }
- if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG};else root.BaboBetaRTC={mount:createRTC};
+ if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS};else root.BaboBetaRTC={mount:createRTC};
 })(typeof window==='object'?window:globalThis);
