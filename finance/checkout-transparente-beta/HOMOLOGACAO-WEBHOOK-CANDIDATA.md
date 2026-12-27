@@ -1,0 +1,5 @@
+# Validação isolada do fluxo de webhook (não publicado)
+
+16 testes locais passaram com PostgreSQL em processo e mensagens fictícias. O cenário completo recepciona e armazena uma notificação assinada de fixture, separa os campos do corpo da prova de pagamento, consulta a resposta Orders simulada com vínculo e valor esperados, e aprova e credita no máximo uma vez. Uma notificação sozinha ou uma ordem ainda pendente não credita. Sem chaves ou cobranças reais.
+
+A caixa de entrada candidata espera pedido existente e mantém o evento em tabela interna. Não foi aplicada, não expõe endpoint e ainda não tem consumidor/agendador ligado no ambiente real. Para homologação genuína: conectar emissor/pedido vinculado, configurar destinatário e segredo exclusivos, ligar consumo/reversões e verificar entrega genuína e consulta Orders com o gate de lançamento ainda desligado. Manter preços e controles vigentes.
