@@ -24,7 +24,7 @@ jobs:
           node-version: 22
       - run: python3 tests/aurora_routes.py
       - run: |
-          node --test tests/android-wrapper.test.mjs tests/home-live-preview.test.mjs tests/launch-splash.test.cjs tests/live-directory.test.mjs tests/live-gift-atomic.test.mjs tests/live-gift-catalog.test.mjs tests/live-net-summary.test.mjs tests/live-official-shortcut.test.mjs tests/live-premium-policy.test.mjs tests/live-preview-lifecycle.test.mjs tests/live-start-countdown.test.mjs tests/live-studio-meta.test.mjs tests/live-transport-grant.test.mjs tests/live-transport.test.mjs tests/release-safety.test.mjs
+          node --test tests/live-cloudflare-turn-issuer.test.mjs tests/android-wrapper.test.mjs tests/home-live-preview.test.mjs tests/launch-splash.test.cjs tests/live-directory.test.mjs tests/live-gift-atomic.test.mjs tests/live-gift-catalog.test.mjs tests/live-net-summary.test.mjs tests/live-official-shortcut.test.mjs tests/live-premium-policy.test.mjs tests/live-preview-lifecycle.test.mjs tests/live-start-countdown.test.mjs tests/live-studio-meta.test.mjs tests/live-transport-grant.test.mjs tests/live-transport.test.mjs tests/release-safety.test.mjs
   android-test:
     runs-on: ubuntu-latest
     timeout-minutes: 12
