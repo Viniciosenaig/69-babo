@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0b15">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>69 BABO · Monetização Beta</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/monetizacao.css">
+<script src="/supabase.js" defer></script>
+<script type="module" src="/monetizacao.js"></script>
+</head>
+<body>
+<a class="mon-skip" href="#mon-main">Ir para o conteúdo</a>
+<header class="mon-header">
+  <div class="mon-header-inner">
+    <a id="mon-home" class="mon-brand" href="/?sessao=1" aria-label="69 BABO · voltar ao Beta"><img src="/icon-180.png" alt="" width="40" height="40"><span>69 <strong>BABO</strong></span></a>
+    <span class="mon-badge">BETA FECHADO</span>
+  </div>
+</header>
+<main class="mon-main" id="mon-main">
+  <section class="mon-hero" aria-labelledby="mon-heading">
+    <p class="mon-kicker">AURORA · MONETIZAÇÃO</p>
+    <h1 id="mon-heading">Mais maneiras de crescer.</h1>
+    <p>Escolha patrocínio, destaque de perfil ou benefícios VIP. Neste Beta, todos os pagamentos são simulados e nenhum valor é cobrado.</p>
+    <nav aria-label="Modalidades de monetização" class="mon-jumps" id="mon-jumps" hidden><a href="#ads">Ads</a><a href="#boost">Boost</a><a href="#vip">VIP</a><a href="#mon-history">Meus pedidos</a><a id="mon-admin-link" href="#mon-admin" hidden>Administração</a></nav>
+  </section>
+  <noscript><p class="card mon-panel">Ative o JavaScript para acessar o Beta.</p></noscript>
+  <p id="mon-status" class="mon-feedback" role="status" aria-live="polite">Verificando acesso do Beta…</p>
+  <p id="mon-signin" hidden><a id="mon-signin-link" class="mon-action" href="/?sessao=1">Entrar com a conta convidada</a></p>
+  <div id="mon-content" hidden>
+    <section class="mon-section" id="ads" aria-labelledby="ads-heading">
+      <div class="mon-section-head"><div><p class="mon-kicker">PARA MARCAS</p><h2 id="ads-heading">69 BABO Ads</h2></div><span class="mon-badge">Patrocinado</span></div>
+      <p>Espaços de patrocínio identificados. A campanha só pode entrar no ar após análise administrativa e confirmação do Pix simulado.</p>
+      <div id="mon-plans-ads" class="mon-plans"></div>
+    </section>
+    <section class="mon-section" id="boost" aria-labelledby="boost-heading">
+      <div class="mon-section-head"><div><p class="mon-kicker">PARA CRIADORES</p><h2 id="boost-heading">69 BABO Boost</h2></div><span class="mon-badge">Patrocinado</span></div>
+      <p>Destaque do seu perfil de criador verificado pelo período escolhido. Não garante seguidores, espectadores nem vendas.</p>
+      <div id="mon-plans-boost" class="mon-plans"></div>
+    </section>
+    <section class="mon-section" id="vip" aria-labelledby="vip-heading">
+      <div class="mon-section-head"><div><p class="mon-kicker">PARA MEMBROS</p><h2 id="vip-heading">69 BABO VIP</h2></div><span class="mon-badge">Gold · Diamond</span></div>
+      <p>Benefícios por mês, com renovação manual por Pix e sem cobrança automática. Não inclui acesso a conteúdo privado dos criadores.</p>
+      <div id="mon-plans-vip" class="mon-plans"></div>
+    </section>
+    <section id="mon-checkout" class="card mon-panel" aria-labelledby="mon-checkout-heading" hidden>
+      <h2 id="mon-checkout-heading" tabindex="-1">Preparar pedido de teste</h2>
+      <p id="mon-selection"></p>
+      <form id="mon-purchase-form">
+        <label id="mon-subject-group" hidden>Identificação fictícia da campanha <input name="subject" id="mon-subject" minlength="3" maxlength="80" autocomplete="off" placeholder="Ex.: Campanha Aurora" aria-describedby="mon-subject-tip"><small id="mon-subject-tip">De 3 a 80 caracteres. Não envie dados pessoais.</small></label>
+        <label class="mon-check"><input type="checkbox" name="consent" required> Confirmo o plano e o valor mostrado. Este pedido é só para simulação.</label>
+        <div class="mon-actions"><button type="submit" id="mon-submit">Criar pedido simulado</button><button type="button" class="secondary" id="mon-cancel">Cancelar</button></div>
+        <p id="mon-order-status" class="mon-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section id="mon-history" class="card mon-panel" aria-labelledby="mon-history-heading">
+      <div class="mon-section-head"><div><p class="mon-kicker">CARTEIRA DE TESTE</p><h2 id="mon-history-heading" tabindex="-1">Meus pedidos</h2></div><button id="mon-refresh" class="secondary" type="button">Atualizar</button></div>
+      <p id="mon-history-status" class="mon-feedback" role="status" aria-live="polite"></p>
+      <div id="mon-orders"></div>
+    </section>
+    <section id="mon-admin" class="card mon-panel" aria-labelledby="mon-admin-heading" hidden>
+      <div class="mon-section-head"><div><p class="mon-kicker">ACESSO RESTRITO</p><h2 id="mon-admin-heading">Administração de teste</h2></div><button id="mon-admin-refresh" class="secondary" type="button">Atualizar gestão</button></div>
+      <p>Gerencie campanhas e benefícios simulados. Nenhuma receita real é registrada.</p>
+      <div id="mon-admin-totals" class="mon-totals"></div>
+      <p id="mon-admin-status" class="mon-feedback" role="status" aria-live="polite"></p>
+      <div id="mon-admin-orders"></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
