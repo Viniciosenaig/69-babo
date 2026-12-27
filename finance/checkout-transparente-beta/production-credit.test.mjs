@@ -16,6 +16,7 @@ async function fixture(t){
  begin if not exists(select 1 from public.babo_recharge_orders where id=new.order_id and status='approved') then raise exception 'not approved'; end if;return new;end $$;
  create trigger require_approved before insert on public.babo_recharge_credits for each row execute function babo_internal.require_approved();`);
  await db.exec(await readFile(new URL('./production-credit-schema.candidate.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('./production-release-gate.fixture.sql',import.meta.url),'utf8'));
  await db.query("insert into public.babo_recharge_orders values($1,$2,100,599,'pending',null,$3,$4)",[ref,buyer,provider,payment]);
  await db.query("insert into babo_internal.pix_wallet_bindings values($1,'production',$2,$3,'123','456')",[ref,order,payment]);
  return db;
@@ -55,4 +56,13 @@ test('credit write error rolls back approval in the same transaction',async t=>{
  const worker=makePrivateCreditWorker({db,reconcile:async r=>eligible(r),enabled:true});
  assert.equal((await worker(order)).kind,'retry');
  assert.equal((await db.query("select status from public.babo_recharge_orders")).rows[0].status,'pending');
+});
+test('persistent gate is re-evaluated after provider responds; closed gate leaves order pending',async t=>{
+ const db=await fixture(t);
+ const worker=makePrivateCreditWorker({db,enabled:true,reconcile:async r=>{
+  await db.exec('update babo_internal.pix_wallet_release_gate set settlement_enabled=false where singleton');
+  return eligible(r);
+ }});
+ assert.deepEqual(await worker(order),{kind:'disabled'});
+ assert.deepEqual((await db.query("select status,(select count(*)::int from public.babo_recharge_credits) n from public.babo_recharge_orders")).rows,[{status:'pending',n:0}]);
 });

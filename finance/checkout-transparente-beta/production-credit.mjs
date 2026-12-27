@@ -8,6 +8,10 @@ const join=`select o.id::text as "reference",o.buyer_id::text as "buyerId",o.coi
  from public.babo_recharge_orders o join babo_internal.pix_wallet_bindings b on b.recharge_order_id=o.id`;
 const provider='mercadopago_orders_pix';
 const same=(a,b)=>['reference','buyerId','coins','cents','orderId','paymentId','applicationId','sellerId','environment','currency'].every(k=>a[k]===b[k]);
+// O portão persistente é consultado antes da API e bloqueado durante a transação.
+const gateSelect='select settlement_enabled, app_id as "applicationId", seller_id as "sellerId" from babo_internal.pix_wallet_release_gate where singleton=true';
+const gateAllows=(rows,r)=>rows.length===1&&rows[0].settlement_enabled===true&&
+ rows[0].applicationId===r.applicationId&&rows[0].sellerId===r.sellerId;
 export function makePrivateCreditWorker({db,reconcile,enabled=false}={}){
  return async id=>{
   if(enabled!==true)return {kind:'disabled'};
@@ -18,12 +22,15 @@ export function makePrivateCreditWorker({db,reconcile,enabled=false}={}){
    const r=initial[0];
    if(!uuid.test(r.reference)||r.environment!=='production'||!['pending','approved'].includes(r.status))
      return {kind:'review'};
+   if(!gateAllows((await db.query(gateSelect)).rows,r))return {kind:'disabled'};
    // Fora da transação: uma indisponibilidade do provedor não prende o banco.
    const o=await reconcile({...r});
    if(o.kind!=='eligible_for_atomic_ledger')return {kind:o.kind};
    if(o.orderId!==r.orderId||o.paymentId!==r.paymentId||o.reference!==r.reference||o.cents!==r.cents)
      return {kind:'review'};
    return await db.transaction(async tx=>{
+    // FOR SHARE impede mudança do portão até o commit; sem rede durante o bloqueio.
+    if(!gateAllows((await tx.query(gateSelect+' for share')).rows,r))return {kind:'disabled'};
     const rows=(await tx.query(join+' where o.id=$1 for update of o,b',[r.reference])).rows;
     const locked=rows[0];
     if(rows.length!==1||!same(r,locked)||!['pending','approved'].includes(locked.status))return {kind:'review'};
