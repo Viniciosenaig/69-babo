@@ -1,0 +1,27 @@
+name: Pix - homologacao isolada do portao
+on:
+  pull_request:
+    branches: [release/pix-carteira-reconciliacao]
+    paths:
+      - finance/checkout-transparente-beta/**
+      - .github/workflows/pix-credit-gate-candidate.yml
+permissions:
+  contents: read
+jobs:
+  offline-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: finance/checkout-transparente-beta
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      # All provider calls use injected fictional responses; databases are in-memory.
+      - run: |
+          node --test production-credit-gate.test.mjs production-credit.test.mjs production-buyer-auth.test.mjs production-reconciliation.test.mjs production-routed-credit-integration.test.mjs production-wallet-routes.test.mjs production-wallet-stack.test.mjs production-webhook-integration.test.mjs production-webhook.test.mjs recovery.test.mjs pix-admin-beta.test.mjs webhook-observation.test.mjs
