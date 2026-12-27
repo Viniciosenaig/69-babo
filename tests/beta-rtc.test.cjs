@@ -1,18 +1,18 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS}=require('../beta-public/beta-rtc');
+const {createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig}=require('../beta-public/beta-rtc');
 class El{constructor(){this.hidden=false;this.disabled=false;this.checked=false;this.textContent='';this.events={};this.srcObject=null;}addEventListener(n,f){this.events[n]=f;}click(){return this.events.click?.();}play(){return Promise.resolve();}}
 const call=(state,is_caller,overrides={})=>({id:'rtc-1',state,is_caller,my_ready:false,peer_ready:false,offer_sent:false,answer_sent:false,ack:false,my_connected:false,peer_connected:false,remote_sdp:null,...overrides});
 const res=call=>({call});
-function setup({ready=true,results=[res(null)],rpc,getMedia,stats,answerPromise=null,hasCandidates=true,syntheticOnly=false,meterEnabled=false,hardwareMixed=false,hardwarePair=false,cameraOnly=false,hardwareReady=true,prefix='rtc-'}={}){
- const calls=[],els=new Map(),timers=new Map(),events={},tracks=[{id:'a',kind:'audio',enabled:true,stop(){this.stopped=true;}},{id:'v',kind:'video',enabled:true,stop(){this.stopped=true;}}];let next=0,mediaRequests=[],peers=[];
+function setup({ready=true,results=[res(null)],rpc,getMedia,stats,answerPromise=null,hasCandidates=true,syntheticOnly=false,meterEnabled=false,hardwareMixed=false,hardwarePair=false,cameraOnly=false,hardwareReady=true,relayAsk=null,relayCandidate=false,prefix='rtc-'}={}){
+ const calls=[],els=new Map(),timers=new Map(),events={},tracks=[{id:'a',kind:'audio',enabled:true,stop(){this.stopped=true;}},{id:'v',kind:'video',enabled:true,stop(){this.stopped=true;}}];let next=0,mediaRequests=[],peers=[],peerConfigs=[];
  const stream={getTracks:()=>tracks,getAudioTracks:()=>[tracks[0]],getVideoTracks:()=>[tracks[1]]};
  const doc={hidden:false,getElementById(id){if(!els.has(id))els.set(id,new El());return els.get(id);},addEventListener(n,f){events[n]=f;}};
  const api={async rpc(n,args){calls.push([n,args]);if(rpc)return rpc(n,args);return {data:n==='beta_rtc_ready'?ready:['beta_rtc_hardware_available','beta_rtc_pair_available'].includes(n)?hardwareReady:(results.length>1?results.shift():results[0])};}};
- const SDP='v=0\nm=video 9 UDP/TLS/RTP/SAVPF 96\nm=audio 9 UDP/TLS/RTP/SAVPF 111'+(hasCandidates?'\na=candidate:1 1 UDP 2122260223 192.0.2.1 4000 typ host':'');
- const makePeer=()=>{const p={connectionState:'new',iceGatheringState:'complete',addTrack(){},createOffer:async()=>({type:'offer',sdp:SDP}),createAnswer:async()=>answerPromise?await answerPromise:({type:'answer',sdp:SDP}),async setLocalDescription(x){this.localDescription=x;},async setRemoteDescription(x){this.remoteDescription=x;},getStats:async()=>typeof stats==='function'?stats():(stats||new Map()),close(){this.closed=true;}};peers.push(p);return p;};
- const lab=createRTC(api,doc,{syntheticOnly,meterEnabled,hardwareMixed,hardwarePair,cameraOnly,prefix,scheduler:{set(fn,ms){const id=++next;timers.set(id,{fn,ms});return id;},clear(id){timers.delete(id);}},getMedia:async mode=>{mediaRequests.push(mode);return getMedia?getMedia(mode):{stream,cleanup:()=>tracks.forEach(t=>t.stop())};},makePeer,makeRemote:()=>{const list=[];return {getTracks:()=>list,addTrack:t=>list.push(t)};},gather:async()=>{}});
- return {lab,$:id=>doc.getElementById(prefix+id),calls,timers,tracks,peers,mediaRequests,doc,events};
+ const SDP='v=0\nm=video 9 UDP/TLS/RTP/SAVPF 96\nm=audio 9 UDP/TLS/RTP/SAVPF 111'+(hasCandidates?'\na=candidate:1 1 UDP 2122260223 192.0.2.1 4000 typ '+(relayCandidate?'relay':'host'):'');
+ const makePeer=config=>{peerConfigs.push(config);const p={connectionState:'new',iceGatheringState:'complete',addTrack(){},createOffer:async()=>({type:'offer',sdp:SDP}),createAnswer:async()=>answerPromise?await answerPromise:({type:'answer',sdp:SDP}),async setLocalDescription(x){this.localDescription=x;},async setRemoteDescription(x){this.remoteDescription=x;},getStats:async()=>typeof stats==='function'?stats():(stats||new Map()),close(){this.closed=true;}};peers.push(p);return p;};
+ const lab=createRTC(api,doc,{syntheticOnly,meterEnabled,hardwareMixed,hardwarePair,cameraOnly,prefix,requestRelay:relayAsk,scheduler:{set(fn,ms){const id=++next;timers.set(id,{fn,ms});return id;},clear(id){timers.delete(id);}},getMedia:async mode=>{mediaRequests.push(mode);return getMedia?getMedia(mode):{stream,cleanup:()=>tracks.forEach(t=>t.stop())};},makePeer,makeRemote:()=>{const list=[];return {getTracks:()=>list,addTrack:t=>list.push(t)};},gather:async()=>{}});
+ return {lab,$:id=>doc.getElementById(prefix+id),calls,timers,tracks,peers,peerConfigs,mediaRequests,doc,events};
 }
 test('gate closed, no media request',async()=>{
  const f=setup({ready:false});await f.lab.load('thread');assert.equal(f.$('panel').hidden,true);assert.equal(f.mediaRequests.length,0);assert.deepEqual(f.calls.map(c=>c[0]),['beta_rtc_ready']);
@@ -142,4 +142,27 @@ test('remote session absence before answer reports actionable two-device instruc
  const f=setup({results:[res(call('expired',true,{offer_sent:true}))]});
  await f.lab.load('thread');assert.match(f.$('status').textContent,/outra sessão não chegou/);
  assert.match(f.$('status').textContent,/dois aparelhos/);assert.equal(f.$('request').hidden,false);
+});
+
+
+const freshRelay=()=>({expiresAt:Date.now()+90000,iceServers:[{urls:['turns:sp-turn1.xirsys.com:443?transport=tcp'],username:'test',credential:'test-key'}]});
+test('relay configuration only accepts short-lived, authorized TURN links',()=>{
+ assert.equal(relayConfig(freshRelay()).iceTransportPolicy,'relay');
+ for(const x of [{...freshRelay(),expiresAt:Date.now()+200000},{...freshRelay(),expiresAt:Date.now()-1},{...freshRelay(),iceServers:[{...freshRelay().iceServers[0],urls:['turn:other.invalid:80?transport=udp']}]},{...freshRelay(),iceServers:[{...freshRelay().iceServers[0],credential:undefined}]}])assert.throws(()=>relayConfig(x));
+});
+test('relay is requested only for consenting camera pair with both participants ready; forces relay',async()=>{
+ const asks=[],f=setup({hardwarePair:true,relayCandidate:true,relayAsk:async(...args)=>{asks.push(args);return freshRelay();},
+ results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true})),res(call('accepted',true,{my_ready:true,peer_ready:true})),res(call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true}))]});
+ await f.lab.load('thread');f.$('consent').checked=true;await f.$('camera').click();
+ assert.equal(asks.length,0);assert.equal(f.peers.length,0);
+ await f.$('refresh').click();assert.deepEqual(asks,[['thread','rtc-1']]);assert.equal(f.peerConfigs[0].iceTransportPolicy,'relay');
+ assert.equal(f.calls.at(-1)[1].p_action,'offer');
+});
+test('failed relay credentials or host-only ICE ends call, never falls back to direct',async()=>{
+ for(const reject of [true,false]){
+  const f=setup({hardwarePair:true,relayAsk:async()=>{if(reject)throw Error('denied');return freshRelay();},
+   results:[res(call('accepted',true)),res(call('accepted',true,{my_ready:true,peer_ready:true})),res(call('ended',true))]});
+  await f.lab.load('thread');f.$('consent').checked=true;await f.$('camera').click();
+  assert.equal(f.calls.some(c=>c[1]?.p_action==='offer'),false);assert.equal(f.calls.at(-1)[1].p_action,'end');assert.ok(f.tracks.every(t=>t.stopped));
+ }
 });
