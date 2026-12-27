@@ -26,6 +26,7 @@ async function setup(t){
  insert into public.babo_recharge_packages values(100,599,true),(180,864,false);
  create table public.babo_recharge_credits(order_id uuid primary key references public.babo_recharge_orders(id));`);
  for(const f of ['production-credit-schema.candidate.sql','production-issuance-schema.candidate.sql'])await pg.exec(await readFile(new URL(f,import.meta.url),'utf8'));
+ await pg.exec(await readFile(new URL('./production-release-gate.fixture.sql',import.meta.url),'utf8'));
  return {pg,db:makePrivatePixReservations(pg)};
 }
 function fakeBank({fault=''}={}){
