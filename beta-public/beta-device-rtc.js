@@ -18,12 +18,17 @@
   // The existing guarded RTC RPC checks the other person is an authorized tester.
   return matches.length===1?matches[0].id:null;
  }
- function mount(apiFactory,rtcFactory,doc,slot){
+ function mount(apiFactory,rtcFactory,doc,slot,relay=false){
   const $=id=>doc.getElementById(id),status=$('device-status'),card=$('device-card'),refresh=$('device-refresh'),login=$('device-login');
   const api=apiFactory(URL,KEY,{auth:{storageKey:slot===2?'69babo-beta-auth-secondary':'69babo-beta-auth',detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
-  const lab=rtcFactory(api,doc,{hardwarePair:true});
+  const options={hardwarePair:true};
+  if(relay===true)options.requestRelay=async(threadId,callId)=>{
+   const r=await api.functions.invoke('beta-rtc-relay',{body:{threadId,callId}});
+   return value(r);
+  };
+  const lab=rtcFactory(api,doc,options);
   login.href=$('device-home').href='/?sessao='+slot;
-  $('device-other').href='/homologar-aparelhos?sessao='+(slot===1?2:1);
+  $('device-other').href='/homologar-aparelhos?sessao='+(slot===1?2:1)+(relay?'&relay=1':'');
   $('device-other').textContent='Link do outro aparelho (@king'+(slot===1?2:1)+')';
   login.textContent='Entrar como @king'+slot;
   let epoch=0,busy=false,active=false,checkedId=null;
@@ -38,7 +43,7 @@
     if(!tid){status.textContent='Não há uma única conversa aceita. Confira a conexão entre as contas no chat.';return;}
     await lab.load(tid);if(t!==epoch)return;
     if($('rtc-panel').hidden){status.textContent='Videochamada indisponível para esta conta. Confira os acessos.';return;}
-    active=true;card.hidden=false;login.hidden=true;refresh.hidden=true;$('device-name').textContent='@'+profile.username+' · aparelho '+slot;status.textContent='Conta verificada. Confirme o teste e envie ou aceite o convite.';
+    active=true;card.hidden=false;login.hidden=true;refresh.hidden=true;$('device-name').textContent='@'+profile.username+' · aparelho '+slot;status.textContent=relay?'Conta verificada. Teste com retransmissor: confirme e envie ou aceite o convite.':'Conta verificada. Confirme o teste e envie ou aceite o convite.';
    }catch{if(t===epoch)clear('Não foi possível verificar a conta. Confira sua conexão e tente novamente.');}
    finally{if(t===epoch){busy=false;refresh.disabled=false;}}
   }
@@ -46,6 +51,6 @@
   refresh.addEventListener('click',verify);verify();return {verify,clear};
  }
  if(typeof module==='object'&&module.exports)module.exports={slotFor,identity,findThread,mount};
- else if(root.location.origin===ORIGIN&&['/homologar-aparelhos','/homologar-aparelhos/','/homologar-aparelhos.html'].includes(root.location.pathname)&&root.supabase&&root.BaboBetaRTC)mount(root.supabase.createClient,root.BaboBetaRTC.mount,root.document,slotFor(root.location.search));
+ else if(root.location.origin===ORIGIN&&['/homologar-aparelhos','/homologar-aparelhos/','/homologar-aparelhos.html'].includes(root.location.pathname)&&root.supabase&&root.BaboBetaRTC)mount(root.supabase.createClient,root.BaboBetaRTC.mount,root.document,slotFor(root.location.search),new URLSearchParams(root.location.search).get('relay')==='1');
  else root.document.getElementById('device-status').textContent='Abra o endereço oficial do beta para testar.';
 })(typeof window==='object'?window:globalThis);
