@@ -17,3 +17,7 @@ server/**
 supabase/**
 scripts/**
 **/.env*
+
+# Non-web candidates and generated test binaries
+android/**
+finance/**
