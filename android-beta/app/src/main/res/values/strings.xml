@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">69 BABO Beta</string>
+    <string name="beta_url" translatable="false">https://69-babo-beta.viniciosenaig0.workers.dev/</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://69-babo-beta.viniciosenaig0.workers.dev\"}}]</string>
+    <color name="babo_background">#0e0b15</color>
+</resources>

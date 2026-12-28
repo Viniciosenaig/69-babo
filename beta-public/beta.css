@@ -107,3 +107,71 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .mon-badge{display:inline-block;font-weight:700;font-size:.75rem;padding:.2rem .55rem;border-radius:999px;color:#ffe8a9;border:1px solid #ddbc71;}
 .mon-badge.mon-diamond{color:#d3f3ff;border-color:#86c8ee;}
 .mon-placement-list[hidden],.mon-badge[hidden]{display:none;}
+
+/* Aurora: atalhos e acabamento do Beta. Nenhuma regra financeira ou de acesso é alterada. */
+:root{--aurora-gold:#f3d39a;--aurora-violet:#c7a8ff;--aurora-ink:#130e1c}
+.aurora-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 16px}
+.aurora-quick a{min-width:0;min-height:100px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:13px;border:1px solid #cba8f044;border-radius:18px;background:radial-gradient(ellipse at top right,#8e54bd37,transparent 65%),linear-gradient(145deg,#282037,#15101f);color:#f8f0ff;text-decoration:none;box-shadow:0 8px 22px #0003}
+.aurora-quick a span{color:var(--aurora-gold);display:grid;place-items:center;width:35px;height:35px;border-radius:12px;background:#eac98d16;border:1px solid #eac98d44;font-size:21px;line-height:1}
+.aurora-quick a strong{font-size:.93rem;overflow-wrap:anywhere}
+.aurora-quick a small{font-size:.76rem;line-height:1.3;color:#d9c8e6}
+.aurora-quick a:hover{border-color:#f3d39999;background-color:#37264a}
+.aurora-quick a:focus-visible,#beta-monetization-link:focus-visible{outline:2px solid var(--aurora-gold);outline-offset:3px}
+#member-panel :is(h2[id],section[id]){scroll-margin-top:18px}
+#member-panel .card{border-color:#b79cda38!important;border-radius:22px!important}
+#member-panel .card h2{color:#f7e2b7;letter-spacing:-.025em}
+#beta-monetization-link{display:inline-flex;align-items:center;min-height:48px;padding:10px 15px;border:1px solid #d9b77b70;border-radius:14px;background:linear-gradient(130deg,#4b3543,#30203d);color:#ffe9bc;text-decoration:none;font-weight:750}
+.wallet-metrics>div{background:linear-gradient(145deg,#36263f,#20192c);border-color:#d9b77b40}
+.wallet-metrics strong{color:var(--aurora-gold)}
+.beta-chat .chat-contact{border-color:#cba8f039;border-radius:16px}
+.beta-chat .chat-bubble.mine{background:#513561}
+.beta-chat .chat-bubble{line-height:1.5}
+.beta-chat #chat-compose{border-top-color:#cba8f044}
+.beta-live-lab .lab-gift{border-radius:15px;background:linear-gradient(145deg,#4d3442,#251d39)}
+.mon-placement-list li{border-color:#e2c48655;background:linear-gradient(145deg,#322539,#1c1729)}
+.mon-badge.mon-diamond{background:#b5a0ff18;color:#e4d8ff;border-color:#c6b3ff}
+@media(max-width:420px){.aurora-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.aurora-quick a{min-height:96px;padding:10px}.aurora-quick a span{width:32px;height:32px}}
+@media(prefers-reduced-motion:reduce){.aurora-quick a{transition:none}.beta-live-lab .lab-celebration{animation:none!important;transform:none!important}}
+
+/* Aurora gift effects: compact, confirmed gifts only, no impact on the wallet or calls. */
+.beta-live-lab #lab-effect{position:relative;inset:auto;min-height:0;pointer-events:none;margin:8px 0;z-index:1}
+.beta-live-lab #lab-effect:empty{margin:0}
+.beta-live-lab .lab-celebration{display:block;width:fit-content;max-width:100%;margin-inline:auto;padding:9px 16px;border:1px solid #eacb8c75;border-radius:16px;background:linear-gradient(120deg,#271d38,#3c2948);font-size:.95rem;line-height:1.4;overflow-wrap:anywhere;text-shadow:none;color:#fff0cb;box-shadow:0 4px 20px #0005;animation:aurora-gift-enter .4s ease-out both}
+.beta-live-lab .lab-tier-imperial{border-color:#dcba80;background:linear-gradient(110deg,#483133,#322341);box-shadow:0 0 18px #dcb77a35}
+.beta-live-lab .lab-tier-supreme{border-color:#d6baff;background:linear-gradient(110deg,#3e2a61,#362044);box-shadow:0 0 24px #a581df55}
+.beta-live-lab .lab-event{padding:9px 11px;margin:6px 0;border-radius:12px;border:1px solid #d9b9f12b;background:#21192c;color:#f4e8ff;overflow-wrap:anywhere}
+@keyframes aurora-gift-enter{from{opacity:.35;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.beta-live-lab .lab-celebration{animation:none!important;transform:none!important}}
+
+/* Aurora Diamond: preview local gated by confirmed Beta entitlement. */
+.aurora-vip-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.aurora-vip-tools:not(:has(> :not([hidden]))){display:none}
+.aurora-vip-tools #mon-vip-preview{min-height:44px;color:#f1dfff;border:1px solid #c4a0f77a;border-radius:13px;background:#302144;max-width:100%;white-space:normal}
+.aurora-vip-tools #mon-vip-preview:focus-visible{outline:2px solid #f2d49e;outline-offset:3px}
+.aurora-vip-stage{flex:1 0 100%;min-width:0;overflow:hidden;padding:4px 0 10px}
+.aurora-vip-entrance{display:flex;align-items:center;gap:14px;max-width:100%;padding:14px 16px;border:1px solid #d8bdff99;border-radius:19px;background:radial-gradient(ellipse at 0% 50%,#9567c944,transparent 70%),linear-gradient(115deg,#221735,#3e2755,#1e182b);box-shadow:inset 0 1px 0 #ffffff26,0 6px 18px #0005;color:#f6eaff;animation:aurora-diamond-arrive .7s cubic-bezier(.2,.75,.25,1) both}
+.aurora-vip-symbol{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:14px;background:#cbb0ff28;border:1px solid #ead8ff8a;color:#ead9ff;font-size:25px;box-shadow:0 0 14px #ba9bf76a}
+.aurora-vip-entrance>div{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.aurora-vip-entrance strong{font-size:1rem;color:#fce7b4}
+.aurora-vip-entrance small{font-size:.78rem;color:#d6c3e8}
+@keyframes aurora-diamond-arrive{from{opacity:0;transform:translateX(-16px);box-shadow:none}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.aurora-vip-entrance{animation:none!important;transform:none!important}}
+
+/* Aurora Events: visual distinction between the promotional calendar and management. */
+.aurora-events #aurora-event-list,.aurora-events #aurora-event-managed{display:grid;gap:10px}
+.aurora-event-card{padding:14px;border-radius:16px;border:1px solid #d8ba8055;background:radial-gradient(ellipse at 100% 0,#a87ad82b,transparent 60%),#231a30;display:grid;gap:5px;overflow-wrap:anywhere}
+.aurora-event-card strong{color:#f5dfb5;font-size:1.03rem}
+.aurora-event-card p{margin:0;color:#e6d7f4;font-size:.88rem}
+.aurora-event-card small{color:#e7ca92;font-size:.78rem}
+.aurora-events #aurora-event-admin{border-top:1px solid #c7a5ee35;margin-top:16px;padding-top:12px}
+.aurora-events :is(button,select,input):focus-visible{outline:2px solid #f2d49e;outline-offset:2px}
+
+/* Aurora Together: just a local presentation of the two authorized call streams. */
+.rtc-stage[data-collaborative="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;aspect-ratio:16/9;min-height:0;background:#120e1c;border-color:#c7a8ff75}
+.rtc-stage[data-collaborative="true"] :is(.rtc-local,.rtc-remote){position:relative;inset:auto;width:100%;max-width:none;min-width:0;aspect-ratio:auto;height:100%;overflow:hidden;border:1px solid #d2b1fb70;border-radius:12px;background:#090711;display:grid;place-items:center}
+.rtc-stage[data-collaborative="true"] .rtc-local video,.rtc-stage[data-collaborative="true"] .rtc-remote video{width:100%;height:100%;object-fit:contain;min-height:0}
+.rtc-stage[data-collaborative="true"] :is(.rtc-local,.rtc-remote) span{color:#ffe4ae;background:#130e20dc;border:1px solid #e5c17b55;max-width:calc(100% - 14px);overflow-wrap:anywhere}
+.rtc-collab-note{font-size:.82rem;color:#f0dbb4;background:#34253d;border:1px solid #d8b57b50;border-radius:12px;padding:9px 12px}
+#rtc-collab[aria-pressed="true"]{border-color:#e8c787;background:#50354e;color:#ffe0a1}
+#rtc-collab:focus-visible{outline:2px solid #f2d49e;outline-offset:2px}
+@media(max-width:420px){.rtc-stage[data-collaborative="true"]{aspect-ratio:4/3;gap:5px;padding:5px}.rtc-stage[data-collaborative="true"] :is(.rtc-local,.rtc-remote){border-radius:9px}}
