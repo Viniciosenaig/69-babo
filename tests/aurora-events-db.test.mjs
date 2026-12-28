@@ -58,6 +58,7 @@ const failure=(fn,code)=>assert.rejects(fn,e=>e.code===code);
 
 
 const eventMigration=await readFile(new URL('../supabase-beta-aurora-events.sql',import.meta.url),'utf8');
+const eventHardening=await readFile(new URL('../supabase-beta-aurora-events-hardening.sql',import.meta.url),'utf8');
 const eventCall=(db,actor,action,args=[],extra={})=>as(db,'authenticated',actor,extra,
  'select public.beta_aurora_events($1,$2,$3,$4,$5,$6) result',[action,...Array.from({length:5},(_,i)=>args[i]??null)]);
 test('Aurora Events: autorização, validade, recuperação e cancelamento no Postgres descartável',async t=>{
@@ -68,6 +69,12 @@ test('Aurora Events: autorização, validade, recuperação e cancelamento no Po
  await assert.rejects(()=>db.exec(eventMigration),/Exclusivo ao Beta/);
  await seed(db);await db.exec('begin;'+eventMigration+'commit');
  await failure(()=>eventCall(db,accounts.buyer,'list'),'42501');
+ await db.exec('update monetizacao_beta.mon_release set enabled=false');
+ await db.exec('begin;'+eventHardening+'commit');
+ await failure(()=>as(db,'anon',null,{},'select public.beta_aurora_events()'),'42501');
+ await failure(()=>eventCall(db,accounts.buyer,'list'),'42501');
+ assert.equal((await db.query("select prosecdef from pg_proc where oid='public.beta_aurora_events(text,uuid,text,timestamptz,uuid,uuid)'::regprocedure")).rows[0].prosecdef,false);
+ await db.exec('update monetizacao_beta.mon_release set enabled=true');
  await db.exec('update monetizacao_beta.event_release set enabled=true');
  const campaign=await create(db,accounts.buyer,'ads-week',100,'Marca Teste');
  await confirm(db,campaign,'QA-EVENTPAY000001');await decide(db,campaign,'approve_campaign');
