@@ -84,3 +84,11 @@ A fixture de CI reproduz apenas o contrato de reserva, sem segredos ou provedor.
 Validação PostgreSQL em serviço descartável: cinco suítes existentes e
 contenção real, incluindo revogação, expiração, replay e conciliação simulada.
 Nenhuma alteração de preço, regra comercial, cobrança ou produção.
+
+O teste de settlement com transação realmente confirmada sob service_role
+expôs uma falha do constraint trigger diferido: sua leitura ocorria depois
+do retorno da ponte privilegiada, quando o chamador não podia acessar o
+ledger privado. O trigger fica SECURITY DEFINER, com search_path vazio,
+sem EXECUTE para clientes ou service_role e sem permissões de tabela novas.
+O teste mantém a exigência de atomicidade e verifica que dois recebimentos
+simulados resultam em um único crédito após logout.

@@ -122,8 +122,11 @@ begin
  raise exception using errcode='55000',message='Recharge lab credit immutable';
 end$$;
 create trigger recharge_lab_credit_guard before insert or update or delete on beta_internal.recharge_lab_credits for each row execute function beta_internal.recharge_lab_credit_guard();
+-- A deferred constraint trigger fires at transaction commit, after the
+-- service-role settlement bridge has returned. Its read must run as the
+-- private function owner, not the caller; execution remains revoked.
 create function beta_internal.recharge_lab_approval_guard()
-returns trigger language plpgsql security invoker set search_path='' as $$
+returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if new.status='approved' and not exists(select 1 from beta_internal.recharge_lab_credits c where c.order_id=new.id and c.credited_at=new.approved_at and c.coins=new.coins and c.buyer_id=new.buyer_id and c.price_cents=new.price_cents) then raise exception using errcode='55000',message='Approval requires atomic credit';end if;
  return null;

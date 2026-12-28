@@ -22,6 +22,10 @@ insert into beta_internal.recharge_lab_testers select id from auth.users;
 do $$begin
  if has_function_privilege('authenticated','public.babo_beta_orders_reserve(uuid,uuid,uuid,int,int,text,text,boolean)','EXECUTE')
  or has_function_privilege('anon','beta_internal.recharge_orders_reserve(uuid,uuid,uuid,int,int,text,text,boolean)','EXECUTE')
+ or has_function_privilege('service_role','beta_internal.recharge_lab_approval_guard()','EXECUTE')
+ or has_function_privilege('authenticated','beta_internal.recharge_lab_approval_guard()','EXECUTE')
+ or has_table_privilege('service_role','beta_internal.recharge_lab_credits','SELECT')
+ or has_table_privilege('service_role','beta_internal.recharge_lab_credits','INSERT')
  then raise exception 'Orders grant widened';end if;
 end$$;
 SQL
