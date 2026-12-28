@@ -132,3 +132,13 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .mon-badge.mon-diamond{background:#b5a0ff18;color:#e4d8ff;border-color:#c6b3ff}
 @media(max-width:420px){.aurora-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.aurora-quick a{min-height:96px;padding:10px}.aurora-quick a span{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){.aurora-quick a{transition:none}.beta-live-lab .lab-celebration{animation:none!important;transform:none!important}}
+
+/* Aurora gift effects: compact, confirmed gifts only, no impact on the wallet or calls. */
+.beta-live-lab #lab-effect{position:relative;inset:auto;min-height:0;pointer-events:none;margin:8px 0;z-index:1}
+.beta-live-lab #lab-effect:empty{margin:0}
+.beta-live-lab .lab-celebration{display:block;width:fit-content;max-width:100%;margin-inline:auto;padding:9px 16px;border:1px solid #eacb8c75;border-radius:16px;background:linear-gradient(120deg,#271d38,#3c2948);font-size:.95rem;line-height:1.4;overflow-wrap:anywhere;text-shadow:none;color:#fff0cb;box-shadow:0 4px 20px #0005;animation:aurora-gift-enter .4s ease-out both}
+.beta-live-lab .lab-tier-imperial{border-color:#dcba80;background:linear-gradient(110deg,#483133,#322341);box-shadow:0 0 18px #dcb77a35}
+.beta-live-lab .lab-tier-supreme{border-color:#d6baff;background:linear-gradient(110deg,#3e2a61,#362044);box-shadow:0 0 24px #a581df55}
+.beta-live-lab .lab-event{padding:9px 11px;margin:6px 0;border-radius:12px;border:1px solid #d9b9f12b;background:#21192c;color:#f4e8ff;overflow-wrap:anywhere}
+@keyframes aurora-gift-enter{from{opacity:.35;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.beta-live-lab .lab-celebration{animation:none!important;transform:none!important}}
