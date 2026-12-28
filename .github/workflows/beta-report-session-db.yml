@@ -1,0 +1,35 @@
+name: Beta report authorization under contention
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-report-session-guard.sql','tests/beta-report-session-*','.github/workflows/beta-report-session-db.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-report-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: babo_reports_qa
+          POSTGRES_PASSWORD: disposable-reports-qa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_reports_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify synthetic report actions and revocation races
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: babo_reports_qa
+          PGUSER: postgres
+          PGPASSWORD: disposable-reports-qa
+        run: bash tests/beta-report-session-concurrency.sh
