@@ -46,3 +46,7 @@ Não gravar o segredo no GitHub nem implantá-la na produção. Enquanto o supor
 simulações não estiver configurado, a função recusa o pedido. No Cloudflare,
 publicar apenas o serviço Beta e verificar o HTML, a API e o login nas sessões
 independentes. Preserve a versão oficial em todas as etapas.
+
+## Recuperação de pedido incerto na candidata Aurora
+
+Antes de chamar a criação simulada, a interface guarda o UUID, código, centavos e identificação fictícia da campanha (quando houver) no armazenamento de sessão da mesma aba, separado por conta. Se a resposta for perdida, voltar ou recarregar não cria novo pedido: somente a repetição explicitamente confirmada do mesmo plano, valor e nome retorna ao RPC idempotente. Outros planos ficam pausados, inclusive quando armazenamento indisponível/corrompido ou catálogo alterado. O UUID só é liberado quando o recibo correspondente foi confirmado e a limpeza local verificada, ou depois de uma rejeição SQL definitiva do primeiro envio. Uma rejeição durante recuperação não descarta uma tentativa que pode ter sido registrada. Não há envio automático, cobrança real, troca de plano ou inclusão de dados de pagamento. Fechar a aba, limpar armazenamento, usar outro navegador/aparelho ou mudar a elegibilidade exigirá reconciliação administrativa/servidor; o armazenamento local não é um ledger comercial.

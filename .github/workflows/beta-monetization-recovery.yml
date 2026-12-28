@@ -1,0 +1,45 @@
+name: Beta simulated order recovery
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['beta-public/monetizacao.js', 'beta-public/monetizacao.html', 'tests/beta-monetization-recovery.test.mjs', 'tests/monetizacao-ui-browser.test.cjs', '.github/workflows/beta-monetization-recovery.yml']
+  push:
+    branches: [beta-fechado]
+    paths: ['beta-public/monetizacao.js', 'beta-public/monetizacao.html', 'tests/beta-monetization-recovery.test.mjs', 'tests/monetizacao-ui-browser.test.cjs', '.github/workflows/beta-monetization-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  recovery-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify module and local persistence
+        run: |
+          set -euo pipefail
+          node --check beta-public/monetizacao.js
+          node --test --test-reporter=tap tests/beta-monetization-recovery.test.mjs | tee unit-results.tap
+          grep -qx '# fail 0' unit-results.tap
+          grep -qx '# skipped 0' unit-results.tap
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/beta-mon-recovery" --no-audit --no-fund --ignore-scripts --save-exact playwright@1.62.1
+          "$RUNNER_TEMP/beta-mon-recovery/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test UI, roles and explicit reload recovery against local mocked APIs
+        env:
+          AURORA_PLAYWRIGHT: '1'
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/beta-mon-recovery/node_modules"
+          export CHROMIUM_BIN="$(node -p "require('playwright').chromium.executablePath()")"
+          test -x "$CHROMIUM_BIN"
+          node --test --test-reporter=tap tests/monetizacao-ui-browser.test.cjs | tee browser-results.tap
+          grep -qx '# fail 0' browser-results.tap
+          grep -qx '# skipped 0' browser-results.tap
+          grep -qx '# cancelled 0' browser-results.tap
+          grep -qx '# todo 0' browser-results.tap
