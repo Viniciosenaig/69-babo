@@ -1,0 +1,35 @@
+name: Beta private account session boundaries
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-private-account-session-guard.sql','tests/beta-private-account-session-*','tests/beta-private-isolation.sql','.github/workflows/beta-private-account-session-db.yml']
+permissions:
+  contents: read
+jobs:
+  private-account-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: babo_private_accounts_qa
+          POSTGRES_PASSWORD: disposable-private-qa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_private_accounts_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify existing report guard and private-media RLS with synthetic users
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: babo_private_accounts_qa
+          PGUSER: postgres
+          PGPASSWORD: disposable-private-qa
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/beta-report-session-fixture.sql -f supabase-beta-report-session-guard.sql -f tests/beta-private-account-session-fixture.sql -f supabase-beta-private-account-session-guard.sql -f tests/beta-private-account-session-integration.sql
