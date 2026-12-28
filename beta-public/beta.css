@@ -142,3 +142,17 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .beta-live-lab .lab-event{padding:9px 11px;margin:6px 0;border-radius:12px;border:1px solid #d9b9f12b;background:#21192c;color:#f4e8ff;overflow-wrap:anywhere}
 @keyframes aurora-gift-enter{from{opacity:.35;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.beta-live-lab .lab-celebration{animation:none!important;transform:none!important}}
+
+/* Aurora Diamond: preview local gated by confirmed Beta entitlement. */
+.aurora-vip-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.aurora-vip-tools:not(:has(> :not([hidden]))){display:none}
+.aurora-vip-tools #mon-vip-preview{min-height:44px;color:#f1dfff;border:1px solid #c4a0f77a;border-radius:13px;background:#302144;max-width:100%;white-space:normal}
+.aurora-vip-tools #mon-vip-preview:focus-visible{outline:2px solid #f2d49e;outline-offset:3px}
+.aurora-vip-stage{flex:1 0 100%;min-width:0;overflow:hidden;padding:4px 0 10px}
+.aurora-vip-entrance{display:flex;align-items:center;gap:14px;max-width:100%;padding:14px 16px;border:1px solid #d8bdff99;border-radius:19px;background:radial-gradient(ellipse at 0% 50%,#9567c944,transparent 70%),linear-gradient(115deg,#221735,#3e2755,#1e182b);box-shadow:inset 0 1px 0 #ffffff26,0 6px 18px #0005;color:#f6eaff;animation:aurora-diamond-arrive .7s cubic-bezier(.2,.75,.25,1) both}
+.aurora-vip-symbol{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:14px;background:#cbb0ff28;border:1px solid #ead8ff8a;color:#ead9ff;font-size:25px;box-shadow:0 0 14px #ba9bf76a}
+.aurora-vip-entrance>div{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.aurora-vip-entrance strong{font-size:1rem;color:#fce7b4}
+.aurora-vip-entrance small{font-size:.78rem;color:#d6c3e8}
+@keyframes aurora-diamond-arrive{from{opacity:0;transform:translateX(-16px);box-shadow:none}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.aurora-vip-entrance{animation:none!important;transform:none!important}}
