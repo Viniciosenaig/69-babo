@@ -18,7 +18,7 @@ create function beta_internal.rtc_relay_reserve(p_thread uuid,p_call uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  actor uuid:=auth.uid(); claim jsonb:=auth.jwt(); session_id uuid;
- jwt_expires timestamptz; t public.beta_chat_threads%rowtype;
+ jwt_expires timestamptz; session_until timestamptz; have_call boolean; t public.beta_chat_threads%rowtype;
  c beta_internal.rtc_sessions%rowtype; at_now timestamptz; exp_at timestamptz;
 begin
  if actor is null or p_thread is null or p_call is null or claim->>'role' is distinct from 'authenticated'
@@ -44,8 +44,16 @@ begin
  if not coalesce(beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id),false) then
   raise exception 'Relay indisponível' using errcode='42501'; end if;
  select * into c from beta_internal.rtc_sessions where thread_id=p_thread order by requested_at desc,id desc limit 1 for update;
+ have_call:=found;
+ -- Do not reserve a provider slot using a session that was revoked while
+ -- waiting on the quota/thread locks. Keep the session locked through reservation.
+ select s.not_after into session_until from auth.sessions s where s.id=session_id and s.user_id=actor for share;
  at_now:=clock_timestamp();
- if not found or c.id<>p_call or c.state<>'accepted' or c.meter_paid or not c.caller_ready or not c.callee_ready
+ if not found or jwt_expires<=at_now or (session_until is not null and session_until<=at_now)
+ or not coalesce(beta_internal.rtc_pair_available(),false)
+ or not coalesce(beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id),false)
+ then raise exception 'Sessão relay indisponível' using errcode='42501';end if;
+ if not have_call or c.id<>p_call or c.state<>'accepted' or c.meter_paid or not c.caller_ready or not c.callee_ready
  or actor not in(c.caller_id,c.callee_id)
  or not ((c.caller_id=t.requester_id and c.callee_id=t.recipient_id) or (c.caller_id=t.recipient_id and c.callee_id=t.requester_id))
  or c.caller_seen is null or c.callee_seen is null
@@ -56,7 +64,7 @@ begin
      where p.user_id in(c.caller_id,c.callee_id) and p.username in('king1','king2'))<>2
  or (select count(*) from beta_internal.rtc_hardware_checks h where h.rtc_id=p_call and h.participant_id in(c.caller_id,c.callee_id) and h.source='camera_pair')<>2
  then raise exception 'Relay indisponível' using errcode='42501'; end if;
- exp_at:=least(c.accepted_at+interval '180 seconds',jwt_expires,at_now+interval '120 seconds');
+ exp_at:=least(c.accepted_at+interval '180 seconds',jwt_expires,session_until,at_now+interval '120 seconds');
  if exp_at<at_now+interval '70 seconds' then raise exception 'Relay indisponível' using errcode='42501';end if;
  -- Limits: once per participant/call, six credentials per UTC day, twenty per UTC month.
  -- Count even failed upstream requests; Xirsys Free provider quota is separate.

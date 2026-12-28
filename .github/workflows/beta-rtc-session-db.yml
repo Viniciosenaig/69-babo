@@ -1,0 +1,39 @@
+name: Beta RTC and relay session safety
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-rtc-private.sql','supabase-beta-rtc-meter.sql','supabase-beta-call-rehearsal.sql','relay/beta-rtc-relay-hold.sql','tests/beta-rtc-integration.sql','tests/beta-rtc-meter-integration.sql','tests/beta-rtc-hardware-integration.sql','tests/beta-rtc-device-pair-integration.sql','tests/beta-call-rehearsal-integration.sql','tests/beta-rtc-session-concurrency.sh','.github/workflows/beta-rtc-session-db.yml']
+  push:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-rtc-private.sql','supabase-beta-rtc-meter.sql','supabase-beta-call-rehearsal.sql','relay/beta-rtc-relay-hold.sql','tests/beta-rtc-integration.sql','tests/beta-rtc-meter-integration.sql','tests/beta-rtc-hardware-integration.sql','tests/beta-rtc-device-pair-integration.sql','tests/beta-call-rehearsal-integration.sql','tests/beta-rtc-session-concurrency.sh','.github/workflows/beta-rtc-session-db.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-rtc-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qa-rtc-disposable-only
+          POSTGRES_DB: babo_rtc_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_rtc_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise signaling, metering, rehearsal and relay authorization
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGDATABASE: babo_rtc_qa
+          PGPASSWORD: qa-rtc-disposable-only
+        run: bash tests/beta-rtc-session-concurrency.sh

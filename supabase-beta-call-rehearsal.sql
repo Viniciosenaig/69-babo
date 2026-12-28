@@ -44,6 +44,9 @@ language sql stable security definer set search_path='' as $$
  select beta_internal.chat_enabled() and beta_internal.beta_status()
   and coalesce((select enabled from beta_internal.call_release where singleton),false)
   and exists(select 1 from beta_internal.call_wallets where user_id=(select auth.uid()))
+ and exists(select 1 from auth.sessions s where s.user_id=(select auth.uid())
+  and s.id::text=auth.jwt()->>'session_id'
+  and (s.not_after is null or s.not_after>statement_timestamp()))
 $$;
 
 -- Only invoked by the checked, locking RPC; no user-supplied clock or amount.
@@ -67,7 +70,7 @@ create function beta_internal.call_action(p_thread uuid,p_action text,p_call uui
 language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); t public.beta_chat_threads%rowtype; c beta_internal.call_sessions%rowtype;
  other_user uuid; current_timepoint timestamptz; seconds integer:=0; balance integer; earned numeric;
- enabled_gate boolean; found_call boolean;
+ enabled_gate boolean; found_call boolean; session_until timestamptz;
 begin
  if p_thread is null or p_action is null or p_action not in('state','request','accept','decline','cancel','end')
  then raise exception 'Ação inválida' using errcode='22023';end if;
@@ -83,9 +86,15 @@ begin
  -- All actions on the one conversation are serialized, including settlement and duplicate clicks.
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_thread::text,71306));
  if not beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id) then raise exception 'Conversa não autorizada' using errcode='42501';end if;
- current_timepoint:=clock_timestamp();
  select * into c from beta_internal.call_sessions where thread_id=p_thread order by requested_at desc,id desc limit 1 for update;
  found_call:=found;
+ -- Guard the actual actor after the invitation and row wait, including state/settlement.
+ select s.not_after into session_until from auth.sessions s
+  where s.user_id=actor and s.id::text=auth.jwt()->>'session_id' for share;
+ current_timepoint:=clock_timestamp();
+ if not found or (session_until is not null and session_until<=current_timepoint) or not beta_internal.call_ready()
+ or not beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id)
+ then raise exception 'Sessão de ensaio indisponível' using errcode='42501';end if;
  if found_call and c.state='pending' and c.requested_at+interval '3 minutes'<=current_timepoint then
   update beta_internal.call_sessions set state='expired',closed_at=current_timepoint where id=c.id returning * into c;
  elsif found_call and c.state='active' and c.started_at+interval '120 seconds'<=current_timepoint then

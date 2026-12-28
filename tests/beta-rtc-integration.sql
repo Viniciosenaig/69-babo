@@ -11,8 +11,16 @@ do $$ begin
  if current_setting('qa.thread')='' or current_setting('qa.outside')='' then raise exception 'Fixture missing';end if;
 end $$;
 update beta_internal.invites set active=true where email=(select lower(email) from auth.users where id=current_setting('qa.outside')::uuid);
+-- Synthetic QA sessions only; the surrounding transaction rolls back every row.
+select set_config('qa.a_session',gen_random_uuid()::text,true);
+select set_config('qa.b_session',gen_random_uuid()::text,true);
+select set_config('qa.outside_session',gen_random_uuid()::text,true);
+insert into auth.sessions(id,user_id,created_at,updated_at,not_after,aal) values
+ (current_setting('qa.a_session')::uuid,current_setting('qa.a')::uuid,now(),now(),now()+interval '1 hour','aal1'),
+ (current_setting('qa.b_session')::uuid,current_setting('qa.b')::uuid,now(),now(),now()+interval '1 hour','aal1'),
+ (current_setting('qa.outside_session')::uuid,current_setting('qa.outside')::uuid,now(),now(),now()+interval '1 hour','aal1');
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ begin
  if public.beta_rtc_ready() then raise exception 'Gate open';end if;
  begin perform public.beta_rtc_action(current_setting('qa.thread')::uuid,'request');raise exception 'Closed gate bypass';exception when insufficient_privilege then null;end;
@@ -29,18 +37,18 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid; a jsonb;begin
  begin perform public.beta_rtc_action(t,'ready',c);raise exception 'Ready before accept';exception when invalid_parameter_value then null;end;
  begin perform offer_sdp from beta_internal.rtc_sessions;raise exception 'Direct access';exception when insufficient_privilege then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.outside'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.outside'),'session_id',current_setting('qa.outside_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ begin
  if public.beta_rtc_ready() then raise exception 'Unapproved tester allowed';end if;
  begin perform public.beta_rtc_action(current_setting('qa.thread')::uuid,'state');raise exception 'Unapproved tester saw call';exception when insufficient_privilege then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;begin
  if public.beta_rtc_action(t,'accept',c)->'call'->>'state'<>'accepted' then raise exception 'Accept failed';end if;
  perform public.beta_rtc_action(t,'ready',c);
  begin perform public.beta_rtc_action(t,'offer',c,current_setting('qa.offer'));raise exception 'Recipient offered';exception when insufficient_privilege then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;a jsonb;begin
  begin perform public.beta_rtc_action(t,'offer',c,current_setting('qa.offer'));raise exception 'Offer before caller ready';exception when insufficient_privilege then null;end;
  perform public.beta_rtc_action(t,'ready',c);
@@ -48,7 +56,7 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting
  a:=public.beta_rtc_action(t,'offer',c,current_setting('qa.offer'));
  if a->'call'->>'remote_sdp' is not null then raise exception 'Sender sees own SDP';end if;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;a jsonb;begin
  a:=public.beta_rtc_action(t,'state');
  if a->'call'->>'remote_sdp'<>current_setting('qa.offer') then raise exception 'Offer not received';end if;
@@ -56,14 +64,14 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting
  if a->'call'->>'remote_sdp' is not null then raise exception 'Offer retained after answer';end if;
  begin perform public.beta_rtc_action(t,'ack',c);raise exception 'Recipient acked caller answer';exception when insufficient_privilege then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;a jsonb;begin
  if public.beta_rtc_action(t,'state')->'call'->>'remote_sdp'<>current_setting('qa.answer') then raise exception 'Answer not received';end if;
  a:=public.beta_rtc_action(t,'ack',c);
  if a->'call'->>'remote_sdp' is not null then raise exception 'Answer retained';end if;
  perform public.beta_rtc_action(t,'connected',c);
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;a jsonb;begin
  a:=public.beta_rtc_action(t,'connected',c);
  if a->'call'->>'my_connected'<>'true' or a->'call'->>'peer_connected'<>'true' then raise exception 'Connection reports failed';end if;
@@ -71,11 +79,11 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting
  if a->'call'->>'state'<>'ended' then raise exception 'End failed';end if;
  a:=public.beta_rtc_action(t,'request');perform set_config('qa.rtc2',a->'call'->>'id',true);
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc2')::uuid;begin
  perform public.beta_rtc_action(t,'accept',c);perform public.beta_rtc_action(t,'ready',c);
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc2')::uuid;begin
  perform public.beta_rtc_action(t,'ready',c);perform public.beta_rtc_action(t,'offer',c,current_setting('qa.offer'));
 end $$;
@@ -87,7 +95,7 @@ do $$ begin
 end $$;
 set local role authenticated;
 do $$ declare a jsonb; begin a:=public.beta_rtc_action(current_setting('qa.thread')::uuid,'request');perform set_config('qa.rtc3',a->'call'->>'id',true);end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ begin perform public.beta_rtc_action(current_setting('qa.thread')::uuid,'accept',current_setting('qa.rtc3')::uuid);end $$;
 insert into public.babo_blocks(blocked_id) values(current_setting('qa.b')::uuid);
 do $$ begin
