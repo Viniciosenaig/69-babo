@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig}=require('../beta-public/beta-rtc');
+const {createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig,relayRoute}=require('../beta-public/beta-rtc');
 class El{constructor(){this.hidden=false;this.disabled=false;this.checked=false;this.textContent='';this.events={};this.srcObject=null;this.attributes={};}setAttribute(k,v){this.attributes[k]=v;}addEventListener(n,f){this.events[n]=f;}click(){return this.events.click?.();}play(){return Promise.resolve();}}
 const call=(state,is_caller,overrides={})=>({id:'rtc-1',state,is_caller,my_ready:false,peer_ready:false,offer_sent:false,answer_sent:false,ack:false,my_connected:false,peer_connected:false,remote_sdp:null,...overrides});
 const res=call=>({call});
@@ -187,4 +187,38 @@ test('Aurora view is unavailable if the other participant has not confirmed conn
  await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();
  const p=f.peers[0];p.ontrack({track:{id:'ra',kind:'audio',stop(){}}});p.ontrack({track:{id:'rv',kind:'video',stop(){}}});
  assert.equal(f.$('collab').hidden,true);await f.$('collab').click();assert.equal(f.$('stage').attributes['data-collaborative'],'false');
+});
+
+function routeStats(type='relay',selected=true){
+ return new Map([
+  ['audio',{type:'inbound-rtp',kind:'audio',bytesReceived:100,transportId:'transport'}],
+  ['video',{type:'inbound-rtp',kind:'video',bytesReceived:200,transportId:'transport'}],
+  ['transport',{type:'transport',selectedCandidatePairId:selected?'pair':undefined}],
+  ['pair',{type:'candidate-pair',state:'succeeded',localCandidateId:'local'}],
+  ['local',{type:'local-candidate',candidateType:type}],
+  ['unused',{type:'local-candidate',candidateType:'relay'}],
+ ]);
+}
+test('relay evidence must reference the selected successful transport of received audio and video',()=>{
+ assert.equal(relayRoute(routeStats()),'relay');
+ for(const type of ['host','srflx','prflx'])assert.equal(relayRoute(routeStats(type)),'direct');
+ assert.equal(relayRoute(routeStats('relay',false)),'unknown');
+ const missing=routeStats();missing.delete('video');assert.equal(relayRoute(missing),'unknown');
+ const split=routeStats();split.get('video').transportId='other';assert.equal(relayRoute(split),'unknown');
+ split.set('other',{type:'transport',selectedCandidatePairId:'otherPair'});
+ split.set('otherPair',{type:'candidate-pair',state:'succeeded',localCandidateId:'direct'});
+ split.set('direct',{type:'local-candidate',candidateType:'host'});assert.equal(relayRoute(split),'direct');
+});
+test('camera pair reports connected only after selected relay evidence; direct route ends capture',async()=>{
+ for(const [type,expected] of [['relay','connected'],['host','end'],['unknown','state']]){
+  const ongoing=call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true,answer_sent:true,ack:true});
+  const f=setup({hardwarePair:true,relayCandidate:true,relayAsk:async()=>freshRelay(),stats:()=>routeStats(type==='unknown'?'relay':type,type!=='unknown'),
+   results:[res(call('accepted',true)),res(ongoing),res(ongoing),res({...ongoing,my_connected:true})]});
+  await f.lab.load('thread');f.$('consent').checked=true;await f.$('camera').click();
+  f.peers[0].connectionState='connected';await f.$('refresh').click();
+  assert.equal(f.calls.at(-1)[1].p_action,expected);
+  if(type!=='relay')assert(!f.calls.some(x=>x[1]?.p_action==='connected'));
+  if(type==='host')assert(f.peers[0].closed);
+  if(type==='unknown')assert.match(f.$('status').textContent,/confirmação da rota/);
+ }
 });
