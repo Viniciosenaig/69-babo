@@ -91,3 +91,30 @@ test('one poll timer is used and stops on logout; hidden document does not poll'
  const before=server.calls.length;f.doc.hidden=true;f.poll();await flush();assert.equal(server.calls.length,before);
  f.lab.reset();assert.equal(f.stats().timer,false);
 });
+
+test('Aurora identifies the permitted guest sender, never replays old gifts, and aggregates arrivals',async()=>{
+ const {server,host,guest}=await prepare();
+ await guest.el('actions').children[0].click();await host.el('refresh').click();
+ await guest.el('gifts').children[0].click();await guest.el('gifts').children[1].click();
+ await host.el('refresh').click();
+ assert.equal(host.el('events').children.length,2);
+ assert.match(host.el('events').children[0].textContent,/@publico_teste enviou/);
+ assert.match(guest.el('events').children[0].textContent,/Você enviou/);
+ assert.equal(host.el('effect').children.length,1);
+ assert.match(host.el('effect').children[0].textContent,/Diamante.*\+1 presente/);
+ assert.match(host.el('effect').children[0].className,/lab-tier-imperial/);
+ await host.el('refresh').click();
+ assert.equal(host.el('effect').children.length,0);
+ await guest.el('gifts').children[3].click();await host.el('refresh').click();
+ assert.match(host.el('effect').children[0].className,/lab-tier-supreme/);
+ host.lab.reset();assert.equal(host.el('effect').children.length,0);
+ assert.equal(server.room.events.length,3);
+});
+test('historic events are not replayed when reopening a room',async()=>{
+ const {host,guest}=await prepare();
+ await guest.el('actions').children[0].click();await host.el('refresh').click();
+ await guest.el('gifts').children[3].click();await host.el('refresh').click();
+ assert.equal(host.el('effect').children.length,1);
+ await host.el('back').click();await host.el('rooms').children[0].click();
+ assert.equal(host.el('events').children.length,1);assert.equal(host.el('effect').children.length,0);
+});
