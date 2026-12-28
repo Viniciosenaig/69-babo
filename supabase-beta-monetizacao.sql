@@ -217,6 +217,17 @@ begin
    return monetizacao_beta.mon_order_json(o);
   end if;
   if not c.enabled then raise exception 'Plano indisponível' using errcode='22023'; end if;
+   -- The per-purchaser transaction lock above covers all tabs/devices. A
+   -- different UUID cannot produce a second unpaid copy of the same Ads
+   -- campaign, or another pending period of the same VIP/Boost kind.
+   -- BM001 is emitted ONLY after checking the exact purchaser/request UUID;
+   -- it proves this UUID created no order, even when retried after a timeout.
+   if exists(select 1 from monetizacao_beta.mon_orders x
+    where x.purchaser=a and x.status='pending_payment'
+    and x.created_at>now()-interval '24 hours'
+    and ((c.kind='ads' and x.kind='ads' and x.code=c.code and x.subject=subject_)
+      or (c.kind in ('vip','boost') and x.kind=c.kind)))
+   then raise exception 'Já existe pedido de teste pendente. Consulte Meus pedidos.' using errcode='BM001'; end if;
   if (select count(*) from monetizacao_beta.mon_orders where purchaser=a and created_at>now()-interval '24 hours')>=12
   then raise exception 'Limite de pedidos de teste atingido' using errcode='55000'; end if;
   if c.kind in ('vip','boost') and exists(select 1 from monetizacao_beta.mon_orders x
@@ -241,7 +252,7 @@ begin
  end if;
  if not coalesce((select enabled from monetizacao_beta.mon_release where singleton for share),false)
  then raise exception 'Monetização Beta indisponível' using errcode='42501'; end if;
- if p_action not in ('approve_campaign','revoke') or p_action is null then raise exception 'Operação inválida' using errcode='22023'; end if;
+  if p_action not in ('approve_campaign','revoke','cancel_pending') or p_action is null then raise exception 'Operação inválida' using errcode='22023'; end if;
  if current_setting('transaction_isolation')<>'read committed' then raise exception 'Operação inválida' using errcode='55000'; end if;
  select x.purchaser into a from monetizacao_beta.mon_orders x where x.id=p_order;
  if not found then raise exception 'Pedido indisponível' using errcode='22023'; end if;
@@ -255,10 +266,16 @@ begin
   update monetizacao_beta.mon_orders set status='active',starts_at=at_,ends_at=monetizacao_beta.mon_end_at(at_,o.duration_days)
    where id=o.id returning * into o;
  else
+  if p_action='cancel_pending' then
+   -- Never let a stale "cancel unpaid" button revoke a paid benefit.
+   if o.status='revoked' and o.paid_at is null then return monetizacao_beta.mon_order_json(o); end if;
+   if o.status<>'pending_payment' or o.paid_at is not null
+   then raise exception 'Pedido não está pendente e sem pagamento' using errcode='55000'; end if;
+  end if;
   if o.status='revoked' then return monetizacao_beta.mon_order_json(o); end if;
   update monetizacao_beta.mon_orders set status='revoked' where id=o.id returning * into o;
  end if;
- insert into monetizacao_beta.mon_audit(order_id,actor,action) values(o.id,auth.uid(),p_action);
+ insert into monetizacao_beta.mon_audit(order_id,actor,action) values(o.id,auth.uid(),case when p_action='cancel_pending' then 'revoke' else p_action end);
  return monetizacao_beta.mon_order_json(o);
 end$$;
 
@@ -317,7 +334,7 @@ create function public.beta_mon_create(p_code text,p_request_id uuid,p_subject t
 $$;
 create function public.beta_mon_admin_overview() returns jsonb language sql security invoker set search_path='' as $$select monetizacao_beta.mon_api('admin_overview')$$;
 create function public.beta_mon_admin_decide(p_order uuid,p_action text) returns jsonb language sql security invoker set search_path='' as $$
- select monetizacao_beta.mon_api(case when p_action in ('approve_campaign','revoke') then p_action end,p_order=>p_order)
+ select monetizacao_beta.mon_api(case when p_action in ('approve_campaign','revoke','cancel_pending') then p_action end,p_order=>p_order)
 $$;
 create function public.beta_mon_confirm_simulated(p_order uuid,p_payment_ref text,p_cents integer,p_admin uuid,p_admin_session uuid) returns jsonb language sql security invoker set search_path='' as $$
  select monetizacao_beta.mon_confirm(p_order,p_payment_ref,p_cents,p_admin,p_admin_session)

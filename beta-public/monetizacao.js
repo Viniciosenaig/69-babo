@@ -214,7 +214,10 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
       if (item.starts_at || item.ends_at) row.append(el('p', 'Validade: ' + day(item.starts_at) + ' a ' + day(item.ends_at)));
       if (admin) {
         const actions = el('div', null, 'mon-actions');
-        if (item.status === 'pending_payment') actions.append(actionButton('Simular confirmação do Pix', e => decide(item, 'simulate_payment', e.currentTarget)));
+        if (item.status === 'pending_payment') {
+          actions.append(actionButton('Simular confirmação do Pix', e => decide(item, 'simulate_payment', e.currentTarget)));
+          actions.append(actionButton('Cancelar pedido simulado', e => decide(item, 'cancel_pending', e.currentTarget)));
+        }
         if (item.kind === 'ads' && item.status === 'pending_review') actions.append(actionButton('Aprovar campanha', e => decide(item, 'approve_campaign', e.currentTarget)));
         if (['pending_review', 'active'].includes(item.status)) actions.append(actionButton('Revogar benefício', e => decide(item, 'revoke', e.currentTarget)));
         if (actions.childElementCount) row.append(actions);
@@ -276,6 +279,7 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
     const prompts = {
       simulate_payment: 'Simular confirmação deste Pix? Nenhum dinheiro será movimentado.',
       approve_campaign: 'Aprovar o conteúdo desta campanha simulada?',
+      cancel_pending: 'Cancelar este pedido simulado ainda não pago? O registro será preservado. Nenhum dinheiro será movimentado.',
       revoke: 'Revogar este benefício simulado? Isso não gera estorno nem cobrança.',
     };
     if (!safeConfirm(prompts[action])) return;
@@ -355,7 +359,11 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
       if (live(run)) {
         // A definitive SQL rejection of the very first dispatch is atomic.
         // A replay may have been accepted earlier; never erase it on rejection.
-        if (!retry && ['42501', '22023', '55000'].includes(error?.code)) {
+        // BM001 is distinct from general SQL rejection: under the server's
+        // account lock it proves no order exists for this exact request UUID.
+        // A previously committed request would have returned its own receipt.
+        const otherPending = error?.code === 'BM001';
+        if (otherPending || (!retry && ['42501', '22023', '55000'].includes(error?.code))) {
           try { pendingStore().clear(attempt); } catch {}
         }
         redrawRecovery();
@@ -367,7 +375,17 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
           subjectField.readOnly = false;
           $('mon-submit').textContent = 'Criar pedido simulado';
         }
-        const reason = error?.code === '42501' && p.kind === 'boost'
+        if (otherPending && !request && !storageBlocked) {
+          clearSelection();
+          await loadOrders(run, false);
+          if (!live(run)) return;
+          notice('mon-history-status', 'Já existe um pedido pendente desta modalidade ou campanha. Confira o histórico; nenhum pedido duplicado foi criado.');
+          $('mon-history-heading').focus();
+          return;
+        }
+        const reason = otherPending
+          ? 'Já existe um pedido pendente. Não foi possível limpar a tentativa local; consulte o histórico antes de continuar.'
+          : error?.code === '42501' && p.kind === 'boost'
           ? 'Para usar o Boost, entre com um perfil de criador verificado no Beta.'
           : error?.code === '55000'
             ? 'Confira se já existe um pedido pendente, um benefício ativo ou se você atingiu o limite de teste.'
