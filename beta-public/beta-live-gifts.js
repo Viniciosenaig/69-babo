@@ -15,8 +15,31 @@
   const node=(tag,text,cls)=>{const n=doc.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
   const button=(label,fn,cls='secondary')=>{const n=node('button',label,cls);n.type='button';n.addEventListener('click',fn);return n;};
   const rpc=async(action,args={})=>{const r=await api.rpc('beta_live_gift_lab',{p_action:action,...args});if(r.error)throw r.error;return r.data;};
-  let uid=null,revision=0,busy=false,ready=false,timer=null,selected=null,detail=null,detailPeer=null,pendingByRoom=new Map(),seen=new Set(),firstEvents=true;
+  let uid=null,revision=0,busy=false,ready=false,timer=null,selected=null,detail=null,detailPeer=null,seen=new Set(),firstEvents=true;
   const current=t=>t===revision&&!!uid;
+  // One uncertain operation per account and room in this browser tab. Storage
+  // survives reload, but does not contain names, tokens, prices or balances.
+  const pendingKey=room=>'69babo-beta-gift-pending:v1:'+encodeURIComponent(uid)+':'+encodeURIComponent(room);
+  function readPending(room){
+   const raw=scheduler.sessionStorage.getItem(pendingKey(room));
+   if(raw===null)return null;
+   const p=JSON.parse(raw);
+   if(!p||!Number.isInteger(p.gift)||!giftById(p.gift)||typeof p.operation!=='string'||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.operation))throw Error('invalid pending gift');
+   return {gift:p.gift,operation:p.operation};
+  }
+  function savePending(room,pending){
+   const value=JSON.stringify(pending),key=pendingKey(room);
+   scheduler.sessionStorage.setItem(key,value);
+   if(scheduler.sessionStorage.getItem(key)!==value)throw Error('pending gift not saved');
+  }
+  function confirmPending(room,operation){
+   const pending=readPending(room);
+   if(pending?.operation!==operation)throw Error('pending gift changed');
+   const key=pendingKey(room);
+   scheduler.sessionStorage.removeItem(key);
+   if(scheduler.sessionStorage.getItem(key)!==null)throw Error('pending gift not cleared');
+  }
   function stopTimer(){if(timer!==null)scheduler.clearInterval(timer);timer=null;}
   function clearSelection(){
    selected=null;detail=null;detailPeer=null;seen=new Set();firstEvents=true;
@@ -24,11 +47,10 @@
    $('summary').textContent='';$('room-name').textContent='';show('detail',false);show('summary',false);
   }
   function reset(){
-   revision++;uid=null;busy=false;ready=false;stopTimer();pendingByRoom.clear();clearSelection();$('rooms').replaceChildren();$('peer').value='';
+   revision++;uid=null;busy=false;ready=false;stopTimer();clearSelection();$('rooms').replaceChildren();$('peer').value='';
    show('workspace',false);status('Presentes entre contas aguardando homologação.');
   }
-  function failClosed(message,revoked=false){
-   if(revoked)pendingByRoom.clear();
+  function failClosed(message){
    ready=false;stopTimer();clearSelection();$('rooms').replaceChildren();show('workspace',false);status(message);
   }
   function selectRoom(id){if(busy||!ready||!uid)return;clearSelection();selected=id;return sync();}
@@ -69,22 +91,30 @@
     firstEvents=false;
     if(!$('events').children.length)$('events').append(node('p','Nenhum presente recebido neste ensaio.'));
     if(d.role==='guest'){
-     const pending=pendingByRoom.get(selected);
+     let pending=null,storageOk=true;
+     try{pending=readPending(selected);}catch{storageOk=false;}
      for(const gift of GIFTS){
       const item=button(gift.icon+' '+gift.name+' · '+gift.coins.toLocaleString('pt-BR'),()=>send(gift.id),'lab-gift');
+      if(!storageOk)item.disabled=true;
       if(pending){item.disabled=pending.gift!==gift.id;if(!item.disabled)item.textContent='Repetir '+gift.name+' · '+gift.coins.toLocaleString('pt-BR');}
       $('gifts').append(item);
      }
+     if(!storageOk)$('gifts').append(node('p','Não foi possível ler a tentativa anterior. Envio pausado até o armazenamento voltar.'));
      $('actions').append(button('Sair da sala',()=>roomAction('leave')));
     }else $('actions').append(button('Encerrar ensaio',()=>roomAction('end')));
    }else if(d.state==='ended'&&d.role==='host'&&d.net_coins!==null&&d.net_coins!==undefined){
     const net=Number(d.net_coins);
     if(Number.isFinite(net)&&net>=0){$('summary').textContent=net.toLocaleString('pt-BR',{maximumFractionDigits:2})+' moedas fictícias líquidas';show('summary',true);}
    }
+   if(d.role==='guest'&&['ended','cancelled'].includes(d.state)){
+    // Terminal room IDs are not reused. Never clear an uncertain operation
+    // merely because the gate closed or the session was interrupted.
+    try{scheduler.sessionStorage.removeItem(pendingKey(selected));}catch{}
+   }
   }
   async function load(t){
    const gate=await rpc('ready');if(!current(t))return;
-   if(gate?.ready!==true){failClosed('Presentes entre contas aguardando homologação.',true);return;}
+   if(gate?.ready!==true){failClosed('Presentes entre contas aguardando homologação.');return;}
    const response=await rpc('list');if(!current(t))return;
    const rooms=Array.isArray(response?.rooms)?response.rooms:[];
    if(selected&&!rooms.some(r=>r.id===selected))clearSelection();
@@ -121,8 +151,14 @@
     }else r=await rpc(action,args);
     if(!current(t))return;
     if(action==='create'){if(typeof r?.room_id!=='string')throw Error('room');clearSelection();selected=r.room_id;$('peer').value='';}
-    if(action==='send'){if(r?.accepted!==true)throw Error('gift');pendingByRoom.delete(args.p_room);confirmed=true;}
+    let cleared=true;
+    if(action==='send'){
+     if(r?.accepted!==true)throw Error('gift');
+     confirmed=true;
+     try{confirmPending(args.p_room,args.p_operation);}catch{cleared=false;}
+    }
     await load(t);
+    if(current(t)&&!cleared)status('Presente confirmado. Repita a mesma tentativa para reconciliar o recibo antes de enviar outro.');
    }catch{
     if(current(t)){
      // Keep the original operation UUID for an uncertain send. Retrying the same gift never doubles it.
@@ -133,9 +169,20 @@
   }
   function send(giftId){
    if(!ready||busy||!selected||detail?.state!=='open'||detail.role!=='guest'||!giftById(giftId))return;
-   let pending=pendingByRoom.get(selected);
-   if(pending&&pending.gift!==giftId)return;
-   if(!pending){pending={gift:giftId,operation:scheduler.crypto.randomUUID()};pendingByRoom.set(selected,pending);}
+   let pending;
+   try{
+    pending=readPending(selected);
+    if(pending&&pending.gift!==giftId)return;
+    if(!pending){
+     pending={gift:giftId,operation:scheduler.crypto.randomUUID()};
+     // Persist before dispatch. If storage fails, do not send an operation
+     // whose idempotency key would be lost on reload.
+     savePending(selected,pending);
+    }
+   }catch{
+    status('Não foi possível guardar a tentativa com segurança. Nenhum novo envio foi iniciado.');
+    return;
+   }
    return mutate('send',{p_room:selected,p_gift:giftId,p_operation:pending.operation});
   }
   $('create').addEventListener('submit',e=>{e.preventDefault();const peer=$('peer').value.trim().replace(/^@/,'').toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(peer)){status('Informe o usuário de teste.');return;}return mutate('create',{p_peer:peer});});
