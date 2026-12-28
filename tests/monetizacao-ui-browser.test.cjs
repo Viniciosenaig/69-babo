@@ -9,6 +9,9 @@ const { promisify } = require('node:util');
 const { rm } = require('node:fs/promises');
 const exec = promisify(execFile);
 const browser = process.env.CHROMIUM_BIN || '/usr/bin/chromium';
+const usePlaywright = process.env.AURORA_PLAYWRIGHT === '1';
+let playwright;
+if (usePlaywright) playwright = require('playwright');
 const browserReady = existsSync(browser) && spawnSync(browser, ['--version'], { timeout: 5000 }).status === 0;
 const root = join(__dirname, '..', 'beta-public');
 const client = `
@@ -113,13 +116,15 @@ async function scenario(){
 if(document.readyState==='complete') scenario(); else window.addEventListener('load',scenario,{once:true});
 `;
 test('isolated Beta UI in headless Chromium: guest, member, and AAL2 admin fixture', { skip: !browserReady }, async (t) => {
-  const html = readFileSync(join(root,'monetizacao.html'),'utf8').replace('</body>','<script src="/fixture.js" defer></script></body>');
+  const rawHtml = readFileSync(join(root,'monetizacao.html'),'utf8');
+  const html = rawHtml.replace('</body>','<script src="/fixture.js" defer></script></body>');
   const mime = { js:'text/javascript', css:'text/css', html:'text/html', png:'image/png' };
   const server = createServer((req,res)=>{
-    const path = new URL(req.url,'http://localhost').pathname;
-    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://qbqwppcpihcunmdbcodv.supabase.co; form-action 'none'; base-uri 'none'");
+    const url = new URL(req.url,'http://localhost');
+    const path = url.pathname;
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'");
     if(path==='/monetizacao'){
-      res.setHeader('Content-Type','text/html'); return res.end(html);
+      res.setHeader('Content-Type','text/html'); return res.end(url.searchParams.has('visual') ? rawHtml : html);
     }
     if(path==='/supabase.js' || path==='/fixture.js'){
       res.setHeader('Content-Type','text/javascript'); return res.end(path==='/supabase.js'?client:harness);
@@ -131,9 +136,20 @@ test('isolated Beta UI in headless Chromium: guest, member, and AAL2 admin fixtu
     } catch {res.statusCode=404;res.end();}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let pwBrowser;
   try {
+    if (usePlaywright) pwBrowser = await playwright.chromium.launch({ executablePath:browser,headless:true,args:['--no-sandbox','--disable-gpu','--no-first-run'] });
     for(const mode of ['guest','member','admin']){
       await t.test(mode,async()=>{
+        if (pwBrowser) {
+          const page = await pwBrowser.newPage({viewport:{width:360,height:760}});
+          try {
+            await page.goto(`http://127.0.0.1:${server.address().port}/monetizacao?mode=${mode}&sessao=2`);
+            await page.waitForFunction(()=>!!document.body.dataset.fixture,null,{timeout:5000});
+            assert.equal(await page.locator('body').getAttribute('data-fixture'),'PASS');
+          } finally { await page.close(); }
+          return;
+        }
         const profile=mkdtempSync(join(tmpdir(),'babo-mon-ui-'));
         try{
           const { stdout } = await exec(browser,['--no-sandbox','--headless','--disable-gpu','--no-first-run','--disable-background-networking','--window-size=360,760','--virtual-time-budget=4000','--dump-dom','--user-data-dir='+profile,`http://127.0.0.1:${server.address().port}/monetizacao?mode=${mode}&sessao=2`],{timeout:20000,maxBuffer:2000000});
@@ -141,5 +157,14 @@ test('isolated Beta UI in headless Chromium: guest, member, and AAL2 admin fixtu
         } finally { await rm(profile,{recursive:true,force:true}); }
       });
     }
-  } finally { await new Promise(resolve=>server.close(resolve)); }
+    if (pwBrowser) for (const width of [320,390,768,1200]) await t.test('layout '+width+'px',async()=>{
+      const page=await pwBrowser.newPage({viewport:{width,height:844}});
+      try {
+        await page.goto(`http://127.0.0.1:${server.address().port}/monetizacao?mode=member&sessao=2&visual=1`);
+        await page.locator('.mon-plan').last().waitFor({state:'visible'});
+        const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,count:document.querySelectorAll('.mon-plan').length,gold:getComputedStyle(document.querySelector('[data-code="vip-gold"]')).backgroundImage,diamond:getComputedStyle(document.querySelector('[data-code="vip-diamond"]')).backgroundImage,buttons:[...document.querySelectorAll('.mon-plan button')].every(b=>b.getBoundingClientRect().height>=44)}));
+        assert.equal(layout.count,10);assert(layout.scroll<=layout.width);assert.notEqual(layout.gold,layout.diamond);assert(layout.buttons);
+      } finally { await page.close(); }
+    });
+  } finally { if(pwBrowser) await pwBrowser.close(); await new Promise(resolve=>server.close(resolve)); }
 });
