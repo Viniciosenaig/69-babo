@@ -48,11 +48,23 @@
    if(d.state==='pending'&&d.role==='host')$('actions').append(button('Cancelar convite',()=>roomAction('cancel')));
    if(d.state==='expired')$('actions').append(button('Finalizar sala expirada',()=>roomAction('finish-expired')));
    if(d.state==='open'){
+    // The room's server-validated role identifies its only permitted sender: the guest.
+    // The displayed handle is the peer returned by the room list, never user-entered markup.
+    const sender=d.role==='guest'?'Você':(/^[a-z0-9_]{3,24}$/.test(peer)?'@'+peer:'Convidado');
+    const arrivals=[];
     for(const event of Array.isArray(d.events)?d.events:[]){
-     const gift=giftById(event.gift_id);if(!gift)continue;
-     $('events').append(node('p',gift.icon+' '+gift.name+' · '+gift.coins.toLocaleString('pt-BR')+' moedas de teste','lab-event'));
-     if(!firstEvents&&!seen.has(event.id)&&(gift.id===17||gift.id===18))$('effect').append(node('span',gift.icon+' '+gift.name,'lab-celebration'));
+     const gift=giftById(event.gift_id);if(!gift||event.id===null||event.id===undefined)continue;
+     $('events').append(node('p',sender+' enviou '+gift.icon+' '+gift.name+' · '+gift.coins.toLocaleString('pt-BR')+' moedas de teste','lab-event'));
+     if(!firstEvents&&!seen.has(event.id))arrivals.push(gift);
      seen.add(event.id);
+    }
+    // One compact visual per poll, avoiding overlapping celebrations. History retains every gift.
+    if(arrivals.length){
+     const gift=arrivals[arrivals.length-1];
+     const tier=gift.id===17||gift.id===18?'supreme':gift.id===10?'imperial':'essential';
+     const extra=arrivals.length>1?' · +'+(arrivals.length-1)+' presente(s)':'';
+     const celebration=node('span',sender+' enviou '+gift.icon+' '+gift.name+extra,'lab-celebration lab-tier-'+tier);
+     $('effect').append(celebration);
     }
     firstEvents=false;
     if(!$('events').children.length)$('events').append(node('p','Nenhum presente recebido neste ensaio.'));
