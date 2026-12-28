@@ -28,7 +28,7 @@ begin
  ) v(ns,tbl,policy,command) loop
   select * into pol from pg_catalog.pg_policies where schemaname=expected.ns and tablename=expected.tbl and policyname=expected.policy;
   if not found or pol.cmd<>expected.command or pol.roles<>array['authenticated'::name] or pol.permissive<>'PERMISSIVE'
-    or (coalesce(pol.qual,'')||coalesce(pol.with_check,'')) not like case when expected.policy='beta_profile_read' then '%beta_internal.beta_profile_visible%' else '%beta_internal.beta_status%' end
+    or (coalesce(pol.qual,'')||coalesce(pol.with_check,'')) not like (case when expected.policy='beta_profile_read' then '%beta_internal.beta_profile_visible%' else '%beta_internal.beta_status%' end)
   then raise exception 'Expected Beta policy missing or changed: %',expected.policy;end if;
  end loop;
  if (select count(*) from pg_catalog.pg_policies where schemaname='public' and tablename in ('profiles','creator_posts','babo_blocks'))<>5
