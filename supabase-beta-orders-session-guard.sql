@@ -3,8 +3,9 @@
 do $$begin
  if to_regclass('beta_internal.invites') is null or to_regclass('public.babo_recharge_orders') is not null
  or not exists(select 1 from pg_proc where oid=to_regprocedure('beta_internal.recharge_orders_reserve(uuid,uuid,uuid,integer,integer,text,text,boolean)')
- and md5(pg_get_functiondef(oid))='9892a5052d97b9e194af0bff358af457'
+ and md5(prosrc)='9892a5052d97b9e194af0bff358af457'
  and prosecdef and proowner='postgres'::regrole
+ and proconfig=array['search_path=""'] and provolatile='v' and prorettype='jsonb'::regtype
  and proacl::text='{postgres=X/postgres,service_role=X/postgres}')
  then raise exception 'Unexpected Orders lab baseline';end if;
 end$$;
