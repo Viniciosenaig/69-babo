@@ -126,7 +126,7 @@ test('69 BABO: monetização isolada no Postgres',async t=>{
   for(const [i,[code,cents,d]] of rows.slice(4,8).entries()){
    const order=await create(db,accounts.creator,code,200+i);
    assert.equal(order.subject,'@creator');
-   await failure(()=>create(db,accounts.creator,code,300+i),'55000');
+   await failure(()=>create(db,accounts.creator,code,300+i),'BM001');
    await failure(()=>confirm(db,order,'QA-MONPAYadsweek'),'23505');
    const active=await confirm(db,order);
    assert.equal(Date.parse(active.ends_at)-Date.parse(active.starts_at),d*86_400_000);
@@ -145,7 +145,7 @@ test('69 BABO: monetização isolada no Postgres',async t=>{
    const order=await create(db,accounts.other,p,400+i);
    assert.deepEqual(await benefits(db,accounts.other),[]);
    assert.equal((await placements(db,accounts.other)).ads[0].id,activeAd.id);
-   await failure(()=>create(db,accounts.other,code[1-i],500+i),'55000');
+   await failure(()=>create(db,accounts.other,code[1-i],500+i),'BM001');
    assert.equal((await confirm(db,order)).status,'active');
    assert.deepEqual((await placements(db,accounts.other)).ads,[]);
    assert.equal((await placements(db,accounts.buyer)).ads[0].id,activeAd.id);
@@ -176,6 +176,43 @@ test('69 BABO: monetização isolada no Postgres',async t=>{
   await db.query("update auth.sessions set not_after=now()-interval '1 second' where id=$1",[u(9999)]);
   await failure(()=>decide(db,activeAd,'revoke'),'42501');
  });
+});
+
+test('distinct session UUIDs reconcile identical unpaid Ads and pending VIP/Boost without blocking independent campaigns',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ await initialize(db);await seed(db);await db.exec('begin;'+migration+'commit');
+ await db.exec('update monetizacao_beta.mon_release set enabled=true');
+ const first=await create(db,accounts.buyer,'ads-week',610,'Marca Aurora');
+ await failure(()=>create(db,accounts.buyer,'ads-week',611,'  Marca Aurora  '),'BM001');
+ assert.deepEqual(await create(db,accounts.buyer,'ads-week',610,'Marca Aurora'),first);
+ assert.deepEqual((await list(db,accounts.buyer)).map(o=>o.id),[first.id]);
+ assert.equal((await db.query('select count(*)::int n from monetizacao_beta.mon_orders where purchaser=$1 and request_id=$2',[accounts.buyer,u(611)])).rows[0].n,0);
+ const independent=await create(db,accounts.buyer,'ads-week',612,'Outra Marca');
+ const otherOffer=await create(db,accounts.buyer,'ads-month',613,'Marca Aurora');
+ const otherBuyer=await create(db,accounts.other,'ads-week',614,'Marca Aurora');
+ assert.notEqual(independent.id,first.id);assert.notEqual(otherOffer.id,first.id);assert.notEqual(otherBuyer.id,first.id);
+ const vip=await create(db,accounts.buyer,'vip-gold',615);
+ await failure(()=>create(db,accounts.buyer,'vip-diamond',616),'BM001');
+ assert.deepEqual(await create(db,accounts.buyer,'vip-gold',615),vip);
+ const boost=await create(db,accounts.creator,'boost-24h',617);
+ await failure(()=>create(db,accounts.creator,'boost-7d',618),'BM001');
+ assert.deepEqual(await create(db,accounts.creator,'boost-24h',617),boost);
+ await failure(()=>as(db,'authenticated',accounts.buyer,{},'select public.beta_mon_admin_decide($1,$2) result',[first.id,'cancel_pending']),'42501');
+ await failure(()=>as(db,'authenticated',accounts.admin,{aal:'aal1',session_id:u(9999)},'select public.beta_mon_admin_decide($1,$2) result',[first.id,'cancel_pending']),'42501');
+ const cancelled=await decide(db,first,'cancel_pending');assert.equal(cancelled.status,'revoked');assert.equal(cancelled.paid_at,null);
+ assert.deepEqual(await decide(db,first,'cancel_pending'),cancelled);
+ assert.deepEqual(await create(db,accounts.buyer,'ads-week',610,'Marca Aurora'),cancelled);
+ await failure(()=>confirm(db,first,'QA-CANCELLED01'),'55000');
+ const replacement=await create(db,accounts.buyer,'ads-week',619,'Marca Aurora');assert.notEqual(replacement.id,first.id);
+ const reviewed=await confirm(db,replacement,'QA-PAIDREVIEW01');assert.equal(reviewed.status,'pending_review');
+ await failure(()=>decide(db,replacement,'cancel_pending'),'55000');
+ assert.deepEqual((await list(db,accounts.buyer)).find(o=>o.id===replacement.id),reviewed);
+ const active=await confirm(db,vip,'QA-PAIDVIP001');assert.equal(active.status,'active');
+ await failure(()=>decide(db,vip,'cancel_pending'),'55000');
+ assert.deepEqual((await list(db,accounts.buyer)).find(o=>o.id===vip.id),active);
+ await db.query("update monetizacao_beta.mon_orders set created_at=now()-interval '25 hours' where id=$1",[otherBuyer.id]);
+ const afterExpiry=await create(db,accounts.other,'ads-week',620,'Marca Aurora');assert.notEqual(afterExpiry.id,otherBuyer.id);
+ assert.equal((await db.query("select count(*)::int n from monetizacao_beta.mon_audit where order_id=$1 and action='revoke'",[first.id])).rows[0].n,1);
 });
 
 test('Edge simulation drives exact Postgres settlement, eligibility and display for the three modalities',async t=>{

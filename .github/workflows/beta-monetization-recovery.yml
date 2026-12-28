@@ -2,13 +2,64 @@ name: Beta simulated order recovery
 'on':
   pull_request:
     branches: [beta-fechado]
-    paths: ['beta-public/monetizacao.js', 'beta-public/monetizacao.html', 'tests/beta-monetization-recovery.test.mjs', 'tests/monetizacao-ui-browser.test.cjs', '.github/workflows/beta-monetization-recovery.yml']
+    paths: ['beta-public/monetizacao.js', 'beta-public/monetizacao.html', 'tests/beta-monetization-recovery.test.mjs', 'tests/monetizacao-ui-browser.test.cjs', 'supabase-beta-monetizacao.sql', 'tests/beta-monetizacao-db.test.mjs', 'tests/beta-monetization-concurrency.sh', '.github/workflows/beta-monetization-recovery.yml']
   push:
     branches: [beta-fechado]
-    paths: ['beta-public/monetizacao.js', 'beta-public/monetizacao.html', 'tests/beta-monetization-recovery.test.mjs', 'tests/monetizacao-ui-browser.test.cjs', '.github/workflows/beta-monetization-recovery.yml']
+    paths: ['beta-public/monetizacao.js', 'beta-public/monetizacao.html', 'tests/beta-monetization-recovery.test.mjs', 'tests/monetizacao-ui-browser.test.cjs', 'supabase-beta-monetizacao.sql', 'tests/beta-monetizacao-db.test.mjs', 'tests/beta-monetization-concurrency.sh', '.github/workflows/beta-monetization-recovery.yml']
 permissions:
   contents: read
 jobs:
+  database-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test database and simulated Edge settlement
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/beta-mon-db" --no-audit --no-fund --ignore-scripts --save-exact @electric-sql/pglite@0.6.4
+          export PGLITE_MODULE="$RUNNER_TEMP/beta-mon-db/node_modules/@electric-sql/pglite/dist/index.js"
+          node --test --test-reporter=tap tests/beta-monetizacao-db.test.mjs | tee db-results.tap
+          grep -qx '# fail 0' db-results.tap
+          grep -qx '# skipped 0' db-results.tap
+          grep -qx '# cancelled 0' db-results.tap
+          grep -qx '# todo 0' db-results.tap
+  concurrent-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qa-disposable-only
+          POSTGRES_DB: babo_mon_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_mon_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify competing sessions against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGDATABASE: babo_mon_qa
+          PGPASSWORD: qa-disposable-only
+        run: bash tests/beta-monetization-concurrency.sh
   recovery-fixtures:
     runs-on: ubuntu-latest
     timeout-minutes: 10

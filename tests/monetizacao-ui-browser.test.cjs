@@ -30,7 +30,7 @@ const plans=[
  ['vip-diamond','vip','VIP Diamond',3990,30,['Benefícios Gold','Presentes exclusivos para compra']]
 ].map(([code,kind,label,cents,duration_days,benefits])=>({code,kind,label,cents,duration_days,benefits,enabled:!mode.startsWith('closed')}));
 const retryMode=mode==='retry';
-const orders=retryMode?JSON.parse(sessionStorage.getItem('qa-mon-orders')||'[]'):[];
+const orders=retryMode?JSON.parse(sessionStorage.getItem('qa-mon-orders')||'[]'):mode==='remote-duplicate'?[{id:'20000000-0000-4000-8000-000000000001',code:'ads-week',kind:'ads',cents:9990,subject:'Marca Aurora',status:'pending_payment'}]:[];
 const attempts=retryMode?JSON.parse(sessionStorage.getItem('qa-mon-attempts')||'[]'):[];
 let authListener;
 window.fixture = { mode, calls, orders, signout:()=>authListener('SIGNED_OUT',null) };
@@ -50,6 +50,11 @@ window.supabase={createClient(url,key,config){
   if(name==='beta_mon_admin_overview') return mode==='admin'?{data:{orders:orders.slice(),totals:{vip:{paid_cents:1990}}}}:{error:{message:'denied'}};
   if(name==='beta_mon_create') {
     if(mode==='denied'&&data.p_code.startsWith('boost'))return {error:{code:'42501'}};
+    if(mode==='remote-duplicate'&&data.p_code==='ads-week'&&data.p_subject==='Marca Aurora'){
+      const n=Number(sessionStorage.getItem('qa-duplicate-attempts')||0)+1;
+      sessionStorage.setItem('qa-duplicate-attempts',String(n));
+      return {error:{code:n===1?'503':'BM001'}};
+    }
     const p=plans.find(x=>x.code===data.p_code);
     if(retryMode){
       attempts.push(data);
@@ -128,6 +133,10 @@ async function scenario(){
       await submit('vip-gold');
       await adminAction('Simular confirmação do Pix');
       assert(f.orders[1].status==='active','simulated VIP activation');
+      await submit('ads-month','Campanha cancelada');
+      await adminAction('Cancelar pedido simulado');
+      assert(f.orders[2].status==='revoked','unpaid cancellation recorded');
+      assert(f.calls.some(c=>c[0]==='beta_mon_admin_decide'&&c[1].p_action==='cancel_pending'),'specific unpaid action rather than revoke');
     }else{
       assert($('mon-admin').hidden,'admin denial');
       await submit('boost-24h');
@@ -243,6 +252,26 @@ test('isolated Beta UI in headless Chromium: guest, member, and AAL2 admin fixtu
           await submit(page,'vip-gold');
           await page.getByText('Pedido confirmado.',{exact:false}).waitFor();
           assert.equal(await page.evaluate(()=>window.fixture.orders.length),1);
+        }finally{await page.close();}
+      });
+      await t.test('other device order: timeout, explicit retry, server duplicate rejection and history reconciliation',async()=>{
+        const page=await pwBrowser.newPage();
+        try{
+          await page.goto(url('remote-duplicate'));
+          await page.locator('#mon-orders').getByText('Marca Aurora').waitFor();
+          await submit(page,'ads-week','Marca Aurora');
+          await page.getByText('Pedido não confirmado.',{exact:false}).waitFor();
+          await page.reload();
+          await page.getByRole('button',{name:'Retomar Divulgação semanal'}).waitFor();
+          assert.equal(await page.evaluate(()=>Number(sessionStorage.getItem('qa-duplicate-attempts'))),1);
+          await page.getByRole('button',{name:'Retomar Divulgação semanal'}).click();
+          await page.locator('[name="consent"]').check();
+          await page.locator('#mon-submit').click();
+          await page.getByText('Já existe um pedido pendente desta modalidade ou campanha.',{exact:false}).waitFor();
+          assert.equal(await page.evaluate(()=>window.fixture.orders.length),1);
+          assert.equal(await page.evaluate(()=>sessionStorage.getItem('69babo-beta-mon-pending:v1:tester')),null);
+          assert.equal(await page.locator('#mon-checkout').isHidden(),true);
+          assert.equal(await page.locator('[data-code="vip-gold"] button').isDisabled(),false);
         }finally{await page.close();}
       });
       await t.test('storage blocked before dispatch creates no simulated request',async()=>{
