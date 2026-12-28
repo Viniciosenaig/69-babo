@@ -33,6 +33,9 @@ create function beta_internal.rtc_ready() returns boolean
 language sql stable security definer set search_path='' as $$
  select beta_internal.chat_enabled() and beta_internal.beta_status()
  and coalesce((select enabled from beta_internal.rtc_release where singleton),false)
+ and exists(select 1 from auth.sessions s where s.user_id=(select auth.uid())
+  and s.id::text=auth.jwt()->>'session_id'
+  and (s.not_after is null or s.not_after>statement_timestamp()))
 $$;
 
 -- Database-clock expiry, cancellable by either participant. SDP is erased when
@@ -57,7 +60,7 @@ revoke all on function beta_internal.rtc_expire() from public,anon,authenticated
 create function beta_internal.rtc_action(p_thread uuid,p_action text,p_call uuid default null,p_sdp text default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid();t public.beta_chat_threads%rowtype;c beta_internal.rtc_sessions%rowtype;
- peer uuid;gate boolean;now_at timestamptz;have_call boolean;is_caller boolean;
+ peer uuid;gate boolean;now_at timestamptz;session_until timestamptz;have_call boolean;is_caller boolean;
 begin
  if p_thread is null or p_action is null or p_action not in('state','request','accept','decline','cancel','end','ready','offer','answer','ack','connected')
  then raise exception 'Ação inválida' using errcode='22023';end if;
@@ -75,9 +78,16 @@ begin
  perform beta_internal.chat_check(peer);
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_thread::text,71307));
  if not beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id) then raise exception 'Conversa não autorizada' using errcode='42501';end if;
- now_at:=clock_timestamp();
  select * into c from beta_internal.rtc_sessions where thread_id=p_thread order by requested_at desc,id desc limit 1 for update;
  have_call:=found;
+ -- An invitation, state read, signalling or heartbeat may have waited on a
+ -- thread/session row. Recheck and hold the actor's actual authentication session.
+ select s.not_after into session_until from auth.sessions s
+  where s.user_id=actor and s.id::text=auth.jwt()->>'session_id' for share;
+ now_at:=clock_timestamp();
+ if not found or (session_until is not null and session_until<=now_at) or not beta_internal.rtc_ready()
+ or not beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id)
+ then raise exception 'Sessão RTC indisponível' using errcode='42501';end if;
  if have_call and ((c.state='pending' and c.requested_at+interval '180 seconds'<=now_at)
  or (c.state='accepted' and (c.accepted_at+interval '180 seconds'<=now_at
  or (c.caller_ready and coalesce(c.caller_seen,c.accepted_at)+interval '20 seconds'<=now_at)

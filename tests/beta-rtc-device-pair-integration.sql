@@ -7,8 +7,14 @@ select set_config('qa.sdp',E'v=0\nm=audio 9 UDP/TLS/RTP/SAVPF 111\nm=video 9 UDP
 do $$ begin
  if (select enabled from beta_internal.rtc_pair_release where singleton) or exists(select 1 from beta_internal.rtc_sessions where state in('pending','accepted')) then raise exception 'Unsafe fixture';end if;
 end $$;
+-- Synthetic QA sessions only; the surrounding transaction rolls back every row.
+select set_config('qa.a_session',gen_random_uuid()::text,true);
+select set_config('qa.b_session',gen_random_uuid()::text,true);
+insert into auth.sessions(id,user_id,created_at,updated_at,not_after,aal) values
+ (current_setting('qa.a_session')::uuid,current_setting('qa.a')::uuid,now(),now(),now()+interval '1 hour','aal1'),
+ (current_setting('qa.b_session')::uuid,current_setting('qa.b')::uuid,now(),now(),now()+interval '1 hour','aal1');
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ begin
  if public.beta_rtc_pair_available() then raise exception 'Gate should be closed';end if;
  begin perform public.beta_rtc_hardware_mark_ready(current_setting('qa.thread')::uuid,gen_random_uuid(),'camera_pair');raise exception 'Gate bypass';exception when insufficient_privilege then null;end;
@@ -22,27 +28,27 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid;a jsonb;c uuid;begin
  a:=public.beta_rtc_action(t,'request');c:=(a->'call'->>'id')::uuid;perform set_config('qa.call',c::text,true);
  begin perform public.beta_rtc_hardware_mark_ready(t,c,'camera_pair');raise exception 'Ready before accept';exception when invalid_parameter_value then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 select public.beta_rtc_action(current_setting('qa.thread')::uuid,'accept',current_setting('qa.call')::uuid) is not null;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.call')::uuid;begin
  perform public.beta_rtc_hardware_mark_ready(t,c,'camera_pair');perform public.beta_rtc_hardware_mark_ready(t,c,'camera_pair');
  begin perform public.beta_rtc_hardware_mark_ready(t,c,'sample');raise exception 'Source replaced';exception when invalid_parameter_value then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.call')::uuid;begin
  begin perform public.beta_rtc_hardware_mark_ready(t,c,'sample');raise exception 'Mixed source not rejected';exception when invalid_parameter_value then null;end;
  if public.beta_rtc_action(t,'state')->'call'->>'my_ready'<>'false' then raise exception 'Rejected media nevertheless ready';end if;
  perform public.beta_rtc_hardware_mark_ready(t,c,'camera_pair');
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 select public.beta_rtc_action(current_setting('qa.thread')::uuid,'offer',current_setting('qa.call')::uuid,current_setting('qa.sdp')) is not null;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 select public.beta_rtc_action(current_setting('qa.thread')::uuid,'answer',current_setting('qa.call')::uuid,current_setting('qa.sdp')) is not null;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 select public.beta_rtc_action(current_setting('qa.thread')::uuid,'ack',current_setting('qa.call')::uuid) is not null;
 select public.beta_rtc_action(current_setting('qa.thread')::uuid,'connected',current_setting('qa.call')::uuid) is not null;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 select public.beta_rtc_action(current_setting('qa.thread')::uuid,'connected',current_setting('qa.call')::uuid) is not null;
 reset role;
 do $$ begin
@@ -58,9 +64,9 @@ do $$ begin
 end $$;
 update beta_internal.rtc_pair_release set enabled=true where singleton;
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 select set_config('qa.paid',public.beta_rtc_action(current_setting('qa.thread')::uuid,'request_paid')->'call'->>'id',true);
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 select public.beta_rtc_action(current_setting('qa.thread')::uuid,'accept_paid',current_setting('qa.paid')::uuid) is not null;
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.paid')::uuid;begin
  begin perform public.beta_rtc_hardware_mark_ready(t,c,'camera_pair');raise exception 'Paid hardware bypass';exception when insufficient_privilege then null;end;

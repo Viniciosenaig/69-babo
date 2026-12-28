@@ -11,8 +11,16 @@ do $$ begin
  if current_setting('qa.thread')='' or current_setting('qa.outside')='' then raise exception 'Missing QA fixtures';end if;
 end $$;
 update beta_internal.invites set active=true where email=(select lower(email) from auth.users where id=current_setting('qa.outside')::uuid);
+-- Synthetic QA sessions only; the surrounding transaction rolls back every row.
+select set_config('qa.a_session',gen_random_uuid()::text,true);
+select set_config('qa.b_session',gen_random_uuid()::text,true);
+select set_config('qa.outside_session',gen_random_uuid()::text,true);
+insert into auth.sessions(id,user_id,created_at,updated_at,not_after,aal) values
+ (current_setting('qa.a_session')::uuid,current_setting('qa.a')::uuid,now(),now(),now()+interval '1 hour','aal1'),
+ (current_setting('qa.b_session')::uuid,current_setting('qa.b')::uuid,now(),now(),now()+interval '1 hour','aal1'),
+ (current_setting('qa.outside_session')::uuid,current_setting('qa.outside')::uuid,now(),now(),now()+interval '1 hour','aal1');
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ begin
  if public.beta_call_ready() then raise exception 'Gate open before QA';end if;
  begin perform public.beta_call_action(current_setting('qa.thread')::uuid,'request');raise exception 'Closed gate bypass';exception when insufficient_privilege then null;end;
@@ -31,12 +39,12 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid; a jsonb; c uuid; begin
  begin perform public.beta_call_action(t,'accept',gen_random_uuid());raise exception 'Stale mutation';exception when invalid_parameter_value then null;end;
  begin perform test_coins from beta_internal.call_wallets;raise exception 'Direct wallet read';exception when insufficient_privilege then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.outside'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.outside'),'session_id',current_setting('qa.outside_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ begin
  if public.beta_call_ready() then raise exception 'Outside tester admitted';end if;
  begin perform public.beta_call_action(current_setting('qa.thread')::uuid,'state');raise exception 'Outside tester saw call';exception when insufficient_privilege then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid; c uuid:=current_setting('qa.call')::uuid; a jsonb; begin
  if public.beta_call_action(t,'state')->'call'->>'id'<>c::text then raise exception 'Recipient cannot see invite';end if;
  begin perform public.beta_call_action(t,'cancel',c);raise exception 'Recipient cancelled rather than decline';exception when insufficient_privilege then null;end;
@@ -47,7 +55,7 @@ reset role;
 -- Simulate 41 seconds of server time; exactly 20 complete 2-second units.
 update beta_internal.call_sessions set requested_at=clock_timestamp()-interval '60 seconds',started_at=clock_timestamp()-interval '41 seconds' where id=current_setting('qa.call')::uuid;
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid; c uuid:=current_setting('qa.call')::uuid; a jsonb; begin
  a:=public.beta_call_action(t,'end',c);
  if a->'call'->>'state'<>'ended' or (a->'call'->>'charged_coins')::int<>20 or (a->>'test_coins')::int<>280
@@ -56,7 +64,7 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid; c uuid:=current_settin
  if (a->>'test_coins')::int<>280 then raise exception 'Duplicate debit';end if;
  a:=public.beta_call_action(t,'request');perform set_config('qa.call2',a->'call'->>'id',true);
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare a jsonb; begin
  a:=public.beta_call_action(current_setting('qa.thread')::uuid,'accept',current_setting('qa.call2')::uuid);
  if (a->>'earned_test_coins')::numeric<>6 then raise exception 'Creator earnings not visible';end if;
@@ -66,13 +74,13 @@ reset role;
 update beta_internal.call_sessions set requested_at=clock_timestamp()-interval '300 seconds',started_at=clock_timestamp()-interval '280 seconds' where id=current_setting('qa.call')::uuid;
 update beta_internal.call_sessions set requested_at=clock_timestamp()-interval '200 seconds',started_at=clock_timestamp()-interval '180 seconds' where id=current_setting('qa.call2')::uuid;
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid; a jsonb; begin
  a:=public.beta_call_action(t,'state');
  if a->'call'->>'state'<>'ended' or (a->'call'->>'seconds')::int<>120 or (a->'call'->>'charged_coins')::int<>60 or (a->>'test_coins')::int<>220 then raise exception 'Cap incorrect: %',a;end if;
  a:=public.beta_call_action(t,'request');perform set_config('qa.call3',a->'call'->>'id',true);
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare a jsonb; begin
  a:=public.beta_call_action(current_setting('qa.thread')::uuid,'decline',current_setting('qa.call3')::uuid);
  if a->'call'->>'state'<>'declined' or (a->'call'->>'charged_coins')::int<>0 then raise exception 'Decline charged';end if;
@@ -81,7 +89,7 @@ reset role;
 -- Test expiration and gate shutdown without removing user data.
 update beta_internal.call_sessions set requested_at=clock_timestamp()-interval '10 minutes' where thread_id=current_setting('qa.thread')::uuid;
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare a jsonb; begin
  a:=public.beta_call_action(current_setting('qa.thread')::uuid,'request');perform set_config('qa.call5',a->'call'->>'id',true);
 end $$;
@@ -101,11 +109,11 @@ do $$ begin
 end $$;
 update beta_internal.call_release set enabled=true where singleton;
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare a jsonb; begin
  a:=public.beta_call_action(current_setting('qa.thread')::uuid,'request');perform set_config('qa.call4',a->'call'->>'id',true);
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ begin
  perform public.beta_call_action(current_setting('qa.thread')::uuid,'accept',current_setting('qa.call4')::uuid);
 end $$;

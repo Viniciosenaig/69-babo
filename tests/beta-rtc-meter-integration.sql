@@ -7,8 +7,14 @@ select set_config('qa.sdp',E'v=0\nm=audio 9 UDP/TLS/RTP/SAVPF 111\nm=video 9 UDP
 do $$ begin
  if (select enabled from beta_internal.rtc_meter_release where singleton) or exists(select 1 from beta_internal.rtc_sessions where state in('pending','accepted')) or (select count(*) from beta_internal.rtc_meter_wallets where available_test_coins=300)<>2 then raise exception 'Unsafe test fixture';end if;
 end $$;
+-- Synthetic QA sessions only; the surrounding transaction rolls back every row.
+select set_config('qa.a_session',gen_random_uuid()::text,true);
+select set_config('qa.b_session',gen_random_uuid()::text,true);
+insert into auth.sessions(id,user_id,created_at,updated_at,not_after,aal) values
+ (current_setting('qa.a_session')::uuid,current_setting('qa.a')::uuid,now(),now(),now()+interval '1 hour','aal1'),
+ (current_setting('qa.b_session')::uuid,current_setting('qa.b')::uuid,now(),now(),now()+interval '1 hour','aal1');
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid; begin
  begin perform public.beta_rtc_action(t,'request_paid');raise exception 'Closed gate bypass';exception when insufficient_privilege then null;end;
  begin perform available_test_coins from beta_internal.rtc_meter_wallets;raise exception 'Wallet direct access';exception when insufficient_privilege then null;end;
@@ -23,25 +29,25 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid;a jsonb;begin
  begin perform public.beta_rtc_action(t,'request');raise exception 'Mode switch';exception when invalid_parameter_value then null;end;
  begin perform public.beta_rtc_action(t,'accept_paid',c);raise exception 'Caller accepted';exception when insufficient_privilege then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;a jsonb;begin
  a:=public.beta_rtc_action(t,'state');if a->'meter'->>'cost' is not null or a->'meter'->>'held'<>'0' or a->>'meter_balance'<>'300' then raise exception 'Peer balance leaked';end if;
  begin perform public.beta_rtc_action(t,'accept',c);raise exception 'Free accept bypass';exception when invalid_parameter_value then null;end;
  perform public.beta_rtc_action(t,'accept_paid',c);perform public.beta_rtc_action(t,'ready',c);
  begin perform public.beta_rtc_action(t,'meter',c);raise exception 'Meter before media';exception when invalid_parameter_value then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;begin
  perform public.beta_rtc_action(t,'ready',c);perform public.beta_rtc_action(t,'offer',c,current_setting('qa.sdp'));
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 select public.beta_rtc_action(current_setting('qa.thread')::uuid,'answer',current_setting('qa.rtc')::uuid,current_setting('qa.sdp')) is not null;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;a jsonb;begin
  perform public.beta_rtc_action(t,'ack',c);a:=public.beta_rtc_action(t,'connected',c);
  if a->'meter'->>'started'<>'false' then raise exception 'Started with only one connected';end if;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare a jsonb;begin
  a:=public.beta_rtc_action(current_setting('qa.thread')::uuid,'connected',current_setting('qa.rtc')::uuid);if a->'meter'->>'started'<>'true' then raise exception 'Both reports did not start';end if;
 end $$;
@@ -49,7 +55,7 @@ reset role;
 -- Backdate only server-owned test clock fields inside this rolled-back QA transaction.
 update beta_internal.rtc_sessions set meter_started_at=clock_timestamp()-interval '31 seconds',caller_media_seen=clock_timestamp()-interval '1 second',callee_media_seen=clock_timestamp()-interval '1 second' where id=current_setting('qa.rtc')::uuid;
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid;c uuid:=current_setting('qa.rtc')::uuid;a jsonb;begin
  a:=public.beta_rtc_action(t,'end',c);if a->'call'->>'state'<>'ended' or a->'meter'->>'cost'<>'15' or a->>'meter_balance'<>'285' then raise exception 'Settlement mismatch %',a;end if;
  a:=public.beta_rtc_action(t,'end',c);if a->>'meter_balance'<>'285' then raise exception 'Duplicate settlement';end if;

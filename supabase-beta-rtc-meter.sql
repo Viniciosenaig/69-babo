@@ -81,7 +81,7 @@ end $$;
 create or replace function beta_internal.rtc_action(p_thread uuid,p_action text,p_call uuid default null,p_sdp text default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid();t public.beta_chat_threads%rowtype;c beta_internal.rtc_sessions%rowtype;
- peer uuid;gate boolean;now_at timestamptz;have_call boolean;is_caller boolean;meter_gate boolean;wallet integer;earned numeric;meter jsonb;seconds integer;
+ peer uuid;gate boolean;now_at timestamptz;session_until timestamptz;have_call boolean;is_caller boolean;meter_gate boolean;wallet integer;earned numeric;meter jsonb;seconds integer;
 begin
  if p_thread is null or p_action is null or p_action not in('state','request','request_paid','accept','accept_paid','decline','cancel','end','ready','offer','answer','ack','connected','meter')
  then raise exception 'Ação inválida' using errcode='22023';end if;
@@ -100,9 +100,16 @@ begin
  perform beta_internal.chat_check(peer);
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_thread::text,71307));
  if not beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id) then raise exception 'Conversa não autorizada' using errcode='42501';end if;
- now_at:=clock_timestamp();
  select * into c from beta_internal.rtc_sessions where thread_id=p_thread order by requested_at desc,id desc limit 1 for update;
  have_call:=found;
+ -- An invitation, state read, signalling or heartbeat may have waited on a
+ -- thread/session row. Recheck and hold the actor's actual authentication session.
+ select s.not_after into session_until from auth.sessions s
+  where s.user_id=actor and s.id::text=auth.jwt()->>'session_id' for share;
+ now_at:=clock_timestamp();
+ if not found or (session_until is not null and session_until<=now_at) or not beta_internal.rtc_ready()
+ or not beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id)
+ then raise exception 'Sessão RTC indisponível' using errcode='42501';end if;
  if have_call and ((c.state='pending' and c.requested_at+interval '180 seconds'<=now_at)
  or (c.state='accepted' and (c.accepted_at+interval '180 seconds'<=now_at or beta_internal.rtc_meter_timeout(c,now_at)
  or (c.caller_ready and coalesce(c.caller_seen,c.accepted_at)+interval '20 seconds'<=now_at)
@@ -180,4 +187,3 @@ begin
  'peer_connected',case when is_caller then c.callee_connected else c.caller_connected end,
  'remote_sdp',case when c.state='accepted' and c.caller_ready and c.callee_ready then case when is_caller then c.answer_sdp else c.offer_sdp end else null end));
 end $$;
-
