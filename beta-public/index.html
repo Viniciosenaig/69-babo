@@ -10,8 +10,8 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/theme.css">
-<link rel="stylesheet" href="/beta.css?v=aurora3">
-<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js?v=3" defer></script><script src="/beta-call-lab.js" defer></script><script src="/beta-rtc.js" defer></script><script src="/beta-chat.js?v=3" defer></script><script src="/beta-live-gifts.js?v=aurora2" defer></script><script src="/beta-wallet.js?v=orders2" defer></script><script src="/beta-monetization-placement.js?v=aurora3" defer></script><script src="/beta.js" defer></script>
+<link rel="stylesheet" href="/beta.css?v=aurora4">
+<script src="/beta-email-return.js"></script><script src="/beta-recovery-route.js"></script><script src="/supabase.js" defer></script><script src="/beta-chat-media.js?v=3" defer></script><script src="/beta-call-lab.js" defer></script><script src="/beta-rtc.js" defer></script><script src="/beta-chat.js?v=3" defer></script><script src="/beta-live-gifts.js?v=aurora2" defer></script><script src="/beta-wallet.js?v=orders2" defer></script><script src="/beta-monetization-placement.js?v=aurora3" defer></script><script src="/beta-aurora-events.js?v=1" defer></script><script src="/beta.js?v=aurora4" defer></script>
 </head>
 <body>
 <header class="top beta-session-header"><a id="beta-home" class="brand" href="/?sessao=1" aria-label="69 BABO, início desta sessão"><img src="/icon-180.png" alt="" width="42" height="42">69 <strong>BABO</strong></a><span class="badge">BETA FECHADO</span><div class="session-strip"><div id="session-account" class="session-account" role="status" aria-live="polite">Verificando conta…</div><nav aria-label="Sessões independentes do beta"><a id="session-link-1" href="/?sessao=1">Sessão 1</a><a id="session-link-2" href="/?sessao=2">Sessão 2</a></nav></div></header>
@@ -44,6 +44,21 @@
   <div id="mon-vip-stage" class="aurora-vip-stage" role="status" aria-live="polite" hidden></div>
 </div>
 <section class="card" id="mon-placement" aria-labelledby="mon-placement-title" hidden><p class="eyebrow">AMBIENTE DE TESTE</p><h2 id="mon-placement-title">Destaques do Beta</h2><ul id="mon-ads" class="mon-placement-list" aria-label="Patrocínios" hidden></ul><ul id="mon-boosts" class="mon-placement-list" aria-label="Perfis impulsionados" hidden></ul></section>
+<section id="aurora-event-section" class="card aurora-events" aria-labelledby="aurora-events-heading" hidden>
+ <div class="wallet-top"><div><p class="eyebrow">EVENTOS DE ENSAIO</p><h2 id="aurora-events-heading">Aurora Events</h2></div><button type="button" id="aurora-event-refresh" class="secondary">Atualizar</button></div>
+ <div id="aurora-event-list" aria-label="Eventos patrocinados aprovados"></div>
+ <div id="aurora-event-admin" hidden>
+  <h3>Agendar evento patrocinado</h3><p class="tip">Campanhas Ads ativas de teste. Duração de 30 minutos, sem transmissão ou cobrança.</p>
+  <form id="aurora-event-form">
+   <label>Campanha aprovada <select id="aurora-event-campaign" required></select></label>
+   <label>Título fictício <input id="aurora-event-title" minlength="3" maxlength="80" required></label>
+   <label>Data e hora de Brasília <input id="aurora-event-start" type="datetime-local" required></label>
+   <button id="aurora-event-schedule" type="submit" disabled>Agendar ensaio</button>
+  </form>
+  <p id="aurora-event-status" role="status" aria-live="polite"></p>
+  <h3>Eventos agendados</h3><div id="aurora-event-managed"></div>
+ </div>
+</section>
 <section class="card beta-wallet" aria-labelledby="wallet-heading">
 <div class="wallet-top"><div><p class="eyebrow">AMBIENTE DE TESTE</p><h2 id="wallet-heading">Carteira BABO</h2></div><button id="wallet-refresh" type="button" class="secondary">Atualizar</button></div>
 <p id="wallet-status" role="status" aria-live="polite">Recarga beta aguardando homologação.</p>
