@@ -7,10 +7,18 @@ do $$begin
  if (select enabled from beta_internal.chat_media_release where singleton) then raise exception 'Media release already open';end if;
  if (select public from storage.buckets where id='beta-chat-media') then raise exception 'Public bucket';end if;
 end$$;
+-- Only synthetic QA sessions, rolled back with the transaction.
+select set_config('qa.a_session',gen_random_uuid()::text,true);
+select set_config('qa.b_session',gen_random_uuid()::text,true);
+select set_config('qa.outside_session',gen_random_uuid()::text,true);
+insert into auth.sessions(id,user_id,created_at,updated_at,not_after,aal) values
+ (current_setting('qa.a_session')::uuid,current_setting('qa.a')::uuid,now(),now(),now()+interval '1 hour','aal1'),
+ (current_setting('qa.b_session')::uuid,current_setting('qa.b')::uuid,now(),now(),now()+interval '1 hour','aal1'),
+ (current_setting('qa.outside_session')::uuid,current_setting('qa.outside')::uuid,now(),now(),now()+interval '1 hour','aal1');
 update beta_internal.chat_media_release set enabled=true where singleton;
 update beta_internal.invites set active=true where email=(select lower(email) from auth.users where id=current_setting('qa.outside')::uuid);
 set local role authenticated;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid; receiver uuid; state text;begin
  if not public.beta_chat_media_ready() then raise exception 'Tester A refused';end if;
  t:=public.beta_chat_request(current_setting('qa.b')::uuid);
@@ -18,10 +26,10 @@ do $$ declare t uuid; receiver uuid; state text;begin
  select th.recipient_id,th.state into receiver,state from public.beta_chat_threads th where th.id=t;
  if state='pending' then
   begin perform public.beta_chat_media_prepare(t,'image/png',20,null);raise exception 'Media allowed before accept';exception when insufficient_privilege then null;end;
-  perform set_config('request.jwt.claims',json_build_object('sub',receiver,'role','authenticated','aal','aal1')::text,true);
+  perform set_config('request.jwt.claims',json_build_object('sub',receiver,'session_id',case when receiver=current_setting('qa.a')::uuid then current_setting('qa.a_session') else current_setting('qa.b_session') end,'role','authenticated','aal','aal1')::text,true);
   perform public.beta_chat_decide(t,true);
  elsif state<>'accepted' then raise exception 'QA thread not accepted or pending';end if;
- perform set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+ perform set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 end$$;
 do $$ declare t uuid:=current_setting('qa.thread')::uuid; v jsonb; im jsonb; au jsonb; msg uuid;begin
  begin perform public.beta_chat_media_prepare(t,'video/mp4',24,null);raise exception 'Unpriced video allowed';exception when invalid_parameter_value then null;end;
@@ -44,7 +52,7 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid; v jsonb; im jsonb; au 
  if not exists(select 1 from jsonb_array_elements(public.beta_chat_media_list(t)) x where x->>'id'=v->>'id' and x->>'path'=v->>'path') then raise exception 'Sender cannot read attachment';end if;
  begin perform public.beta_chat_media_unlock((v->>'id')::uuid);raise exception 'Sender paid own gift';exception when insufficient_privilege then null;end;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.b'),'session_id',current_setting('qa.b_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare t uuid:=current_setting('qa.thread')::uuid; v jsonb:=current_setting('qa.video')::jsonb; im jsonb:=current_setting('qa.image')::jsonb; au jsonb:=current_setting('qa.audio')::jsonb; before_balance integer; result jsonb; begin
  if exists(select 1 from storage.objects where bucket_id='beta-chat-media' and name=v->>'path') then raise exception 'Locked video leaked through Storage';end if;
  if exists(select 1 from jsonb_array_elements(public.beta_chat_media_list(t)) x where x->>'id'=v->>'id' and x->>'path' is not null) then raise exception 'Locked video path leaked';end if;
@@ -56,9 +64,9 @@ do $$ declare t uuid:=current_setting('qa.thread')::uuid; v jsonb:=current_setti
  if (result->>'test_coins')::integer<>before_balance-100 or not (result->>'duplicate')::boolean then raise exception 'Duplicate gift debit';end if;
  if not exists(select 1 from storage.objects where bucket_id='beta-chat-media' and name=v->>'path') then raise exception 'Unlocked video unavailable';end if;
 end $$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.a'),'session_id',current_setting('qa.a_session'),'role','authenticated','aal','aal1')::text,true);
 do $$begin if (public.beta_chat_media_balance()->>'earned_test_coins')::numeric<>30 then raise exception 'Creator share incorrect';end if;end$$;
-select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.outside'),'role','authenticated','aal','aal1')::text,true);
+select set_config('request.jwt.claims',json_build_object('sub',current_setting('qa.outside'),'session_id',current_setting('qa.outside_session'),'role','authenticated','aal','aal1')::text,true);
 do $$ declare v jsonb:=current_setting('qa.video')::jsonb;begin
  if public.beta_chat_media_ready() or exists(select 1 from storage.objects where bucket_id='beta-chat-media' and name=v->>'path') then raise exception 'Third account inherited media';end if;
  begin perform public.beta_chat_media_unlock((v->>'id')::uuid);raise exception 'Outsider unlocked';exception when insufficient_privilege then null;end;

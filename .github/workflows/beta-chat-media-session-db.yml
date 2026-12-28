@@ -1,0 +1,39 @@
+name: Beta private media session safety
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-chat-media.sql','tests/beta-chat-media-integration.sql','tests/beta-chat-audio-sample-integration.sql','tests/beta-chat-media-session-fixture.sql','tests/beta-chat-media-session-concurrency.sh','.github/workflows/beta-chat-media-session-db.yml']
+  push:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-chat-media.sql','tests/beta-chat-media-integration.sql','tests/beta-chat-audio-sample-integration.sql','tests/beta-chat-media-session-fixture.sql','tests/beta-chat-media-session-concurrency.sh','.github/workflows/beta-chat-media-session-db.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-media-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qa-media-disposable-only
+          POSTGRES_DB: babo_media_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_media_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise private Storage RLS, media and competing database sessions
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGDATABASE: babo_media_qa
+          PGPASSWORD: qa-media-disposable-only
+        run: bash tests/beta-chat-media-session-concurrency.sh

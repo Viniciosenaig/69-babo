@@ -9,3 +9,10 @@
 - Testes de interface automatizados: `node --test tests/*.test.cjs tests/*.test.mjs`. Teste ainda necessário no Android e iPhone com arquivos fictícios reais.
 - Roteiro: sessão 1 solicita king2; sessão 2 atualiza conversas, aceita; ambas reabrem conversa e enviam texto. Anexar foto, áudio e vídeo fictícios; escolher Diamante por 100 no vídeo. No destinatário, confirmar bloqueio antes de clicar no presente, depois reproduzir o vídeo e conferir saldo 1.400, remetente recebe 30 líquidos. Nenhum pagamento verdadeiro.
 - Desligamento independente das mídias no projeto beta: `update beta_internal.chat_media_release set enabled=false where singleton;`. O chat de texto tem sua própria chave de liberação.
+
+## Segurança de sessão do laboratório de anexos (28/12/2026)
+- A prontidão exige `session_id` pertencente ao usuário em `auth.sessions`, sem expiração na hora da consulta. A regra também alcança os RPCs de listagem e saldo e as políticas de acesso direto ao Storage que dependem da conversa autorizada.
+- Reservar, finalizar e desbloquear verificam novamente a sessão corrente após os locks pertinentes; para desbloqueio o lock da carteira vem antes da última verificação. A linha da sessão é compartilhada durante o write, e uma sessão revogada durante a espera não cria anexo, mensagem ou débito.
+- O prazo de 15 minutos é conferido com hora real após a espera para finalizar; o upload usa início da instrução, e reservas novas usam horário corrente após a espera.
+- CI em PostgreSQL descartável usa o SQL real de mídias e guardas do chat, Storage/RLS e contas fictícias, com uma conversa já aceita por fixture. Não homologa criação da conversa real, bytes de mídia, conteúdo previamente baixado, tokens de URL assinada já emitidos, inatividade global, chat de texto, chamadas ou pagamentos comerciais. Os ensaios SQL existentes criam exclusivamente sessões fictícias e fazem rollback; não executar no banco remoto aberto.
+- Aplicar somente as cinco funções modificadas no Beta existente, com verificação prévia de definição, ACL e projeto. Sem alterar carteira, conteúdo, buckets, políticas, preços, gate, layout ou produção.
