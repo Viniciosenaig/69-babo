@@ -1,0 +1,39 @@
+name: Beta LIVE gift session safety
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-live-gift-lab.sql','tests/beta-live-gift-lab-integration.sql','tests/beta-gift-session-fixture.sql','tests/beta-gift-session-concurrency.sh','.github/workflows/beta-gift-session-db.yml']
+  push:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-live-gift-lab.sql','tests/beta-live-gift-lab-integration.sql','tests/beta-gift-session-fixture.sql','tests/beta-gift-session-concurrency.sh','.github/workflows/beta-gift-session-db.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-gift-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qa-gift-disposable-only
+          POSTGRES_DB: babo_gift_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_gift_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Execute gift lab SQL and separate-session contention tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGDATABASE: babo_gift_qa
+          PGPASSWORD: qa-gift-disposable-only
+        run: bash tests/beta-gift-session-concurrency.sh

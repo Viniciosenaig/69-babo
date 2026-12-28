@@ -54,16 +54,19 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  actor uuid:=auth.uid(); other uuid; enabled_now boolean; ready_now boolean;
  item beta_internal.live_gift_lab_rooms%rowtype; previous integer; value_coins integer; result jsonb; event_id bigint;
+ session_until timestamptz; at_ timestamptz;
 begin
  select enabled into enabled_now from beta_internal.live_gift_lab_release where singleton for share;
  ready_now:=coalesce(enabled_now,false) and actor is not null and coalesce(beta_internal.beta_status(),false)
-  and beta_internal.live_gift_lab_eligible(actor);
+  and beta_internal.live_gift_lab_eligible(actor) and exists(
+    select 1 from auth.sessions s where s.user_id=actor and s.id::text=auth.jwt()->>'session_id'
+     and (s.not_after is null or s.not_after>clock_timestamp()));
  if p_action='ready' then return jsonb_build_object('ready',ready_now); end if;
  if not ready_now then raise exception 'Ensaio LIVE indisponível' using errcode='42501';end if;
 
  if p_action='list' then
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into result from (
-   select r.id,case when r.state in ('pending','open') and r.expires_at<=now() then 'expired' else r.state end as state,
+   select r.id,case when r.state in ('pending','open') and r.expires_at<=clock_timestamp() then 'expired' else r.state end as state,
     case when r.host_id=actor then 'host' else 'guest' end as role,p.username as peer,r.created_at,r.expires_at
    from beta_internal.live_gift_lab_rooms r
    join public.profiles p on p.user_id=case when r.host_id=actor then r.guest_id else r.host_id end
@@ -76,32 +79,44 @@ begin
  end if;
  if p_action='create' then
   if p_peer is null or p_peer !~ '^[a-z0-9_]{3,24}$' then raise exception 'Perfil indisponível' using errcode='42501';end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(actor::text,71830));
+  -- Recheck the actor after waiting; hold the current session row for the action.
+  select s.not_after into session_until from auth.sessions s
+   where s.user_id=actor and s.id::text=auth.jwt()->>'session_id' for share;
+  at_:=clock_timestamp();
+  if not found or (session_until is not null and session_until<=at_) or not beta_internal.live_gift_lab_eligible(actor)
+   then raise exception 'Sessão LIVE indisponível' using errcode='42501';end if;
   select p.user_id into other from public.profiles p where p.username=p_peer;
   if other is null or other=actor or not beta_internal.live_gift_lab_eligible(other)
     or exists(select 1 from public.babo_blocks b where (b.blocker_id=actor and b.blocked_id=other) or (b.blocker_id=other and b.blocked_id=actor))
    then raise exception 'Perfil indisponível' using errcode='42501';end if;
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(actor::text,71830));
-  select * into item from beta_internal.live_gift_lab_rooms r where r.host_id=actor and r.state in ('pending','open') and r.expires_at>now() order by r.created_at desc limit 1;
+  select * into item from beta_internal.live_gift_lab_rooms r where r.host_id=actor and r.state in ('pending','open') and r.expires_at>at_ order by r.created_at desc limit 1;
   if found then
    if item.guest_id<>other then raise exception 'Encerre a sala anterior' using errcode='55000';end if;
    return jsonb_build_object('room_id',item.id);
   end if;
-  if (select count(*) from beta_internal.live_gift_lab_rooms r where r.host_id=actor and r.created_at>now()-interval '1 day')>=12 then raise exception 'Limite de ensaios' using errcode='55000';end if;
-  insert into beta_internal.live_gift_lab_rooms(host_id,guest_id) values(actor,other) returning * into item;
+  if (select count(*) from beta_internal.live_gift_lab_rooms r where r.host_id=actor and r.created_at>at_-interval '1 day')>=12 then raise exception 'Limite de ensaios' using errcode='55000';end if;
+  insert into beta_internal.live_gift_lab_rooms(host_id,guest_id,created_at,expires_at) values(actor,other,at_,at_+interval '2 hours') returning * into item;
   return jsonb_build_object('room_id',item.id);
  end if;
  if p_action not in ('details','accept','send','end','cancel','leave') or p_action is null then raise exception 'Operação inválida' using errcode='22023';end if;
  -- A single row lock serializes acceptance, sends and termination, including retries.
  select * into item from beta_internal.live_gift_lab_rooms r where r.id=p_room and (r.host_id=actor or r.guest_id=actor) for update;
  if not found then raise exception 'Sala indisponível' using errcode='42501';end if;
+ -- Room locking can delay a send or read beyond logout or room expiration.
+ select s.not_after into session_until from auth.sessions s
+  where s.user_id=actor and s.id::text=auth.jwt()->>'session_id' for share;
+ at_:=clock_timestamp();
+ if not found or (session_until is not null and session_until<=at_) or not beta_internal.live_gift_lab_eligible(actor)
+  then raise exception 'Sessão LIVE indisponível' using errcode='42501';end if;
  other:=case when item.host_id=actor then item.guest_id else item.host_id end;
  if not beta_internal.live_gift_lab_eligible(other) or exists(select 1 from public.babo_blocks b where
    (b.blocker_id=actor and b.blocked_id=other) or (b.blocker_id=other and b.blocked_id=actor))
   then raise exception 'Sala indisponível' using errcode='42501';end if;
  if p_action='details' then
-  result:=jsonb_build_object('room_id',item.id,'state',case when item.state in ('pending','open') and item.expires_at<=now() then 'expired' else item.state end,
+  result:=jsonb_build_object('room_id',item.id,'state',case when item.state in ('pending','open') and item.expires_at<=at_ then 'expired' else item.state end,
       'role',case when item.host_id=actor then 'host' else 'guest' end,'expires_at',item.expires_at);
-  if item.state='open' and item.expires_at>now() then
+  if item.state='open' and item.expires_at>at_ then
    result:=result||jsonb_build_object('events',coalesce((select jsonb_agg(jsonb_build_object('id',e.id,'gift_id',e.gift_id,'coins',e.coins,'created_at',e.created_at) order by e.id) from beta_internal.live_gift_lab_events e where e.room_id=item.id),'[]'::jsonb));
   elsif item.state='ended' and actor=item.host_id then
    -- Final creator result is exact, net only; guest cannot read it.
@@ -110,15 +125,15 @@ begin
   return result;
  end if;
  if p_action='accept' then
-  if actor<>item.guest_id or item.state<>'pending' or item.expires_at<=now() then raise exception 'Convite indisponível' using errcode='42501';end if;
+  if actor<>item.guest_id or item.state<>'pending' or item.expires_at<=at_ then raise exception 'Convite indisponível' using errcode='42501';end if;
   update beta_internal.live_gift_lab_rooms set state='open' where id=item.id;
  elsif p_action='cancel' then
   if item.state<>'pending' then raise exception 'Convite indisponível' using errcode='42501';end if;
-  update beta_internal.live_gift_lab_rooms set state='cancelled',ended_at=now() where id=item.id;
+  update beta_internal.live_gift_lab_rooms set state='cancelled',ended_at=at_ where id=item.id;
  elsif p_action in ('end','leave') then
   if item.state<>'open' or (p_action='end' and actor<>item.host_id) or (p_action='leave' and actor<>item.guest_id)
    then raise exception 'Encerramento indisponível' using errcode='42501';end if;
-  update beta_internal.live_gift_lab_rooms set state='ended',ended_at=now() where id=item.id;
+  update beta_internal.live_gift_lab_rooms set state='ended',ended_at=at_ where id=item.id;
  elsif p_action='send' then
   if actor<>item.guest_id or p_operation is null or p_gift is null then raise exception 'Presente indisponível' using errcode='42501';end if;
   value_coins:=case p_gift when 7 then 30 when 10 then 100 when 17 then 400 when 18 then 500 else null end;
@@ -128,11 +143,11 @@ begin
    if previous<>p_gift then raise exception 'Operação incompatível' using errcode='22023';end if;
    return jsonb_build_object('accepted',true,'event_id',event_id,'duplicate',true);
   end if;
-  if item.state<>'open' or item.expires_at<=now() then raise exception 'Sala indisponível' using errcode='42501';end if;
+  if item.state<>'open' or item.expires_at<=at_ then raise exception 'Sala indisponível' using errcode='42501';end if;
   if (select count(*) from beta_internal.live_gift_lab_events e where e.room_id=item.id)>=60
-    or (select count(*) from beta_internal.live_gift_lab_events e where e.room_id=item.id and e.created_at>now()-interval '1 minute')>=15
+    or (select count(*) from beta_internal.live_gift_lab_events e where e.room_id=item.id and e.created_at>at_-interval '1 minute')>=15
    then raise exception 'Limite de presentes de teste' using errcode='55000';end if;
-  insert into beta_internal.live_gift_lab_events(room_id,operation_id,gift_id,coins) values(item.id,p_operation,p_gift,value_coins) returning id into event_id;
+  insert into beta_internal.live_gift_lab_events(room_id,operation_id,gift_id,coins,created_at) values(item.id,p_operation,p_gift,value_coins,at_) returning id into event_id;
   return jsonb_build_object('accepted',true,'event_id',event_id,'duplicate',false);
  end if;
  return jsonb_build_object('ok',true);
