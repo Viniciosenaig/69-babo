@@ -1,0 +1,48 @@
+name: Beta Aurora Events authorization under contention
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-aurora-events*.sql','tests/aurora-events-db.test.mjs','tests/aurora-events-ui.test.cjs','tests/beta-aurora-events-session-concurrency.sh','.github/workflows/beta-aurora-events-session-db.yml']
+  push:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-aurora-events*.sql','tests/aurora-events-db.test.mjs','tests/aurora-events-ui.test.cjs','tests/beta-aurora-events-session-concurrency.sh','.github/workflows/beta-aurora-events-session-db.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-events-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qa-events-disposable-only
+          POSTGRES_DB: babo_events_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_events_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Events interface and existing database integration
+        run: |
+          set -euo pipefail
+          node --test tests/aurora-events-ui.test.cjs
+          npm install --prefix "$RUNNER_TEMP/beta-events-db" --no-audit --no-fund --ignore-scripts --save-exact @electric-sql/pglite@0.6.4
+          export PGLITE_MODULE="$RUNNER_TEMP/beta-events-db/node_modules/@electric-sql/pglite/dist/index.js"
+          node --test --test-reporter=tap tests/aurora-events-db.test.mjs | tee "$RUNNER_TEMP/events-results.tap"
+          grep -qx '# fail 0' "$RUNNER_TEMP/events-results.tap"
+          grep -qx '# skipped 0' "$RUNNER_TEMP/events-results.tap"
+      - name: Disposable PostgreSQL concurrency and authorization
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGDATABASE: babo_events_qa
+          PGPASSWORD: qa-events-disposable-only
+        run: bash tests/beta-aurora-events-session-concurrency.sh
