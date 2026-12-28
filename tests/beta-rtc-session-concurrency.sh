@@ -63,7 +63,7 @@ wait_true() {
     if [[ "$("${psql[@]}" -c "$sql")" == t ]]; then return 0; fi
     sleep .1
   done
-  echo "Expected lock contention was not observed" >&2; exit 1
+  echo "Expected lock contention was not observed" >&2; cat "$qa/holder.log" "$qa/contender.log" 2>/dev/null || true; exit 1
 }
 start_hold() {
   PGAPPNAME=qa_rtc_holder "${psql[@]}" > "$qa/holder.log" 2>&1 <<SQL &
@@ -167,7 +167,13 @@ select public.beta_rtc_action('$t','request')->'call'->>'id';
 SQL
 )
 [[ "$newcall" =~ ^[a-f0-9-]{36}$ ]]
-"${psql[@]}" -c "update beta_internal.rtc_sessions set requested_at=clock_timestamp()-interval '174 seconds' where id='$newcall'"
+# The RPC chooses the latest requested_at. Move the ended fixture further
+# into the past too, so the aged pending invitation remains the latest row.
+"${psql[@]}" <<SQL
+update beta_internal.rtc_sessions set requested_at=clock_timestamp()-interval '250 seconds' where id='$call';
+update beta_internal.rtc_sessions set requested_at=clock_timestamp()-interval '174 seconds' where id='$newcall';
+SQL
+[[ "$("${psql[@]}" -c "select id from beta_internal.rtc_sessions where thread_id='$t' order by requested_at desc,id desc limit 1")" == "$newcall" ]]
 start_hold "select id from beta_internal.rtc_sessions where id='$newcall' for update;"
 start_contender b "select public.beta_rtc_action('$t','state')->'call'->>'state';"
 wait "$holder"; holder=''
