@@ -52,3 +52,17 @@ body{margin:0;font-size:1rem;line-height:1.55}
 .mon-metric p{font-size:.8rem}
 .mon-skip{position:absolute;top:.5rem;left:.5rem;transform:translateY(-180%);z-index:10;padding:.5rem;background:#271235;color:#fff}
 .mon-skip:focus{transform:none}
+
+/* Aurora: diferenciação dos planos, sem alterações no catálogo ou checkout. */
+.mon-hero{border-color:#daba805c;background:radial-gradient(ellipse at 90% 0,#8962ba55,transparent 60%),linear-gradient(140deg,#30213d,#130f1c)}
+.mon-kicker{color:#eac88a}
+.mon-main h2{color:#f9e2b5;letter-spacing:-.025em}
+.mon-plan{border-color:#b7a1d94d!important;box-shadow:0 14px 32px #0004!important}
+.mon-plan[data-code="vip-gold"]{background:radial-gradient(ellipse at top right,#b28a3835,transparent 65%),linear-gradient(145deg,#332a22,#1b1420)!important;border-color:#e8c57899!important}
+.mon-plan[data-code="vip-gold"] :is(h3,.mon-price){color:#ffe2a0}
+.mon-plan[data-code="vip-diamond"]{background:radial-gradient(ellipse at top right,#ad80e74f,transparent 65%),linear-gradient(145deg,#352548,#191425)!important;border-color:#c5a8ff99!important}
+.mon-plan[data-code="vip-diamond"] :is(h3,.mon-price){color:#e3cbff}
+.mon-main :is(button,a):focus-visible{outline:2px solid #f2d197;outline-offset:3px}
+.mon-main button:disabled{opacity:.6;cursor:not-allowed}
+.mon-price{font-variant-numeric:tabular-nums}
+@media(max-width:420px){.mon-main,.mon-header-inner{width:calc(100% - 1.3rem)}.mon-hero{padding:1.1rem}.mon-main h1{font-size:clamp(1.9rem,8vw,2.8rem)}.mon-jumps{gap:.4rem}.mon-jumps a{font-size:.85rem}}
