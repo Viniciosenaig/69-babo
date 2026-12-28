@@ -1,0 +1,24 @@
+name: Official candidate publication media inspection
+on:
+  pull_request:
+    branches: [release/homologacao-integrada-20261227]
+    paths:
+      - server/publication-media-inspector.mjs
+      - tests/publication-media-inspector.test.mjs
+      - .github/workflows/candidate-publication-media-inspection.yml
+permissions:
+  contents: read
+jobs:
+  synthetic-streams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          grep -Fx 'server/**' .assetsignore
+          node --test tests/publication-media-inspector.test.mjs
