@@ -33,6 +33,48 @@ function period(plan) {
   return Number.isSafeInteger(days) && days > 0 ? 'por ' + days + (days === 1 ? ' dia' : ' dias') : '';
 }
 
+const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function validSubject(subject) {
+  return typeof subject === 'string' && subject.length >= 3 && subject.length <= 80 &&
+    /^[a-zÀ-ÖØ-öø-ÿ0-9][a-zÀ-ÖØ-öø-ÿ0-9 .&,!()_-]*$/iu.test(subject);
+}
+function validRequest(p) {
+  return p && typeof p.id === 'string' && requestIdPattern.test(p.id) &&
+    typeof p.code === 'string' && /^[a-z0-9-]{3,48}$/.test(p.code) &&
+    Number.isSafeInteger(p.cents) && p.cents > 0 && (p.subject === null || validSubject(p.subject));
+}
+// One explicit, uncertain attempt for this authenticated account in this tab.
+// Do not include auth tokens, provider identifiers or payment credentials.
+export function betaMonPending(storage, member) {
+  if (!member || typeof member !== 'string') throw Error('missing account');
+  const key = '69babo-beta-mon-pending:v1:' + encodeURIComponent(member);
+  function read() {
+    const raw = storage.getItem(key);
+    if (raw === null) return null;
+    const data = JSON.parse(raw);
+    if (!validRequest(data)) throw Error('invalid pending order');
+    return { id: data.id, code: data.code, cents: data.cents, subject: data.subject };
+  }
+  function same(a,b) {
+    return a && b && a.id === b.id && a.code === b.code && a.cents === b.cents && a.subject === b.subject;
+  }
+  return {
+    read,
+    save(p) {
+      if (!validRequest(p)) throw Error('invalid pending order');
+      const previous = read();
+      if (previous && !same(previous,p)) throw Error('another pending order');
+      storage.setItem(key, JSON.stringify(p));
+      if (!same(read(),p)) throw Error('pending order not saved');
+    },
+    clear(p) {
+      if (!same(read(),p)) throw Error('pending order changed');
+      storage.removeItem(key);
+      if (read() !== null) throw Error('pending order not cleared');
+    },
+  };
+}
+
 export function betaMonSession(search = '') {
   const slot = new URLSearchParams(search).get('sessao') === '2' ? '2' : '1';
   return { slot, storageKey: slot === '2' ? '69babo-beta-auth-secondary' : '69babo-beta-auth' };
@@ -48,6 +90,7 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
   const uuid = opts.uuid ?? (() => globalThis.crypto.randomUUID());
   let epoch = 0, member = null, selected = null, request = null, buying = false, privileged = false;
   let ordersRound = 0, adminRound = 0, adminBusy = false, catalogDisabled = false;
+  let catalog = [], storageBlocked = false;
   const el = (tag, txt, cls) => {
     const node = doc.createElement(tag);
     if (typeof txt === 'string') node.textContent = txt;
@@ -70,23 +113,52 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
     if (result.error) throw result.error;
     return result.data;
   }
+  const pendingStore = () => betaMonPending(opts.storage ?? globalThis.sessionStorage, member);
+  function readRecovery() {
+    try { request = pendingStore().read(); storageBlocked = false; }
+    catch { request = null; storageBlocked = true; }
+  }
+  const matches = p => request && p.code === request.code && Number(p.cents) === request.cents &&
+    ((p.kind === 'ads') === (request.subject !== null));
+  function recoveryNotice() {
+    if (storageBlocked) return 'Não foi possível ler a tentativa anterior. Novos pedidos estão pausados.';
+    if (!request) return '';
+    return catalog.some(p => p.enabled && matches(p))
+      ? 'Há uma tentativa não reconciliada. Retome somente o mesmo plano; nenhum novo pedido será enviado automaticamente.'
+      : 'A tentativa anterior está preservada. O plano ou valor não está disponível; aguarde a revisão do Beta.';
+  }
+  function redrawRecovery() {
+    readRecovery();
+    renderCatalog(catalog);
+    notice('mon-status', recoveryNotice());
+  }
 
   function clearSelection() {
     selected = null;
     $('mon-checkout').hidden = true;
     form.reset();
+    subjectField.readOnly = false;
+    $('mon-submit').textContent = 'Criar pedido simulado';
     $('mon-submit').disabled = buying;
     notice('mon-order-status', '');
   }
   function choose(plan) {
     if (buying || !member || !plan.enabled) return;
-    if (request && request.code !== plan.code) request = null;
+    readRecovery();
+    if (storageBlocked || (request && !matches(plan))) {
+      renderCatalog(catalog);
+      notice('mon-status', recoveryNotice());
+      return;
+    }
     selected = plan;
     form.reset();
     $('mon-subject-group').hidden = plan.kind !== 'ads';
     subjectField.required = plan.kind === 'ads';
+    subjectField.readOnly = !!request;
+    if (request && plan.kind === 'ads') subjectField.value = request.subject;
+    $('mon-submit').textContent = request ? 'Repetir pedido simulado' : 'Criar pedido simulado';
     notice('mon-selection', [plan.label, money(plan.cents), period(plan)].filter(Boolean).join(' · '));
-    notice('mon-order-status', '');
+    notice('mon-order-status', request ? 'Confira o plano e confirme para reconciliar a mesma tentativa, sem duplicar o pedido.' : '');
     $('mon-checkout').hidden = false;
     $('mon-checkout-heading').focus();
   }
@@ -105,10 +177,13 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
           p.benefits.filter(x => typeof x === 'string').forEach(x => perks.append(el('li', x)));
           card.append(perks);
         }
-        const cta = el('button', p.enabled ? 'Escolher plano' : 'Indisponível no Beta');
+        const available = p.enabled && !storageBlocked && (!request || matches(p));
+        const retry = available && !!request;
+        const label = !p.enabled ? 'Indisponível no Beta' : retry ? 'Retomar tentativa' : available ? 'Escolher plano' : 'Aguardando reconciliação';
+        const cta = el('button', label);
         cta.type = 'button';
-        cta.disabled = !p.enabled;
-        cta.setAttribute('aria-label', p.enabled ? 'Escolher ' + p.label : p.label + ' · Indisponível no Beta');
+        cta.disabled = !available;
+        cta.setAttribute('aria-label', available ? (retry ? 'Retomar ' : 'Escolher ') + p.label : p.label + ' · ' + label);
         cta.addEventListener('click', () => choose(p));
         card.append(cta);
         fragment.append(card);
@@ -231,26 +306,67 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
     const run = epoch, p = selected;
     if (!live(run) || buying || !p?.enabled || !form.reportValidity()) return;
     const subject = p.kind === 'ads' ? subjectField.value.trim() : null;
-    if (p.kind === 'ads' && (!subject || subject.length < 3 || subject.length > 80 || !/^[a-zÀ-ÖØ-öø-ÿ0-9][a-zÀ-ÖØ-öø-ÿ0-9 .&,!()_-]*$/iu.test(subject))) {
+    if (p.kind === 'ads' && !validSubject(subject)) {
       notice('mon-order-status', 'Use um nome fictício com 3 a 80 caracteres, sem links nem símbolos incomuns.');
       subjectField.focus();
       return;
     }
+    readRecovery();
+    if (storageBlocked || (request && (!matches(p) || request.subject !== subject))) {
+      redrawRecovery();
+      notice('mon-order-status', 'Não é possível alterar uma tentativa anterior. Retome o plano e os dados originais.');
+      return;
+    }
+    const retry = !!request;
+    let attempt;
+    try { attempt = request ?? { id: uuid(), code: p.code, cents: Number(p.cents), subject }; }
+    catch { notice('mon-order-status', 'Não foi possível preparar uma tentativa segura.'); return; }
     buying = true;
     $('mon-submit').disabled = $('mon-cancel').disabled = true;
     notice('mon-order-status', 'Preparando pedido…');
     try {
-      if (!request || request.code !== p.code || request.subject !== subject) request = { id: uuid(), code: p.code, subject };
-      await rpc('beta_mon_create', { p_code: p.code, p_request_id: request.id, p_subject: subject });
+      try { pendingStore().save(attempt); }
+      catch {
+        if (live(run)) {
+          redrawRecovery();
+          notice('mon-order-status', 'Não foi possível guardar a tentativa. Nenhum novo pedido foi enviado.');
+        }
+        return;
+      }
+      // Save and verify before issuing the RPC. Retrying sends the same
+      // purchaser-scoped idempotency key and original subject.
+      request = attempt;
+      renderCatalog(catalog);
+      const receipt = await rpc('beta_mon_create', { p_code: attempt.code, p_request_id: attempt.id, p_subject: attempt.subject });
       if (!live(run)) return;
-      request = null;
+      if (!receipt || typeof receipt.id !== 'string' || !requestIdPattern.test(receipt.id) ||
+        receipt.code !== attempt.code || Number(receipt.cents) !== attempt.cents) throw Error('unconfirmed receipt');
+      let cleared = true;
+      try { pendingStore().clear(attempt); } catch { cleared = false; }
+      redrawRecovery();
       clearSelection();
       await Promise.all([loadOrders(run, false), loadAdmin(run)]);
       if (!live(run)) return;
-      notice('mon-history-status', 'Pedido criado. A confirmação do Pix é simulada pela administração do Beta.');
+      notice('mon-history-status', cleared
+        ? 'Pedido confirmado. A confirmação do Pix é simulada pela administração do Beta.'
+        : 'Pedido existente confirmado. Retome a mesma tentativa para reconciliar o armazenamento antes de outro pedido.');
       $('mon-history-heading').focus();
     } catch (error) {
       if (live(run)) {
+        // A definitive SQL rejection of the very first dispatch is atomic.
+        // A replay may have been accepted earlier; never erase it on rejection.
+        if (!retry && ['42501', '22023', '55000'].includes(error?.code)) {
+          try { pendingStore().clear(attempt); } catch {}
+        }
+        redrawRecovery();
+        if (request && matches(p)) {
+          subjectField.readOnly = true;
+          if (p.kind === 'ads') subjectField.value = request.subject;
+          $('mon-submit').textContent = 'Repetir pedido simulado';
+        } else if (!request && !storageBlocked) {
+          subjectField.readOnly = false;
+          $('mon-submit').textContent = 'Criar pedido simulado';
+        }
         const reason = error?.code === '42501' && p.kind === 'boost'
           ? 'Para usar o Boost, entre com um perfil de criador verificado no Beta.'
           : error?.code === '55000'
@@ -275,6 +391,8 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
     member = null;
     catalogDisabled = false;
     request = null;
+    catalog = [];
+    storageBlocked = false;
     buying = adminBusy = false;
     clearSelection();
     $('mon-cancel').disabled = false;
@@ -304,9 +422,11 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
       const validPlans = plans.filter(validPlan);
       catalogDisabled = validPlans.length > 0 && validPlans.every(plan => !plan.enabled);
       validPlans.forEach(plan => titleByCode.set(plan.code, plan.label));
-      renderCatalog(plans);
+      catalog = validPlans;
+      readRecovery();
+      renderCatalog(catalog);
       $('mon-content').hidden = $('mon-jumps').hidden = false;
-      notice('mon-status', '');
+      notice('mon-status', recoveryNotice());
       await Promise.all([loadOrders(run), loadAdmin(run)]);
     } catch {
       if (run === epoch) {

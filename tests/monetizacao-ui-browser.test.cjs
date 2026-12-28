@@ -29,7 +29,9 @@ const plans=[
  ['vip-gold','vip','VIP Gold',1990,30,['Sem anúncios']],
  ['vip-diamond','vip','VIP Diamond',3990,30,['Benefícios Gold','Presentes exclusivos para compra']]
 ].map(([code,kind,label,cents,duration_days,benefits])=>({code,kind,label,cents,duration_days,benefits,enabled:!mode.startsWith('closed')}));
-const orders=[];
+const retryMode=mode==='retry';
+const orders=retryMode?JSON.parse(sessionStorage.getItem('qa-mon-orders')||'[]'):[];
+const attempts=retryMode?JSON.parse(sessionStorage.getItem('qa-mon-attempts')||'[]'):[];
 let authListener;
 window.fixture = { mode, calls, orders, signout:()=>authListener('SIGNED_OUT',null) };
 window.confirm = () => true;
@@ -47,7 +49,19 @@ window.supabase={createClient(url,key,config){
   }
   if(name==='beta_mon_admin_overview') return mode==='admin'?{data:{orders:orders.slice(),totals:{vip:{paid_cents:1990}}}}:{error:{message:'denied'}};
   if(name==='beta_mon_create') {
+    if(mode==='denied'&&data.p_code.startsWith('boost'))return {error:{code:'42501'}};
     const p=plans.find(x=>x.code===data.p_code);
+    if(retryMode){
+      attempts.push(data);
+      sessionStorage.setItem('qa-mon-attempts',JSON.stringify(attempts));
+      let order=orders.find(o=>o.id===data.p_request_id);
+      if(!order){
+        order={id:data.p_request_id,code:p.code,kind:p.kind,cents:p.cents,subject:data.p_subject,status:'pending_payment'};
+        orders.push(order);sessionStorage.setItem('qa-mon-orders',JSON.stringify(orders));
+      }
+      if(attempts.length===1)return {error:{code:'503',message:'response interrupted after commit'}};
+      return {data:order};
+    }
     orders.push({id:data.p_request_id,code:p.code,kind:p.kind,cents:p.cents,subject:data.p_subject ? '<img src=x>' + data.p_subject : null,status:'pending_payment'});
     return {data:orders.at(-1)};
   }
@@ -179,5 +193,86 @@ test('isolated Beta UI in headless Chromium: guest, member, and AAL2 admin fixtu
         assert.equal(layout.count,10);assert(layout.scroll<=layout.width);assert.notEqual(layout.gold,layout.diamond);assert(layout.buttons);
       } finally { await page.close(); }
     });
+    if(pwBrowser) {
+      const url=mode=>`http://127.0.0.1:${server.address().port}/monetizacao?mode=${mode}&sessao=2&visual=1`;
+      const submit=async(page,code,subject)=>{
+        await page.locator('[data-code="'+code+'"] button').click();
+        if(subject)await page.locator('#mon-subject').fill(subject);
+        await page.locator('[name="consent"]').check();
+        await page.locator('#mon-submit').click();
+      };
+      await t.test('lost Ads response: reload, exact subject and UUID, no automatic replay or other order',async()=>{
+        const page=await pwBrowser.newPage({viewport:{width:390,height:844}});
+        try{
+          await page.goto(url('retry'));
+          await page.locator('.mon-plan').last().waitFor({state:'visible'});
+          await submit(page,'ads-week','Marca Aurora');
+          await page.getByText('Pedido não confirmado.',{exact:false}).waitFor();
+          const readAttempts=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('qa-mon-attempts')||'[]'));
+          const readOrders=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('qa-mon-orders')||'[]'));
+          assert.equal((await readOrders()).length,1);
+          const original=(await readAttempts())[0];
+          await page.reload();
+          await page.getByRole('button',{name:'Retomar Divulgação semanal'}).waitFor();
+          assert.equal((await readAttempts()).length,1);
+          assert.equal(await page.locator('[data-code="vip-diamond"] button').isDisabled(),true);
+          await page.getByRole('button',{name:'Retomar Divulgação semanal'}).click();
+          assert.equal(await page.locator('#mon-subject').inputValue(),'Marca Aurora');
+          assert.equal(await page.locator('#mon-subject').evaluate(e=>e.readOnly),true);
+          assert.equal(await page.locator('[name="consent"]').isChecked(),false);
+          await page.locator('[name="consent"]').check();
+          await page.locator('#mon-submit').click();
+          await page.getByText('Pedido confirmado.',{exact:false}).waitFor();
+          const after=await readAttempts();
+          assert.equal(after.length,2);assert.deepEqual(after[1],original);
+          assert.equal((await readOrders()).length,1);
+          await page.locator('[data-code="vip-diamond"] button:not([disabled])').waitFor();
+          await submit(page,'vip-diamond');
+          await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('qa-mon-orders')||'[]').length===2);
+          assert.notEqual((await readAttempts())[2].p_request_id,original.p_request_id);
+        }finally{await page.close();}
+      });
+      await t.test('a first atomic SQL rejection allows another simulated plan, without retaining a false pending order',async()=>{
+        const page=await pwBrowser.newPage();
+        try{
+          await page.goto(url('denied'));
+          await page.locator('.mon-plan').last().waitFor();
+          await submit(page,'boost-24h');
+          await page.getByText('Para usar o Boost, entre com um perfil de criador verificado no Beta.',{exact:true}).waitFor();
+          assert.equal(await page.locator('[data-code="vip-gold"] button').isDisabled(),false);
+          await submit(page,'vip-gold');
+          await page.getByText('Pedido confirmado.',{exact:false}).waitFor();
+          assert.equal(await page.evaluate(()=>window.fixture.orders.length),1);
+        }finally{await page.close();}
+      });
+      await t.test('storage blocked before dispatch creates no simulated request',async()=>{
+        const page=await pwBrowser.newPage();
+        try{
+          await page.addInitScript(()=>{
+            const original=Storage.prototype.setItem;
+            Storage.prototype.setItem=function(k,v){
+              if(k.startsWith('69babo-beta-mon-pending:'))throw Error('storage blocked');
+              return original.call(this,k,v);
+            };
+          });
+          await page.goto(url('member'));
+          await page.locator('.mon-plan').last().waitFor();
+          await submit(page,'vip-gold');
+          await page.getByText('Não foi possível guardar a tentativa. Nenhum novo pedido foi enviado.',{exact:true}).waitFor();
+          assert.equal(await page.evaluate(()=>window.fixture.calls.filter(c=>c[0]==='beta_mon_create').length),0);
+        }finally{await page.close();}
+      });
+      await t.test('changed catalog price cannot silently turn an old attempt into a new order',async()=>{
+        const page=await pwBrowser.newPage();
+        try{
+          await page.addInitScript(()=>sessionStorage.setItem('69babo-beta-mon-pending:v1:tester',
+            JSON.stringify({id:'10000000-0000-4000-8000-000000000001',code:'vip-gold',cents:1991,subject:null})));
+          await page.goto(url('member'));
+          await page.getByText('A tentativa anterior está preservada.',{exact:false}).waitFor();
+          assert.ok(await page.locator('.mon-plan button').evaluateAll(buttons=>buttons.every(b=>b.disabled)));
+          assert.equal(await page.evaluate(()=>window.fixture.calls.filter(c=>c[0]==='beta_mon_create').length),0);
+        }finally{await page.close();}
+      });
+    }
   } finally { if(pwBrowser) await pwBrowser.close(); await new Promise(resolve=>server.close(resolve)); }
 });
