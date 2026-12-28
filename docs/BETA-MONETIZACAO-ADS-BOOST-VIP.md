@@ -60,3 +60,28 @@ O administrador com MFA pode cancelar um pedido **ainda não pago** (ação sepa
 ### Candidata complementar: sessão corrente e MFA após espera concorrente
 
 Todos os RPCs da monetização verificam se o `session_id` autenticado pertence ao usuário e ainda existe em `auth.sessions`, inclusive catálogo, histórico, benefícios e posicionamentos. Uma sessão apagada/revogada, ausente, de outra conta ou com `not_after` vencido não basta para consultar ou alterar pedidos. Na criação, após adquirir o bloqueio do comprador, a função revisita a sessão e mantém o bloqueio compartilhado da linha durante a alteração; decisões administrativas e confirmação Edge também repetem a verificação do administrador, do MFA verificado e da validade após adquirir o bloqueio do comprador. A sessão do comprador não é confundida com a sessão do moderador. Não revoga sessões existentes, não exige fator adicional de membros comuns, não altera permissões, preços, dados ou pagamentos. A proteção complementa a validação JWT do Supabase; não substitui políticas de inatividade, expiração do token, homologação física ou controles de outros módulos. Atualizar apenas `mon_api` e `mon_confirm` no Beta após testes; incluir verificação de hash e ACL anteriores. O ensaio concorrente usa PostgreSQL descartável e revoga exclusivamente a sessão fictícia criada para o teste.
+
+### Aurora Events: proteção de sessão, autorização administrativa e corrida (28/12/2026)
+
+O RPC já instalado no Beta possui implementação privada e wrapper sem privilégios
+e as duas chaves de monetização e Events são independentes. A agenda continua
+**fechada no banco Beta em uso**; nenhuma campanha, pedido, evento ou cobrança
+real é criada para verificar esta alteração. A migração incremental
+`supabase-beta-aurora-events-session-guard.sql` exige o hash e ACL observados
+no Beta, a agenda fechada e RLS/grants intactos. Não reaplicar o bootstrap
+de Events ou abrir a chave de release no banco em uso.
+
+Listagem e recuperação exigem sessão existente vinculada ao ator; para
+agendamento, cancelamento e recuperação administrativa, o servidor revalida
+sessão, fator MFA verificado e convite moderador após locks de campanha/evento
+e UUID. As linhas da sessão, fator e convite ficam protegidas durante a
+decisão; o relógio real limita a validade da campanha e a antecedência de cinco
+minutos após espera. O UUID global é serializado mesmo entre campanhas;
+repetição idêntica conserva o recibo e uso conflitante é rejeitado. Cancelar
+continua possível após revogação da campanha, com histórico preservado.
+
+Os ensaios incluem a interface, a integração existente corrigida para usar
+sessões sintéticas e concorrência de transações em PostgreSQL descartável.
+Não validam operação comercial, aparelhos físicos, transmissão pública,
+moderação de conteúdo real ou entrega de publicidade. Não alteram preços,
+benefícios, interface ou a configuração de produção.
