@@ -56,6 +56,10 @@ begin
  if not coalesce(g.enabled,false) or not beta_internal.recharge_lab_eligible(p_buyer) then raise exception using errcode='55000',message='Recharge lab unavailable';end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_buyer::text,73800));
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_operation::text,73801));
+ -- A buyer may lose the invitation/eligibility while waiting. Do not create
+ -- or return an order using the authorization observed before contention.
+ if not beta_internal.recharge_lab_eligible(p_buyer) then
+  raise exception using errcode='55000',message='Recharge lab unavailable';end if;
  select * into o from beta_internal.recharge_lab_orders where operation_id=p_operation;
  if found then
   if o.buyer_id=p_buyer and o.coins=p_coins then return o.id;end if;

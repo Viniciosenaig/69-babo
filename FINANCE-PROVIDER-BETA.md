@@ -66,3 +66,21 @@
 - `tests/beta-recharge-client-status-integration.sql`: PASS com duas contas/sessões QA, role authenticated e claims sintéticos, isolamento, preço/primeira compra, estado pendente, estorno, fechamento, sessão/convite revogados e rollback. 31 testes do beta passaram (11 novos de carteira), mais 50 testes restantes do candidato de recarga/webhook: 81/81. Workflow beta passou a incluir carteira e os testes de recarga/webhook.
 - Após rollback e verificação: portões recarga/saque fechados, recebedor ausente, zero pedidos, checkouts, créditos, notificações, testers e QA ativos; produção zero recargas, créditos, presentes e saques. Nenhum novo aviso do advisor; permanece o aviso anterior de proteção de senha vazada desabilitada.
 - Interface salva no branch beta-fechado, não publicada/testada no domínio oficial, sem demonstração em aparelho real nem compra de teste com o provedor. Ainda requer publicação/validação do preview Cloudflare, configurar origem CORS exata e credenciais de teste no servidor, autenticar vendedor/comprador, realizar testes Android/iPhone e conferir revisão de pagamentos. Não foram contratados serviços nem movimentado dinheiro real.
+
+### Reserva de recarga — revalidação após contenção (28/12/2026)
+
+A candidatura revalida convite/elegibilidade após os locks do comprador e
+operação. Tanto a reserva Checkout Pro quanto a Orders API revalidam e
+protegem a sessão existente após os locks da ordem e do checkout, antes de
+criar ou devolver uma reserva. Falha reverte qualquer ordem provisória da
+mesma transação. A conciliação test-mode independente da sessão não é
+alterada; nenhum pagamento externo é criado pelo teste.
+
+O Orders API em execução no Beta tem uma função de reserva distinta; o
+patch estreito `supabase-beta-orders-session-guard.sql` exige a assinatura,
+hash e ACL da versão observada antes de substituí-la. Não é migração completa
+do Orders API nem substitui a configuração, notificações ou status em execução.
+A fixture de CI reproduz apenas o contrato de reserva, sem segredos ou provedor.
+Validação PostgreSQL em serviço descartável: cinco suítes existentes e
+contenção real, incluindo revogação, expiração, replay e conciliação simulada.
+Nenhuma alteração de preço, regra comercial, cobrança ou produção.

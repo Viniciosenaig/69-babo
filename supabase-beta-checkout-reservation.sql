@@ -23,7 +23,7 @@ revoke all on table beta_internal.recharge_lab_checkouts from public,anon,authen
 create function beta_internal.recharge_lab_checkout_reserve(
  p_buyer uuid,p_session uuid,p_operation uuid,p_coins int,p_price_cents int,p_collector text,p_confirmed boolean
 ) returns jsonb language plpgsql security invoker set search_path='' as $$
-declare g beta_internal.recharge_lab_release%rowtype; o beta_internal.recharge_lab_orders%rowtype; c beta_internal.recharge_lab_checkouts%rowtype; oid uuid;
+declare g beta_internal.recharge_lab_release%rowtype; o beta_internal.recharge_lab_orders%rowtype; c beta_internal.recharge_lab_checkouts%rowtype; oid uuid; have_checkout boolean; session_until timestamptz;
 begin
  if p_confirmed is distinct from true or p_price_cents is null or p_price_cents<=0 or p_collector is null
  or not exists(select 1 from auth.sessions s where s.id=p_session and s.user_id=p_buyer and (s.not_after is null or s.not_after>clock_timestamp())) then
@@ -34,7 +34,16 @@ begin
  select * into strict o from beta_internal.recharge_lab_orders where id=oid for update;
  if o.price_cents is distinct from p_price_cents or o.status<>'pending' then raise exception using errcode='55000',message='Checkout lab unavailable';end if;
  select * into c from beta_internal.recharge_lab_checkouts where order_id=oid for update;
- if found then
+ have_checkout:=found;
+ -- The order/buyer/checkout locks may have delayed a valid initial request.
+ -- Revalidate and hold the buyer's actual session before creating or releasing
+ -- any checkout. Failure rolls back a newly-created order in this transaction.
+ select s.not_after into session_until from auth.sessions s
+  where s.id=p_session and s.user_id=p_buyer for share;
+ if not found or (session_until is not null and session_until<=clock_timestamp())
+ or not beta_internal.recharge_lab_eligible(p_buyer) then
+  raise exception using errcode='55000',message='Checkout lab unavailable';end if;
+ if have_checkout then
   if c.collector_id is distinct from p_collector then raise exception using errcode='55000',message='Checkout lab unavailable';end if;
   return jsonb_build_object('orderId',oid,'state',case when c.state='creating' then 'in_progress' else c.state end,'preferenceId',c.preference_id);
  end if;
