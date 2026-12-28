@@ -28,7 +28,7 @@ const plans=[
  ['boost-30d','boost','Boost 30 dias',14990,30,[]],
  ['vip-gold','vip','VIP Gold',1990,30,['Sem anúncios']],
  ['vip-diamond','vip','VIP Diamond',3990,30,['Benefícios Gold','Presentes exclusivos para compra']]
-].map(([code,kind,label,cents,duration_days,benefits])=>({code,kind,label,cents,duration_days,benefits,enabled:true}));
+].map(([code,kind,label,cents,duration_days,benefits])=>({code,kind,label,cents,duration_days,benefits,enabled:!mode.startsWith('closed')}));
 const orders=[];
 let authListener;
 window.fixture = { mode, calls, orders, signout:()=>authListener('SIGNED_OUT',null) };
@@ -40,7 +40,11 @@ window.supabase={createClient(url,key,config){
  rpc:async (name, data)=>{
   calls.push([name,data]);
   if(name==='beta_mon_catalog') return {data:plans};
-  if(name==='beta_mon_orders') return {data:orders.slice()};
+  if(name==='beta_mon_orders') {
+    if(mode==='closed') return {error:{code:'42501'}};
+    if(mode==='closed-network') return {error:{code:'503'}};
+    return {data:orders.slice()};
+  }
   if(name==='beta_mon_admin_overview') return mode==='admin'?{data:{orders:orders.slice(),totals:{vip:{paid_cents:1990}}}}:{error:{message:'denied'}};
   if(name==='beta_mon_create') {
     const p=plans.find(x=>x.code===data.p_code);
@@ -88,7 +92,16 @@ async function scenario(){
   }else{
     assert(!$('mon-content').hidden && document.querySelectorAll('.mon-plan').length===10,'catalog');
     assert(document.documentElement.scrollWidth<=innerWidth,'responsive width');
-    if(f.mode==='admin'){
+    if(f.mode.startsWith('closed')){
+      assert([...document.querySelectorAll('.mon-plan button')].every(b=>b.disabled && b.getAttribute('aria-label').includes('Indisponível no Beta')),'disabled plans labeled accurately');
+      assert($('mon-admin').hidden,'admin withheld');
+      if(f.mode==='closed') assert($('mon-history-status').textContent.includes('enquanto a monetização estiver desativada'),'closed gate explained');
+      else if(f.mode==='closed-network') assert($('mon-history-status').textContent.includes('Não foi possível atualizar'),'network error preserved');
+      else assert(!$('mon-history-status').textContent,'valid history stays available');
+      $('mon-refresh').click();
+      await wait();
+      if(f.mode==='closed') assert($('mon-history-status').textContent.includes('enquanto a monetização estiver desativada'),'refresh explains closed gate');
+    }else if(f.mode==='admin'){
       assert(!$('mon-admin').hidden,'admin shown');
       await submit('ads-week','Campanha fictícia');
       assert(!$('mon-admin-orders').querySelector('img'),'campaign rendered as text');
@@ -139,7 +152,7 @@ test('isolated Beta UI in headless Chromium: guest, member, and AAL2 admin fixtu
   let pwBrowser;
   try {
     if (usePlaywright) pwBrowser = await playwright.chromium.launch({ executablePath:browser,headless:true,args:['--no-sandbox','--disable-gpu','--no-first-run'] });
-    for(const mode of ['guest','member','admin']){
+    for(const mode of ['guest','member','admin','closed','closed-network','closed-history']){
       await t.test(mode,async()=>{
         if (pwBrowser) {
           const page = await pwBrowser.newPage({viewport:{width:360,height:760}});

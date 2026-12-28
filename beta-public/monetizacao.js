@@ -47,7 +47,7 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
   const safeConfirm = opts.confirm ?? (message => globalThis.confirm(message));
   const uuid = opts.uuid ?? (() => globalThis.crypto.randomUUID());
   let epoch = 0, member = null, selected = null, request = null, buying = false, privileged = false;
-  let ordersRound = 0, adminRound = 0, adminBusy = false;
+  let ordersRound = 0, adminRound = 0, adminBusy = false, catalogDisabled = false;
   const el = (tag, txt, cls) => {
     const node = doc.createElement(tag);
     if (typeof txt === 'string') node.textContent = txt;
@@ -108,7 +108,7 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
         const cta = el('button', p.enabled ? 'Escolher plano' : 'Indisponível no Beta');
         cta.type = 'button';
         cta.disabled = !p.enabled;
-        cta.setAttribute('aria-label', 'Escolher ' + p.label);
+        cta.setAttribute('aria-label', p.enabled ? 'Escolher ' + p.label : p.label + ' · Indisponível no Beta');
         cta.addEventListener('click', () => choose(p));
         card.append(cta);
         fragment.append(card);
@@ -171,8 +171,14 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
       if (!live(run) || round !== ordersRound) return;
       renderOrders(list(data, 'orders'));
       if (announce) notice('mon-history-status', '');
-    } catch {
-      if (live(run) && round === ordersRound && announce) notice('mon-history-status', 'Não foi possível atualizar os pedidos. Tente novamente.');
+    } catch (error) {
+      if (!live(run) || round !== ordersRound || !announce) return;
+      if (catalogDisabled && error?.code === '42501') {
+        $('mon-orders').replaceChildren();
+        notice('mon-history-status', 'Pedidos de teste indisponíveis enquanto a monetização estiver desativada.');
+      } else {
+        notice('mon-history-status', 'Não foi possível atualizar os pedidos. Tente novamente.');
+      }
     }
   }
   async function loadAdmin(run = epoch) {
@@ -267,6 +273,7 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
   function reset() {
     ++epoch;
     member = null;
+    catalogDisabled = false;
     request = null;
     buying = adminBusy = false;
     clearSelection();
@@ -294,7 +301,9 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
       if (!live(run)) return;
       const plans = list(raw, 'plans');
       titleByCode.clear();
-      plans.filter(validPlan).forEach(plan => titleByCode.set(plan.code, plan.label));
+      const validPlans = plans.filter(validPlan);
+      catalogDisabled = validPlans.length > 0 && validPlans.every(plan => !plan.enabled);
+      validPlans.forEach(plan => titleByCode.set(plan.code, plan.label));
       renderCatalog(plans);
       $('mon-content').hidden = $('mon-jumps').hidden = false;
       notice('mon-status', '');
