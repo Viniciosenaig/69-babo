@@ -156,3 +156,12 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .aurora-vip-entrance small{font-size:.78rem;color:#d6c3e8}
 @keyframes aurora-diamond-arrive{from{opacity:0;transform:translateX(-16px);box-shadow:none}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.aurora-vip-entrance{animation:none!important;transform:none!important}}
+
+/* Aurora Events: visual distinction between the promotional calendar and management. */
+.aurora-events #aurora-event-list,.aurora-events #aurora-event-managed{display:grid;gap:10px}
+.aurora-event-card{padding:14px;border-radius:16px;border:1px solid #d8ba8055;background:radial-gradient(ellipse at 100% 0,#a87ad82b,transparent 60%),#231a30;display:grid;gap:5px;overflow-wrap:anywhere}
+.aurora-event-card strong{color:#f5dfb5;font-size:1.03rem}
+.aurora-event-card p{margin:0;color:#e6d7f4;font-size:.88rem}
+.aurora-event-card small{color:#e7ca92;font-size:.78rem}
+.aurora-events #aurora-event-admin{border-top:1px solid #c7a5ee35;margin-top:16px;padding-top:12px}
+.aurora-events :is(button,select,input):focus-visible{outline:2px solid #f2d49e;outline-offset:2px}
