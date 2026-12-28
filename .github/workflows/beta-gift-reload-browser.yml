@@ -1,0 +1,38 @@
+name: Beta gift receipt reload
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['beta-public/beta-live-gifts.js', 'tests/beta-gift-reload-browser.test.cjs', '.github/workflows/beta-gift-reload-browser.yml']
+  push:
+    branches: [beta-fechado]
+    paths: ['beta-public/beta-live-gifts.js', 'tests/beta-gift-reload-browser.test.cjs', '.github/workflows/beta-gift-reload-browser.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/beta-gift-browser" --no-audit --no-fund --ignore-scripts --save-exact playwright@1.62.1
+          "$RUNNER_TEMP/beta-gift-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Validate recovery from a lost receipt in an isolated browser and localhost fixture
+        env:
+          AURORA_PLAYWRIGHT: '1'
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/beta-gift-browser/node_modules"
+          export CHROMIUM_BIN="$(node -p "require('playwright').chromium.executablePath()")"
+          test -x "$CHROMIUM_BIN"
+          node --test --test-reporter=tap tests/beta-live-gifts.test.cjs tests/beta-gift-reload-browser.test.cjs | tee gift-results.tap
+          grep -qx '# fail 0' gift-results.tap
+          grep -qx '# skipped 0' gift-results.tap
+          grep -qx '# cancelled 0' gift-results.tap
+          grep -qx '# todo 0' gift-results.tap
