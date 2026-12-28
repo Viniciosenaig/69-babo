@@ -50,7 +50,7 @@
    if(d.state==='open'){
     // The room's server-validated role identifies its only permitted sender: the guest.
     // The displayed handle is the peer returned by the room list, never user-entered markup.
-    const sender=d.role==='guest'?'Você':(/^[a-z0-9_]{3,24}$/.test(peer)?'@'+peer:'Convidado');
+    const sender=d.role==='guest'?'Você':(typeof peer==='string'&&/^[a-z0-9_]{3,24}$/.test(peer)?'@'+peer:'Convidado');
     const arrivals=[];
     for(const event of Array.isArray(d.events)?d.events:[]){
      const gift=giftById(event.gift_id);if(!gift||event.id===null||event.id===undefined)continue;
