@@ -148,9 +148,14 @@ declare a uuid:=auth.uid();
  o monetizacao_beta.mon_orders%rowtype;
  subject_ text;
  at_ timestamptz;
+ session_until timestamptz;
  result jsonb;
 begin
- if a is null or not monetizacao_beta.mon_eligible(a)
+ -- JWTs may remain cryptographically valid after logout. Require their
+ -- actual session and ownership on every member-facing RPC, even reads.
+ if a is null or not monetizacao_beta.mon_eligible(a) or not exists(
+  select 1 from auth.sessions s where s.user_id=a and s.id::text=auth.jwt()->>'session_id'
+  and (s.not_after is null or s.not_after>clock_timestamp()))
  then raise exception 'Acesso Beta indisponível' using errcode='42501'; end if;
 
  if p_action='catalog' then
@@ -197,6 +202,13 @@ begin
   if current_setting('transaction_isolation')<>'read committed' or p_request is null or p_code is null
   then raise exception 'Pedido inválido' using errcode='22023'; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(a::text,690027));
+  -- Repeat authorization after waiting for the account lock, and hold the
+  -- session row through the write. A concurrent sign-out cannot race it.
+  select s.not_after into session_until from auth.sessions s
+   where s.user_id=a and s.id::text=auth.jwt()->>'session_id' for share;
+  if not found or (session_until is not null and session_until<=clock_timestamp())
+   or not monetizacao_beta.mon_eligible(a)
+  then raise exception 'Sessão Beta indisponível' using errcode='42501'; end if;
   select * into c from monetizacao_beta.mon_catalog where code=p_code;
   if not found then raise exception 'Plano indisponível' using errcode='22023'; end if;
   if c.kind='ads' then
@@ -257,6 +269,15 @@ begin
  select x.purchaser into a from monetizacao_beta.mon_orders x where x.id=p_order;
  if not found then raise exception 'Pedido indisponível' using errcode='22023'; end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(a::text,690027));
+ -- The purchaser lock may have delayed a moderator action. Validate and
+ -- lock that moderator's own session and verified factor, not the purchaser.
+ select s.not_after into session_until from auth.sessions s
+  join auth.mfa_factors f on f.id=s.factor_id and f.user_id=s.user_id and f.status='verified'
+  where s.user_id=auth.uid() and s.id::text=auth.jwt()->>'session_id' and s.aal='aal2'
+  for share of s,f;
+ if not found or (session_until is not null and session_until<=clock_timestamp())
+ or not monetizacao_beta.mon_eligible(auth.uid()) or not monetizacao_beta.mon_admin_allowed(auth.uid())
+ then raise exception 'Administração Beta indisponível' using errcode='42501'; end if;
  select * into strict o from monetizacao_beta.mon_orders where id=p_order for update;
  if p_action='approve_campaign' then
   if o.kind='ads' and o.status='active' then return monetizacao_beta.mon_order_json(o); end if;
@@ -281,7 +302,7 @@ end$$;
 
 create function monetizacao_beta.mon_confirm(p_order uuid,p_payment_ref text,p_cents integer,p_admin uuid,p_admin_session uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare a uuid; o monetizacao_beta.mon_orders%rowtype; at_ timestamptz;
+declare a uuid; o monetizacao_beta.mon_orders%rowtype; at_ timestamptz; session_until timestamptz;
 begin
  if auth.role() is distinct from 'service_role' or not monetizacao_beta.mon_eligible(p_admin)
  or not monetizacao_beta.mon_admin_session_ok(p_admin,p_admin_session::text)
@@ -293,6 +314,15 @@ begin
  select x.purchaser into a from monetizacao_beta.mon_orders x where x.id=p_order;
  if not found then raise exception 'Pedido indisponível' using errcode='22023'; end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(a::text,690027));
+ -- The trusted Edge passes its validated moderator/session; recheck it
+ -- after lock acquisition, including just-expired or removed MFA sessions.
+ select s.not_after into session_until from auth.sessions s
+  join auth.mfa_factors f on f.id=s.factor_id and f.user_id=s.user_id and f.status='verified'
+  where s.user_id=p_admin and s.id=p_admin_session and s.aal='aal2'
+  for share of s,f;
+ if not found or (session_until is not null and session_until<=clock_timestamp())
+ or not monetizacao_beta.mon_eligible(p_admin) or not monetizacao_beta.mon_admin_session_ok(p_admin,p_admin_session::text)
+ then raise exception 'Confirmação simulada indisponível' using errcode='42501'; end if;
  select * into strict o from monetizacao_beta.mon_orders where id=p_order for update;
  if o.cents<>p_cents then raise exception 'Valor divergente' using errcode='55000'; end if;
  if o.payment_ref=p_payment_ref then return monetizacao_beta.mon_order_json(o); end if;

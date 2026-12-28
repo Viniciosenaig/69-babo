@@ -24,6 +24,7 @@ grant execute on function auth.jwt(),auth.uid(),auth.role() to anon,authenticate
 const u=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const accounts={buyer:u(1),creator:u(2),admin:u(3),outsider:u(4),other:u(5)};
 const adminClaims={aal:'aal2',session_id:u(9999)};
+const sessions={ [accounts.buyer]:u(9101),[accounts.creator]:u(9102),[accounts.admin]:u(9999),[accounts.outsider]:u(9104),[accounts.other]:u(9105) };
 const rows=[
  ['ads-week',9990,7],['ads-month',39990,30],['ads-premium',79990,30],['ads-official',149990,30],
  ['boost-24h',990,1],['boost-3d',2490,3],['boost-7d',4990,7],['boost-30d',14990,30],
@@ -35,13 +36,14 @@ const initialize=async(db)=>{
   await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,name+'@example.test']);
   await db.query('insert into beta_internal.invites values($1,$2,$3)',[name+'@example.test',name!=='outsider',name==='admin']);
   await db.query('insert into public.profiles values($1,$2)',[id,name]);
+  if(name!=='admin')await db.query("insert into auth.sessions values($1,$2,'aal1',null,now()+interval '1 hour')",[sessions[id],id]);
  }
  await db.query('insert into beta_internal.payout_lab_creators values($1,true)',[accounts.creator]);
  await db.query("insert into auth.mfa_factors values($1,$2,'verified')",[u(9998),accounts.admin]);
  await db.query("insert into auth.sessions values($1,$2,'aal2',$3,now()+interval '1 hour')",[u(9999),accounts.admin,u(9998)]);
 };
 async function as(db,role,user,extra,sql,args=[]){
- const claims={role,sub:user,...extra};
+ const claims={role,sub:user,...(user&&sessions[user]?{session_id:sessions[user]}:{}),...extra};
  await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(claims)]);
  await db.exec('set role '+role);
  try{return (await db.query(sql,args)).rows[0]?.result;}
@@ -213,6 +215,41 @@ test('distinct session UUIDs reconcile identical unpaid Ads and pending VIP/Boos
  await db.query("update monetizacao_beta.mon_orders set created_at=now()-interval '25 hours' where id=$1",[otherBuyer.id]);
  const afterExpiry=await create(db,accounts.other,'ads-week',620,'Marca Aurora');assert.notEqual(afterExpiry.id,otherBuyer.id);
  assert.equal((await db.query("select count(*)::int n from monetizacao_beta.mon_audit where order_id=$1 and action='revoke'",[first.id])).rows[0].n,1);
+});
+
+test('session validity protects catalog, orders, benefits, placements, new and repeated requests, and paid/admin decisions',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ await initialize(db);await seed(db);await db.exec('begin;'+migration+'commit');
+ await db.exec('update monetizacao_beta.mon_release set enabled=true');
+ const order=await create(db,accounts.buyer,'ads-week',701,'Marca Segurança');
+ const checks=['select public.beta_mon_catalog() result','select public.beta_mon_orders() result','select public.beta_mon_benefits() result','select public.beta_mon_placements() result'];
+ for(const session_id of [null,'invalid format',u(8888),sessions[accounts.other]]){
+  for(const sql of checks)await failure(()=>as(db,'authenticated',accounts.buyer,{session_id},sql),'42501');
+  await failure(()=>as(db,'authenticated',accounts.buyer,{session_id},'select public.beta_mon_create($1,$2,$3) result',['ads-week',u(702),'Outra Marca']),'42501');
+ }
+ await db.query('delete from auth.sessions where id=$1',[sessions[accounts.buyer]]);
+ for(const sql of checks)await failure(()=>as(db,'authenticated',accounts.buyer,{},sql),'42501');
+ await failure(()=>create(db,accounts.buyer,'ads-week',701,'Marca Segurança'),'42501');
+ await failure(()=>create(db,accounts.buyer,'ads-week',702,'Outra Marca'),'42501');
+ const secondSession=u(9201);
+ await db.query("insert into auth.sessions values($1,$2,'aal1',null,now()+interval '1 hour')",[secondSession,accounts.buyer]);
+ const prior=await as(db,'authenticated',accounts.buyer,{session_id:secondSession},'select public.beta_mon_create($1,$2,$3) result',['ads-week',u(701),'Marca Segurança']);
+ assert.deepEqual(prior,order);
+ await db.query("update auth.sessions set not_after=clock_timestamp()-interval '1 second' where id=$1",[secondSession]);
+ await failure(()=>as(db,'authenticated',accounts.buyer,{session_id:secondSession},'select public.beta_mon_orders() result'),'42501');
+ await failure(()=>as(db,'authenticated',accounts.buyer,{session_id:secondSession},'select public.beta_mon_create($1,$2,$3) result',['ads-month',u(703),'Outra Marca']),'42501');
+ // Even a still-signed AAL2 claim ceases to authorize decisions after the
+ // factor/session is removed or expired. No order status or money changes.
+ await db.query("update auth.mfa_factors set status='unverified' where id=$1",[u(9998)]);
+ await failure(()=>decide(db,order,'cancel_pending'),'42501');
+ await failure(()=>confirm(db,order,'QA-SESSIONDENY01'),'42501');
+ await db.query("update auth.mfa_factors set status='verified' where id=$1",[u(9998)]);
+ await db.query('delete from auth.sessions where id=$1',[u(9999)]);
+ await failure(()=>decide(db,order,'cancel_pending'),'42501');
+ await failure(()=>confirm(db,order,'QA-SESSIONDENY02'),'42501');
+ const counts=await db.query("select count(*)::int orders,count(*) filter (where status='pending_payment' and paid_at is null)::int pending from monetizacao_beta.mon_orders");
+ assert.deepEqual(counts.rows[0],{orders:1,pending:1});
+ assert.equal((await db.query('select count(*)::int n from monetizacao_beta.mon_audit')).rows[0].n,1);
 });
 
 test('Edge simulation drives exact Postgres settlement, eligibility and display for the three modalities',async t=>{
