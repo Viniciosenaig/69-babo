@@ -4,8 +4,15 @@
   const shelf=doc.getElementById('mon-placement'),ads=doc.getElementById('mon-ads');
   const boosts=doc.getElementById('mon-boosts'),badge=doc.getElementById('mon-badge');
   if(!shelf||!ads||!boosts||!badge)return null;
-  let revision=0, timer=null, account=null;
+  const previewButton=doc.getElementById('mon-vip-preview'),previewStage=doc.getElementById('mon-vip-stage');
+  let revision=0, timer=null, account=null, canPreview=false;
+  function clearPreview(){
+   canPreview=false;
+   if(previewButton)previewButton.hidden=true;
+   if(previewStage){previewStage.hidden=true;previewStage.replaceChildren();}
+  }
   function clear(){
+   clearPreview();
    ads.replaceChildren();boosts.replaceChildren();
    badge.hidden=true;badge.textContent='';badge.classList.remove('mon-diamond','mon-gold');shelf.hidden=true;
   }
@@ -30,6 +37,7 @@
    if(timer!==null)scheduler.clearTimeout(timer);
    timer=null;
    const run=++revision;
+   clearPreview();
    try {
     const [p,b]=await Promise.all([api.rpc('beta_mon_placements'),api.rpc('beta_mon_benefits')]);
     if(run!==revision||account!==uid)return;
@@ -42,11 +50,26 @@
      const diamond=b.data.includes('live_entrance');
      badge.textContent=diamond?'VIP Diamond':'VIP Gold';
      badge.classList.add(diamond?'mon-diamond':'mon-gold');badge.hidden=false;
+     canPreview=diamond&&!!previewButton&&!!previewStage&&!doc.hidden;
+     if(previewButton)previewButton.hidden=!canPreview;
     }
     timer=scheduler.setTimeout(()=>{clear(); if(!doc.hidden)void refresh(uid);},30000);
-   }catch{if(run===revision)clear();}
+    return canPreview;
+   }catch{if(run===revision)clear();return false;}
   }
-  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&account)void refresh(account);});
+  if(previewButton&&previewStage)previewButton.addEventListener('click',async()=>{
+   const uid=account;
+   if(!uid||!canPreview||doc.hidden)return;
+   // A new server check is required for each local preview; no event is published.
+   if(await refresh(uid)!==true||account!==uid||!canPreview||doc.hidden)return;
+   const panel=doc.createElement('div'),symbol=doc.createElement('span'),copy=doc.createElement('div');
+   const title=doc.createElement('strong'),subtitle=doc.createElement('small');
+   panel.className='aurora-vip-entrance';symbol.className='aurora-vip-symbol';symbol.textContent='◆';symbol.setAttribute('aria-hidden','true');
+   title.textContent='VIP Diamond chegou à LIVE';subtitle.textContent='Prévia local · sem transmissão';
+   copy.append(title,subtitle);panel.append(symbol,copy);previewStage.replaceChildren(panel);previewStage.hidden=false;
+  });
+  clearPreview();
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearPreview();else if(account)void refresh(account);});
   return {refresh,reset};
  }
  root.BaboBetaMonPlacement={mount};
