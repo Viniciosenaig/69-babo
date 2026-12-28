@@ -1,0 +1,41 @@
+name: Beta recharge authorization under contention
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-recharge*.sql','supabase-beta-checkout-reservation.sql','supabase-beta-orders-session-guard.sql','tests/beta-recharge*','tests/beta-checkout-reservation-integration.sql','tests/beta-orders-reserve*','.github/workflows/beta-recharge-session-db.yml']
+  push:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-recharge*.sql','supabase-beta-checkout-reservation.sql','supabase-beta-orders-session-guard.sql','tests/beta-recharge*','tests/beta-checkout-reservation-integration.sql','tests/beta-orders-reserve*','.github/workflows/beta-recharge-session-db.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-recharge-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qa-recharge-disposable-only
+          POSTGRES_DB: babo_recharge_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_recharge_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Existing sandbox mocks
+        run: node --test tests/mercadopago-checkout-beta.test.mjs tests/beta-recharge-edge.test.mjs
+      - name: Disposable PostgreSQL safety checks
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGDATABASE: babo_recharge_qa
+          PGPASSWORD: qa-recharge-disposable-only
+        run: bash tests/beta-recharge-session-concurrency.sh
