@@ -35,6 +35,23 @@
      for(const item of Array.isArray(data.campaigns)?data.campaigns.slice(0,50):[]){if(!uuid(item?.id)||typeof item.subject!=='string')continue;const opt=node('option',item.subject.slice(0,80));opt.value=item.id;$('campaign').append(opt);campaigns.add(item.id);}
      if(campaigns.has(oldCampaign))$('campaign').value=oldCampaign;
      for(const item of Array.isArray(data.managed)?data.managed.slice(0,50):[]){const row=eventRow(item,true);if(row)$('managed').append(row);}
+     // Recover a committed request even if its campaign disappeared from the available list.
+     const uncertain=pending;
+     if(uncertain){
+      try{
+       const lookup=await api.rpc('beta_aurora_events',{p_action:'lookup',p_request:uncertain.request});
+       if(token!==revision||uid!==user||pending!==uncertain)return;
+       if(!lookup.error&&lookup.data?.simulated===true){
+        if(lookup.data.found===true&&uuid(lookup.data.id)){
+         pending=null;$('title').value='';$('start').value='';
+         $('status').textContent=lookup.data.cancelled===true?'Solicitação localizada; o evento foi cancelado.':'Agendamento localizado e confirmado. Nenhum envio duplicado.';
+        }else if(lookup.data.found===false&&!campaigns.has(uncertain.order)){
+         pending=null;$('title').value='';$('start').value='';
+         $('status').textContent='Solicitação não localizada; a campanha não está mais disponível. Revise a agenda antes de novo agendamento.';
+        }
+       }
+      }catch{if(token!==revision||uid!==user)return;}
+     }
     }
     $('schedule').disabled=!allowed||campaigns.size===0||busy;
     $('section').hidden=!allowed&&!$('list').children.length;
@@ -65,7 +82,7 @@
    if(!campaigns.has(order)||title.length<3||title.length>80||!Number.isFinite(Date.parse(start))||Date.parse(start)<Date.now()+300000){$('status').textContent='Preencha campanha, título e horário futuro de Brasília.';return;}
    const key=JSON.stringify([order,title,start]);
    if(pending&&pending.key!==key){$('status').textContent='Uma solicitação aguarda confirmação. Repita os mesmos dados.';return;}
-   if(!pending)pending={key,request:scheduler.crypto.randomUUID()};
+   if(!pending)pending={key,order,request:scheduler.crypto.randomUUID()};
    return mutate('schedule',{p_order:order,p_title:title,p_start:start,p_request:pending.request});
   });
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){stop();revision++;clear();}else if(uid)void refresh(uid);});
