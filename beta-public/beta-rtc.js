@@ -49,6 +49,24 @@
   });
   return {iceServers,iceTransportPolicy:'relay',bundlePolicy:'max-bundle'};
  }
+ // Validate the selected ICE pair for the receiving media transports, not arbitrary candidates.
+ // Retain only the route classification; never store IPs or credentials.
+ function relayRoute(stats){
+  const rows=new Map(), inbound=[];
+  stats?.forEach?.((v,k)=>{rows.set(v.id||k,v);if(v.type==='inbound-rtp'&&!v.isRemote&&['audio','video'].includes(v.kind||v.mediaType)&&Number(v.bytesReceived)>0)inbound.push(v);});
+  const transports=[...rows.values()].filter(v=>v.type==='transport'&&typeof v.selectedCandidatePairId==='string');
+  const kinds=new Set(inbound.map(v=>v.kind||v.mediaType));
+  if(!kinds.has('audio')||!kinds.has('video'))return 'unknown';
+  let unknown=false;
+  for(const r of inbound){
+   const t=r.transportId?rows.get(r.transportId):transports.length===1?transports[0]:null;
+   const pair=t?.type==='transport'?rows.get(t.selectedCandidatePairId):null;
+   const local=pair?.type==='candidate-pair'&&pair.state==='succeeded'?rows.get(pair.localCandidateId):null;
+   if(local?.type!=='local-candidate'||typeof local.candidateType!=='string'){unknown=true;continue;}
+   if(local.candidateType!=='relay')return 'direct';
+  }
+  return unknown?'unknown':'relay';
+ }
  const receivedBoth=stats=>{const n=mediaBytes(stats);return n.audio>0&&n.video>0;};
  const freshBoth=(next,prior)=>next.audio>prior.audio&&next.video>prior.video;
  function createRTC(api,doc,opts={}){
@@ -194,7 +212,14 @@
    if(call.ack&&connected&&typeof p.getStats==='function'&&(!call.my_connected||(meterUI&&meter?.started&&call.peer_connected))){
     const stats=await p.getStats();if(!valid(t,id)||pc!==p)return;
     const counts=mediaBytes(stats);
-    if(!call.my_connected&&receivedBoth(stats)){lastBytes=counts;const next=await rpc('connected',id);if(valid(t,id)&&pc===p)render(next);}
+    if(!call.my_connected&&receivedBoth(stats)){
+     if(requestRelay){
+      const route=relayRoute(stats);
+      if(route==='direct'){fail(t,id,'O navegador não confirmou a rota exclusiva pelo relay. A chamada foi encerrada.');return;}
+      if(route!=='relay'){status('Recebendo mídia. Aguardando a confirmação da rota pelo relay…');return;}
+     }
+     lastBytes=counts;const next=await rpc('connected',id);if(valid(t,id)&&pc===p)render(next);
+    }
     else if(meterUI&&meter?.started&&call.my_connected&&call.peer_connected&&freshBoth(counts,lastBytes)){lastBytes=counts;const next=await rpc('meter',id);if(valid(t,id)&&pc===p)render(next);}
    }
   }
@@ -267,5 +292,5 @@
   root.addEventListener?.('pagehide',background);
   reset();return {reset,load};
  }
- if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig};else root.BaboBetaRTC={mount:createRTC};
+ if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig,relayRoute};else root.BaboBetaRTC={mount:createRTC};
 })(typeof window==='object'?window:globalThis);
