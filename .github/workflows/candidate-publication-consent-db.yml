@@ -1,0 +1,55 @@
+name: Official candidate publication participant consent
+'on':
+  pull_request:
+    branches: [release/homologacao-integrada-20261227]
+    paths: ['supabase-publication-consent-candidate.sql','tests/candidate-publication-consent-*','.github/workflows/candidate-publication-consent-db.yml']
+permissions:
+  contents: read
+jobs:
+  consent-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: babo_publication_consent_qa
+          POSTGRES_PASSWORD: disposable-publication-consent
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_publication_consent_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test existing release holds and participant consent in disposable database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: babo_publication_consent_qa
+          PGUSER: postgres
+          PGPASSWORD: disposable-publication-consent
+        run: >-
+          psql -X -v ON_ERROR_STOP=1
+          -f tests/candidate-identity-db-fixture.sql
+          -f supabase-safety-acknowledgements.sql
+          -f supabase-identity-cases.sql
+          -f supabase-age-verification.sql
+          -f supabase-identity-and-media-hold.sql
+          -f supabase-identity-content-guard.sql
+          -f supabase-identity-payout-guard.sql
+          -f supabase-identity-review-current-session-candidate.sql
+          -f tests/candidate-publication-consent-fixture.sql
+          -f supabase-publication-consent-candidate.sql
+          -f tests/candidate-publication-consent-integration.sql
+      - name: Recheck consent after concurrent session and identity revocation
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: babo_publication_consent_qa
+          PGUSER: postgres
+          PGPASSWORD: disposable-publication-consent
+        run: bash tests/candidate-publication-consent-concurrency.sh
