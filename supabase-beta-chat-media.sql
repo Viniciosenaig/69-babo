@@ -47,7 +47,10 @@ on conflict(id) do nothing;
 create or replace function beta_internal.chat_media_ready()
 returns boolean language sql stable security definer set search_path=''
 as $$ select beta_internal.chat_enabled() and beta_internal.beta_status()
- and coalesce((select enabled from beta_internal.chat_media_release where singleton),false) $$;
+ and coalesce((select enabled from beta_internal.chat_media_release where singleton),false)
+ and exists(select 1 from auth.sessions s where s.user_id=(select auth.uid())
+    and s.id::text=auth.jwt()->>'session_id'
+    and (s.not_after is null or s.not_after>statement_timestamp())) $$;
 create or replace function beta_internal.chat_media_thread_allowed(p_thread uuid)
 returns boolean language sql stable security definer set search_path=''
 as $$ select beta_internal.chat_media_ready() and exists(
@@ -58,7 +61,7 @@ create or replace function beta_internal.chat_media_upload_ok(p_path text)
 returns boolean language sql stable security definer set search_path=''
 as $$ select exists(select 1 from beta_internal.chat_media_attachments a
  where a.object_path=p_path and a.sender_id=(select auth.uid()) and a.state='reserved'
- and a.created_at>now()-interval '15 minutes' and beta_internal.chat_media_thread_allowed(a.thread_id)) $$;
+ and a.created_at>statement_timestamp()-interval '15 minutes' and beta_internal.chat_media_thread_allowed(a.thread_id)) $$;
 create or replace function beta_internal.chat_media_read_ok(p_path text)
 returns boolean language sql stable security definer set search_path=''
 as $$ select exists(select 1 from beta_internal.chat_media_attachments a where a.object_path=p_path
@@ -78,7 +81,7 @@ create policy beta_chat_media_delete on storage.objects for delete to authentica
 create or replace function beta_internal.chat_media_prepare(p_thread uuid,p_mime text,p_size integer,p_gift integer default null)
 returns jsonb language plpgsql security definer set search_path=''
 as $$
- declare actor uuid:=auth.uid(); media_id uuid:=gen_random_uuid(); extension text; media_kind text; cost integer:=0; object_name text; release_ok boolean;
+ declare actor uuid:=auth.uid(); media_id uuid:=gen_random_uuid(); extension text; media_kind text; cost integer:=0; object_name text; release_ok boolean; session_until timestamptz; at_ timestamptz;
 begin
  select enabled into release_ok from beta_internal.chat_media_release where singleton for share;
  if release_ok is distinct from true or not beta_internal.chat_media_thread_allowed(p_thread) then raise exception 'Anexos indisponíveis' using errcode='42501';end if;
@@ -91,30 +94,42 @@ begin
   if not found or cost<=0 then raise exception 'Presente inválido' using errcode='22023';end if;
  end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(actor::text,71203));
- if (select count(*) from beta_internal.chat_media_attachments where sender_id=actor and created_at>now()-interval '1 hour')>=20 then raise exception 'Limite de anexos de teste' using errcode='P0001';end if;
+ -- Recheck after competing reservations; hold the actor's current session through the write.
+ select s.not_after into session_until from auth.sessions s
+  where s.user_id=actor and s.id::text=auth.jwt()->>'session_id' for share;
+ at_:=clock_timestamp();
+ if not found or (session_until is not null and session_until<=at_) or not beta_internal.chat_media_thread_allowed(p_thread)
+  then raise exception 'Sessão de mídia indisponível' using errcode='42501';end if;
+ if (select count(*) from beta_internal.chat_media_attachments where sender_id=actor and created_at>at_-interval '1 hour')>=20 then raise exception 'Limite de anexos de teste' using errcode='P0001';end if;
  object_name:=actor::text||'/'||media_id::text||'.'||extension;
- insert into beta_internal.chat_media_attachments(id,thread_id,sender_id,kind,mime,byte_size,object_path,gift_id,gift_coins)
- values(media_id,p_thread,actor,media_kind,p_mime,p_size,object_name,p_gift,cost);
+ insert into beta_internal.chat_media_attachments(id,thread_id,sender_id,kind,mime,byte_size,object_path,gift_id,gift_coins,created_at)
+ values(media_id,p_thread,actor,media_kind,p_mime,p_size,object_name,p_gift,cost,at_);
  return jsonb_build_object('id',media_id,'path',object_name);
 end $$;
 create or replace function beta_internal.chat_media_finish(p_attachment uuid)
 returns uuid language plpgsql security definer set search_path=''
 as $$
- declare a beta_internal.chat_media_attachments%rowtype; result uuid; metadata jsonb; release_ok boolean; t public.beta_chat_threads%rowtype;
+ declare a beta_internal.chat_media_attachments%rowtype; result uuid; metadata jsonb; release_ok boolean; t public.beta_chat_threads%rowtype; session_until timestamptz; at_ timestamptz;
 begin
  select enabled into release_ok from beta_internal.chat_media_release where singleton for share;
  select * into a from beta_internal.chat_media_attachments where id=p_attachment and sender_id=auth.uid() for update;
  if not found or release_ok is distinct from true or not beta_internal.chat_media_thread_allowed(a.thread_id) then raise exception 'Anexo não autorizado' using errcode='42501';end if;
+ select * into t from public.beta_chat_threads where id=a.thread_id for share;
+ if not found or t.state<>'accepted' or not beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id)
+  then raise exception 'Conversa indisponível' using errcode='42501';end if;
+ select s.not_after into session_until from auth.sessions s
+  where s.user_id=auth.uid() and s.id::text=auth.jwt()->>'session_id' for share;
+ at_:=clock_timestamp();
+ if not found or (session_until is not null and session_until<=at_) or not beta_internal.chat_media_thread_allowed(a.thread_id)
+  then raise exception 'Sessão de mídia indisponível' using errcode='42501';end if;
  if a.state='sent' then return a.message_id;end if;
- if a.created_at<=now()-interval '15 minutes' then raise exception 'Reserva expirada' using errcode='22023';end if;
+ if a.created_at<=at_-interval '15 minutes'  then raise exception 'Reserva expirada' using errcode='22023';end if;
  select o.metadata into metadata from storage.objects o where o.bucket_id='beta-chat-media' and o.name=a.object_path;
  if not found or metadata->>'mimetype' is distinct from a.mime or coalesce(metadata->>'size','') !~ '^[0-9]+$' then raise exception 'Arquivo ausente ou inválido' using errcode='22023';end if;
  if (metadata->>'size')::numeric<>a.byte_size then raise exception 'Tamanho diferente do reservado' using errcode='22023';end if;
- select * into t from public.beta_chat_threads where id=a.thread_id for share;
- if t.state<>'accepted' or not beta_internal.chat_pair_allowed(t.requester_id,t.recipient_id) then raise exception 'Conversa indisponível' using errcode='42501';end if;
  insert into public.beta_chat_messages(thread_id,sender_id,body) values(a.thread_id,a.sender_id,
  case a.kind when 'image' then 'Foto fictícia' when 'video' then 'Vídeo fictício' else 'Áudio fictício' end) returning id into result;
- update beta_internal.chat_media_attachments set state='sent',message_id=result,sent_at=now() where id=a.id;
+ update beta_internal.chat_media_attachments set state='sent',message_id=result,sent_at=at_ where id=a.id;
  return result;
 end $$;
 create or replace function beta_internal.chat_media_list(p_thread uuid)
@@ -137,13 +152,20 @@ end $$;
 create or replace function beta_internal.chat_media_unlock(p_attachment uuid)
 returns jsonb language plpgsql security definer set search_path=''
 as $$
- declare actor uuid:=auth.uid(); a beta_internal.chat_media_attachments%rowtype; coins integer; release_ok boolean;
+ declare actor uuid:=auth.uid(); a beta_internal.chat_media_attachments%rowtype; coins integer; release_ok boolean; session_until timestamptz;
 begin
  select enabled into release_ok from beta_internal.chat_media_release where singleton for share;
  select * into a from beta_internal.chat_media_attachments where id=p_attachment for update;
  if not found or release_ok is distinct from true or a.sender_id=actor or a.state<>'sent' or a.gift_coins<=0 or not beta_internal.chat_media_thread_allowed(a.thread_id) then raise exception 'Presente não autorizado' using errcode='42501';end if;
+ -- Serialize on the wallet before rechecking the session; a logout during
+ -- the wait must not produce a debit or disclose a previous paid receipt.
+ select test_coins into coins from beta_internal.chat_media_wallets where user_id=actor for update;
+ if not found then raise exception 'Saldo de teste indisponível' using errcode='42501';end if;
+ select s.not_after into session_until from auth.sessions s
+  where s.user_id=actor and s.id::text=auth.jwt()->>'session_id' for share;
+ if not found or (session_until is not null and session_until<=clock_timestamp()) or not beta_internal.chat_media_thread_allowed(a.thread_id)
+  then raise exception 'Sessão de mídia indisponível' using errcode='42501';end if;
  if exists(select 1 from beta_internal.chat_media_unlocks u where u.attachment_id=a.id and u.payer_id=actor) then
-  select test_coins into coins from beta_internal.chat_media_wallets where user_id=actor;
   return jsonb_build_object('unlocked',true,'duplicate',true,'test_coins',coins);
  end if;
  update beta_internal.chat_media_wallets set test_coins=test_coins-a.gift_coins where user_id=actor and test_coins>=a.gift_coins returning test_coins into coins;
