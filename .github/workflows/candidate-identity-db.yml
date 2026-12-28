@@ -1,0 +1,45 @@
+name: Official candidate identity and release gates
+'on':
+  pull_request:
+    branches: [release/homologacao-integrada-20261227]
+    paths: ['supabase-identity-review-current-session-candidate.sql','tests/candidate-identity-db-*.sql','.github/workflows/candidate-identity-db.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-identity-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: babo_identity_candidate_qa
+          POSTGRES_PASSWORD: disposable-identity-candidate
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_identity_candidate_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify existing SQL and session guard in clean database, without gateway
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: babo_identity_candidate_qa
+          PGUSER: postgres
+          PGPASSWORD: disposable-identity-candidate
+        run: >-
+          psql -X -v ON_ERROR_STOP=1
+          -f tests/candidate-identity-db-fixture.sql
+          -f supabase-safety-acknowledgements.sql
+          -f supabase-identity-cases.sql
+          -f supabase-age-verification.sql
+          -f supabase-identity-and-media-hold.sql
+          -f supabase-identity-content-guard.sql
+          -f supabase-identity-payout-guard.sql
+          -f supabase-identity-review-current-session-candidate.sql
+          -f tests/candidate-identity-db-integration.sql
