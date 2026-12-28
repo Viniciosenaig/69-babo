@@ -54,6 +54,7 @@
  function createRTC(api,doc,opts={}){
   const prefix=opts.prefix||'rtc-',syntheticOnly=opts.syntheticOnly===true,meterUI=syntheticOnly&&opts.meterEnabled===true,hardwareMixed=opts.hardwareMixed===true,hardwarePair=opts.hardwarePair===true,hardwareTest=hardwareMixed||hardwarePair,cameraOnly=hardwarePair||(hardwareMixed&&opts.cameraOnly===true);
   const $=id=>doc.getElementById(prefix+id),panel=$('panel'),local=$('local'),remote=$('remote');
+  const collabButton=prefix==='rtc-'&&!hardwareTest&&!syntheticOnly?$('collab'):null,collabNote=collabButton?$('collab-note'):null;
   const actions=['request','accept','decline','cancel','end','camera','sample','mute','pause','listen','refresh',...(meterUI?['request-paid']:[])];
   const sched=opts.scheduler||{set:(f,n)=>setTimeout(f,n),clear:id=>clearTimeout(id)};
   const requestRelay=hardwarePair&&typeof opts.requestRelay==='function'?opts.requestRelay:null;
@@ -63,6 +64,20 @@
   const waitICE=opts.gather||gather;
   const now=opts.now||(()=>Date.now());
   let thread=null,call=null,generation=0,timer=null,cancelNegotiation=null,lastFailure=null,busy=false,pc=null,media=null,remoteStream=null,negotiatedAt=0,appliedAnswer=false,appliedOffer=false,mode=null,gettingMedia=false,meter=null,meterGate=false,meterBalance=0,lastBytes={audio:0,video:0};
+  let collaborative=false;
+  function collabReady(){
+   const tracks=remoteStream?.getTracks?.()||[];
+   return !!collabButton&&!!media&&!meter&&!doc.hidden&&$('consent').checked&&call?.state==='accepted'&&call.my_connected&&call.peer_connected&&tracks.some(t=>t.kind==='audio'&&t.readyState!=='ended')&&tracks.some(t=>t.kind==='video'&&t.readyState!=='ended');
+  }
+  function setCollab(active){
+   collaborative=active===true&&collabReady();
+   if(!collabButton)return;
+   $('stage').setAttribute?.('data-collaborative',String(collaborative));
+   collabButton.setAttribute?.('aria-pressed',String(collaborative));
+   collabButton.textContent=collaborative?'Voltar à chamada':'Visual colaborativo';
+   collabButton.hidden=!collabReady();if(collabNote)collabNote.hidden=!collaborative;
+  }
+  function syncCollab(){setCollab(collaborative);}
   const valid=(t,id)=>generation===t&&!!thread&&(!id||call?.id===id);
   const status=s=>{$('status').textContent=s;};
   const clearTimer=()=>{if(timer!==null)sched.clear(timer);timer=null;};
@@ -76,7 +91,7 @@
    if(p){p.ontrack=null;p.onconnectionstatechange=null;p.oniceconnectionstatechange=null;try{p.close();}catch{}}
    try{m?.cleanup?.();}catch{}stopStream(m?.stream);stopStream(remoteStream);remoteStream=null;
    local.srcObject=null;remote.srcObject=null;if(hardwareTest)remote.muted=true;local.hidden=true;remote.hidden=true;$('stage').hidden=true;
-   $('mute').textContent='Silenciar mic/áudio';$('pause').textContent='Pausar vídeo';
+   setCollab(false);$('mute').textContent='Silenciar mic/áudio';$('pause').textContent='Pausar vídeo';
   }
   function reset(){
    const oldThread=thread,oldId=call?.id,hadMedia=!!media||!!pc||gettingMedia;generation++;clearTimer();thread=null;call=null;lastFailure=null;busy=false;gettingMedia=false;
@@ -90,7 +105,7 @@
    if(call&&['pending','accepted'].includes(call.state)&&(!c||!['pending','accepted'].includes(c.state)))$('consent').checked=false;
    if(c&&lastFailure&&c.id!==lastFailure.id)lastFailure=null;
    call=c;meter=result.meter?.paid===true?result.meter:null;meterGate=result.meter_enabled===true;meterBalance=Number.isInteger(result.meter_balance)?result.meter_balance:0;
-   panel.hidden=false;hideAll();
+   panel.hidden=false;hideAll();syncCollab();
    if(meterUI){
     $('meter').hidden=!meterGate&&!meter;
     const parts=['Saldo de teste: '+meterBalance+' moedas disponíveis.'];
@@ -139,7 +154,7 @@
   }
   function attachPeer(t,id,config=CONFIG){
    const p=makePeer(config);pc=p;remoteStream=makeRemote();for(const track of media.stream.getTracks())p.addTrack(track,media.stream);
-   p.ontrack=e=>{if(!valid(t,id)||pc!==p)return;const track=e.track;if(!remoteStream.getTracks().some(x=>x.id===track.id))remoteStream.addTrack(track);remote.srcObject=remoteStream;remote.hidden=false;$('listen').hidden=false;try{remote.play()?.catch(()=>{});}catch{}};
+   p.ontrack=e=>{if(!valid(t,id)||pc!==p)return;const track=e.track;if(!remoteStream.getTracks().some(x=>x.id===track.id))remoteStream.addTrack(track);remote.srcObject=remoteStream;remote.hidden=false;$('listen').hidden=false;syncCollab();try{remote.play()?.catch(()=>{});}catch{}};
    const changed=()=>{if(!valid(t,id)||pc!==p)return;const state=p.connectionState||p.iceConnectionState;if(state==='failed'||state==='disconnected'||state==='closed')fail(t,id,requestRelay?'A conexão por relay terminou. Faça um novo teste.':'A conexão direta terminou. Faça um novo teste na mesma rede ou em outro navegador.');};
    p.onconnectionstatechange=changed;p.oniceconnectionstatechange=changed;
    return p;
@@ -243,6 +258,7 @@
   for(const name of ['camera','sample'])$(name).addEventListener('click',()=>{if(!$(name).hidden)return start(name);});
   $('mute').addEventListener('click',()=>{if(!media)return;const tracks=media.stream.getAudioTracks();const enable=tracks.every(x=>!x.enabled);for(const x of tracks)x.enabled=enable;$('mute').textContent=enable?'Silenciar mic/áudio':'Ativar mic/áudio';});
   $('pause').addEventListener('click',()=>{if(!media)return;const tracks=media.stream.getVideoTracks();const enable=tracks.every(x=>!x.enabled);for(const x of tracks)x.enabled=enable;$('pause').textContent=enable?'Pausar vídeo':'Retomar vídeo';});
+  if(collabButton){collabButton.addEventListener('click',()=>{if(collabReady())setCollab(!collaborative);else setCollab(false);});$('consent').addEventListener('change',syncCollab);}
   $('listen').addEventListener('click',async()=>{if(!remote.srcObject)return;remote.muted=false;try{await remote.play();}catch{status('Toque novamente para iniciar a reprodução.');}});
   function background(){
    clearTimer();if(media||pc||gettingMedia){const oldThread=thread,oldId=call?.id;generation++;busy=false;gettingMedia=false;stopLocal();call=null;hideAll();disable(false);status('A transmissão foi interrompida ao sair da tela. Atualize para começar de novo.');bestEnd(oldThread,oldId);}
