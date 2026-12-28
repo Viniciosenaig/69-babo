@@ -165,3 +165,13 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 .aurora-event-card small{color:#e7ca92;font-size:.78rem}
 .aurora-events #aurora-event-admin{border-top:1px solid #c7a5ee35;margin-top:16px;padding-top:12px}
 .aurora-events :is(button,select,input):focus-visible{outline:2px solid #f2d49e;outline-offset:2px}
+
+/* Aurora Together: just a local presentation of the two authorized call streams. */
+.rtc-stage[data-collaborative="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;aspect-ratio:16/9;min-height:0;background:#120e1c;border-color:#c7a8ff75}
+.rtc-stage[data-collaborative="true"] :is(.rtc-local,.rtc-remote){position:relative;inset:auto;width:100%;max-width:none;min-width:0;aspect-ratio:auto;height:100%;overflow:hidden;border:1px solid #d2b1fb70;border-radius:12px;background:#090711;display:grid;place-items:center}
+.rtc-stage[data-collaborative="true"] .rtc-local video,.rtc-stage[data-collaborative="true"] .rtc-remote video{width:100%;height:100%;object-fit:contain;min-height:0}
+.rtc-stage[data-collaborative="true"] :is(.rtc-local,.rtc-remote) span{color:#ffe4ae;background:#130e20dc;border:1px solid #e5c17b55;max-width:calc(100% - 14px);overflow-wrap:anywhere}
+.rtc-collab-note{font-size:.82rem;color:#f0dbb4;background:#34253d;border:1px solid #d8b57b50;border-radius:12px;padding:9px 12px}
+#rtc-collab[aria-pressed="true"]{border-color:#e8c787;background:#50354e;color:#ffe0a1}
+#rtc-collab:focus-visible{outline:2px solid #f2d49e;outline-offset:2px}
+@media(max-width:420px){.rtc-stage[data-collaborative="true"]{aspect-ratio:4/3;gap:5px;padding:5px}.rtc-stage[data-collaborative="true"] :is(.rtc-local,.rtc-remote){border-radius:9px}}
