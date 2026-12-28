@@ -64,6 +64,12 @@ begin
      where y.cancelled_at is null and y.ends_at>now() order by y.starts_at limit 50) q),'[]'::jsonb) else '[]'::jsonb end);
  end if;
  if not admin_ok then raise exception 'Ação administrativa indisponível' using errcode='42501'; end if;
+ if p_action='lookup' then
+  if p_request is null then raise exception 'Solicitação inválida' using errcode='22023'; end if;
+  select * into e from monetizacao_beta.events where request_id=p_request and created_by=actor;
+  if not found then return jsonb_build_object('found',false,'simulated',true); end if;
+  return jsonb_build_object('found',true,'id',e.id,'cancelled',(e.cancelled_at is not null),'simulated',true);
+ end if;
  if p_action='schedule' then
   if p_order is null or p_request is null or p_start is null or title_ is null
    or char_length(title_) not between 3 and 80 or title_ !~ '^[[:alnum:]À-ÿ][[:alnum:]À-ÿ .&,!()_-]*$'
