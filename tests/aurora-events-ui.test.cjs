@@ -8,7 +8,7 @@ function fixture(){
  const state={allowed:false,denied:false,fail:false,events:[],managed:[]};
  const doc={getElementById:el,createElement:()=>new El(),hidden:false,addEventListener:(k,f)=>listeners[k]=f};
  const campaign={id:ids.campaign,subject:'Marca Teste',ends_at:'2099-06-01'};
- const api={rpc:async(name,a)=>{assert.equal(name,'beta_aurora_events');calls.push(a);if(state.denied)return{error:'denied'};if(a.p_action==='list')return {data:{can_manage:state.allowed,events:state.events,campaigns:state.allowed?[campaign]:[],managed:state.managed}};if(state.fail)return{error:'unconfirmed'};return{data:{id:ids.event,simulated:true}};}};
+ const api={rpc:async(name,a)=>{assert.equal(name,'beta_aurora_events');calls.push(a);if(state.denied)return{error:'denied'};if(a.p_action==='list')return {data:{can_manage:state.allowed,events:state.events,campaigns:state.allowed&&!state.campaignUnavailable?[campaign]:[],managed:state.managed}};if(a.p_action==='lookup')return{data:{simulated:true,found:!!state.found,id:state.found?ids.event:undefined,cancelled:!!state.cancelled}};if(state.fail){if(state.commitOnFail){state.found=true;state.campaignUnavailable=true;}return{error:'unconfirmed'};}return{data:{id:ids.event,simulated:true}};}};
  let timer;
  const scheduler={setTimeout(fn){timer=fn;return 1;},clearTimeout(){timer=null;},crypto:{randomUUID:()=>ids.request}};
  const m=mount(api,doc,scheduler);const $=id=>el('aurora-event-'+id);
@@ -42,4 +42,22 @@ test('admin cancellation is confined to returned managed event; reset clears all
 test('late response after logout and invalid event do not expose data',async()=>{
  const f=fixture();f.state.events=[{...item,id:'bad'}];await f.m.refresh('a');assert.equal(f.$('section').hidden,true);
  f.state.events=[item];const p=f.m.refresh('a');f.m.reset();await p;assert.equal(f.$('section').hidden,true);
+});
+
+test('lost confirmation recovers an already committed event even after its campaign leaves the available list',async()=>{
+ const f=fixture();f.state.allowed=true;await f.m.refresh('a');
+ f.$('campaign').value=ids.campaign;f.$('title').value='Ensaio Aurora';f.$('start').value='2099-01-01T19:00';
+ f.state.fail=true;f.state.commitOnFail=true;await submit(f);
+ assert.equal(f.calls.filter(x=>x.p_action==='schedule').length,1);
+ assert.equal(f.calls.find(x=>x.p_action==='lookup').p_request,ids.request);
+ assert.match(f.$('status').textContent,/localizado e confirmado/);
+ assert.equal(f.$('title').value,'');
+ assert.equal(f.$('schedule').disabled,true);
+});
+test('recovery reports a cancelled event without scheduling it again',async()=>{
+ const f=fixture();f.state.allowed=true;await f.m.refresh('a');
+ f.$('campaign').value=ids.campaign;f.$('title').value='Ensaio Aurora';f.$('start').value='2099-01-01T19:00';
+ f.state.fail=true;f.state.commitOnFail=true;f.state.cancelled=true;await submit(f);
+ assert.match(f.$('status').textContent,/foi cancelado/);
+ assert.equal(f.calls.filter(x=>x.p_action==='schedule').length,1);
 });
