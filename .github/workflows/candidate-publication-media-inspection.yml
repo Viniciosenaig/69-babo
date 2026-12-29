@@ -5,8 +5,10 @@ on:
     paths:
       - server/publication-media-inspector.mjs
       - server/publication-media-registration.mjs
+      - server/publication-inspection-db-writer.mjs
       - tests/publication-media-inspector.test.mjs
       - tests/publication-media-registration.test.mjs
+      - tests/publication-inspection-db-writer.test.mjs
       - .github/workflows/candidate-publication-media-inspection.yml
 permissions:
   contents: read
@@ -23,4 +25,4 @@ jobs:
           node-version: 22
       - run: |
           grep -Fx 'server/**' .assetsignore
-          node --test tests/publication-media-inspector.test.mjs tests/publication-media-registration.test.mjs
+          node --test tests/publication-media-inspector.test.mjs tests/publication-media-registration.test.mjs tests/publication-inspection-db-writer.test.mjs
