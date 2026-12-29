@@ -2,13 +2,13 @@ name: Official candidate publication participant consent
 'on':
   pull_request:
     branches: [release/homologacao-integrada-20261227]
-    paths: ['supabase-publication-consent-candidate.sql','tests/candidate-publication-consent-*','.github/workflows/candidate-publication-consent-db.yml']
+    paths: ['supabase-publication-consent-candidate.sql','tests/candidate-publication-consent-*','server/publication-inspection-db-writer.mjs','tests/publication-inspection-db-writer-pg.test.mjs','.github/workflows/candidate-publication-consent-db.yml']
 permissions:
   contents: read
 jobs:
   consent-rehearsal:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     services:
       postgres:
         image: postgres:17
@@ -54,6 +54,19 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: disposable-publication-consent
         run: bash tests/candidate-publication-consent-inspection-concurrency.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rehearse private writer using real PostgreSQL driver
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: babo_publication_consent_qa
+          PGUSER: postgres
+          PGPASSWORD: disposable-publication-consent
+        run: |
+          npm install --no-save --ignore-scripts --package-lock=false pg@8.16.3
+          node --test tests/publication-inspection-db-writer-pg.test.mjs
       - name: Recheck consent after concurrent session and identity revocation
         env:
           PGHOST: 127.0.0.1
