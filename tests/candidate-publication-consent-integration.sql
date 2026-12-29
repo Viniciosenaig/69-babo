@@ -4,14 +4,14 @@ begin;
 do $$declare r text;t text;p text;begin
  if babo_internal.publication_consent_eligible('70000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','public_preview') then raise exception 'Closed gate grants eligibility';end if;
  foreach r in array array['anon','authenticated','service_role'] loop
-  foreach t in array array['publication_consent_release','publication_consent_assets','publication_participant_manifest','publication_participant_consents'] loop
+  foreach t in array array['publication_inspection_release','publication_inspection_proofs','publication_consent_release','publication_consent_assets','publication_participant_manifest','publication_participant_consents'] loop
    foreach p in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','TRIGGER'] loop
     if has_table_privilege(r,'babo_internal.'||t,p) then raise exception 'Unexpected registry grant % % %',r,t,p;end if;
    end loop;
   end loop;
   if has_function_privilege(r,'babo_internal.publication_consent_eligible(uuid,uuid,text)','execute') then raise exception 'Eligibility exposed';end if;
  end loop;
- if (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='babo_internal' and c.relname in ('publication_consent_release','publication_consent_assets','publication_participant_manifest','publication_participant_consents') and c.relrowsecurity and c.relforcerowsecurity)<>4 then raise exception 'Private RLS not forced';end if;
+ if (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='babo_internal' and c.relname in ('publication_inspection_release','publication_inspection_proofs','publication_consent_release','publication_consent_assets','publication_participant_manifest','publication_participant_consents') and c.relrowsecurity and c.relforcerowsecurity)<>6 then raise exception 'Private RLS not forced';end if;
 end$$;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal1","session_id":"30000000-0000-4000-8000-000000000003"}',true);
