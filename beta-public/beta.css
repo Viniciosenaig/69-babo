@@ -175,3 +175,32 @@ li,code,article{overflow-wrap:anywhere}.post-item{border-top:1px solid #d4a1dc38
 #rtc-collab[aria-pressed="true"]{border-color:#e8c787;background:#50354e;color:#ffe0a1}
 #rtc-collab:focus-visible{outline:2px solid #f2d49e;outline-offset:2px}
 @media(max-width:420px){.rtc-stage[data-collaborative="true"]{aspect-ratio:4/3;gap:5px;padding:5px}.rtc-stage[data-collaborative="true"] :is(.rtc-local,.rtc-remote){border-radius:9px}}
+
+/* Aurora: mobile navigation, chat search, clear commercial disclosure and compact effects. */
+.aurora-skip{position:fixed;top:.5rem;left:.5rem;z-index:30;transform:translateY(-180%);padding:12px 16px;background:#281c39;color:#ffe5b3;border-radius:12px;font-weight:750}
+.aurora-skip:focus{transform:none}
+#beta-main{scroll-margin-top:160px}
+#member-panel :is(h2[id],section[id]){scroll-margin-top:155px}
+#member-panel :is(button,input,textarea,select,a):focus-visible,#chat-messages:focus-visible{outline:2px solid #f2d49e;outline-offset:3px}
+.chat-search{margin-top:14px;font-size:.88rem;color:#edddf8}
+.chat-search input{background:#20182c;border:1px solid #b28dcb66;border-radius:13px;color:#fff}
+.chat-filter-status{font-size:.82rem;color:#d9c8e6;margin:6px 0}
+.chat-time{display:block;color:#e1cbea;font-size:.72rem;line-height:1.4;margin-top:4px}
+.beta-chat #chat-messages{overscroll-behavior:contain;scrollbar-width:thin;max-height:min(55vh,30rem)}
+.beta-chat .chat-top h3{flex:1 1 8rem;min-width:0}
+.mon-placement-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}
+.mon-placement-list .mon-paid-label{grid-column:1/-1;color:#f5dca4}
+.mon-placement-list .mon-validity{grid-column:1/-1;color:#dac9e9;font-size:.77rem;font-variant-numeric:tabular-nums}
+.beta-live-lab .lab-tier-imperial{animation:aurora-gift-imperial .58s ease-out both}
+.beta-live-lab .lab-tier-supreme{animation:aurora-gift-supreme .76s cubic-bezier(.22,.75,.3,1) both}
+@keyframes aurora-gift-imperial{from{opacity:.25;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes aurora-gift-supreme{from{opacity:.2;transform:translateY(10px) scale(.95)}65%{opacity:1;transform:translateY(0) scale(1.015)}to{opacity:1;transform:none}}
+@media(max-width:700px){
+ #member-panel :is(h2[id],section[id]),#beta-main{scroll-margin-top:190px}
+ .beta-chat #chat-messages{max-height:min(48vh,25rem)}
+ .mon-placement-list li{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ .beta-live-lab .lab-celebration,.aurora-vip-entrance{animation:none!important;transform:none!important}
+}

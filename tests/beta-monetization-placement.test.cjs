@@ -34,3 +34,26 @@ test('failed and late authorizations never render stale status',async()=>{
  const b=harness({beta_mon_placements:placements,beta_mon_benefits:{error:true}});
  await b.store.refresh('a');assert.equal(b.nodes['mon-placement'].hidden,true);
 });
+
+test('placements disclose sponsorship and real server validity and schedule the earliest expiry',async()=>{
+ const stamp=Date.parse('2026-12-29T12:00:00Z');
+ let now=stamp,timer,delay,cleared=0,blocked=false;
+ class Clock extends Date{static now(){return now;}}
+ const nodes=Object.fromEntries(['mon-placement','mon-ads','mon-boosts','mon-badge'].map(k=>[k,new El()]));
+ const events={};const doc={getElementById:k=>nodes[k],createElement:()=>new El(),addEventListener:(k,fn)=>events[k]=fn,hidden:false};
+ const ctx=vm.createContext({Date:Clock});vm.runInContext(code,ctx);
+ const api={rpc:async name=>{
+  if(blocked)throw Error('offline');
+  return name==='beta_mon_benefits'?{data:[]}:{data:{ads:[{subject:'Marca',ends_at:new Date(stamp+1000).toISOString()}],boosts:[{subject:'@criador',ends_at:new Date(stamp+40000).toISOString()}]}};
+ }};
+ const instance=ctx.BaboBetaMonPlacement.mount(api,doc,{setTimeout(fn,ms){timer=fn;delay=ms;return 1;},clearTimeout(){timer=null;cleared++;}});
+ await instance.refresh('a');
+ assert.equal(delay,1000);
+ assert.match(nodes['mon-ads'].children[0].children[2].textContent,/09:00.*Brasília/);
+ assert.equal(nodes['mon-boosts'].children[0].children[2].textContent,'Destaque patrocinado');
+ now+=1000;timer();await new Promise(r=>setImmediate(r));
+ assert.equal(nodes['mon-ads'].children.length,0);assert.equal(nodes['mon-boosts'].children.length,1);
+ doc.hidden=true;events.visibilitychange();assert.equal(nodes['mon-placement'].hidden,true);assert(cleared>0);
+ blocked=true;doc.hidden=false;events.visibilitychange();await new Promise(r=>setImmediate(r));
+ assert.equal(nodes['mon-placement'].hidden,true);
+});

@@ -7,7 +7,7 @@ const states = Object.freeze({
   expired: 'Vencido', revoked: 'Revogado',
 });
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
 function money(cents) {
   return Number.isSafeInteger(Number(cents)) && cents !== null && cents !== '' ? brl.format(Number(cents) / 100) : '—';
@@ -211,7 +211,7 @@ export function mountBetaMonetization(api, doc = document, opts = {}) {
       name.append(status);
       row.append(name, el('p', money(item.cents) + ' · #' + item.id.slice(0, 8)));
       if (typeof item.subject === 'string' && item.subject.trim()) row.append(el('p', item.subject));
-      if (item.starts_at || item.ends_at) row.append(el('p', 'Validade: ' + day(item.starts_at) + ' a ' + day(item.ends_at)));
+      if (item.starts_at || item.ends_at) row.append(el('p', 'Validade (Brasília): ' + day(item.starts_at) + ' a ' + day(item.ends_at)));
       if (admin) {
         const actions = el('div', null, 'mon-actions');
         if (item.status === 'pending_payment') {
