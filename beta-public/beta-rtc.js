@@ -3,6 +3,9 @@
  const STATES=new Set(['pending','accepted','ended','declined','cancelled','expired']);
  // The server closes an inactive ready participant after 20s; keep any single negotiation cycle bounded below it.
  const NEGOTIATION_DEADLINE_MS=14000;
+ // A short grace for an already connected FREE private call, not ICE restart.
+ // The browser never reopens devices or negotiates a new route on recovery.
+ const RECOVERY_GRACE_MS=8000;
  const CONFIG={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
  // Only lower initial camera constraints when the browser itself reports slow
  // connectivity or data saving. Hardware homologation retains the original
@@ -89,10 +92,49 @@
   const waitICE=opts.gather||gather;
   const now=opts.now||(()=>Date.now());
   let thread=null,call=null,generation=0,timer=null,cancelNegotiation=null,lastFailure=null,busy=false,pc=null,media=null,remoteStream=null,negotiatedAt=0,appliedAnswer=false,appliedOffer=false,mode=null,gettingMedia=false,meter=null,meterGate=false,meterBalance=0,lastBytes={audio:0,video:0};
-  let collaborative=false;
+  let collaborative=false,recovery=null;
+  function abandonRecovery(){
+   if(!recovery)return;
+   const pending=recovery;recovery=null;sched.clear(pending.timer);
+  }
+  function transportState(p){
+   const c=p.connectionState,i=p.iceConnectionState;
+   if(['failed','closed'].includes(c)||['failed','closed'].includes(i))return 'dead';
+   if(c==='disconnected'||i==='disconnected')return 'interrupted';
+   if((c==='connected'||c===undefined)&& (i===undefined||['connected','completed'].includes(i))&&(c==='connected'||['connected','completed'].includes(i)))return 'connected';
+   return 'waiting';
+  }
+  function freeRecoveryAllowed(id,p){
+   return pc===p&&!!media&&call?.id===id&&call.state==='accepted'&&call.ack&&call.my_ready&&call.peer_ready&&call.my_connected&&call.peer_connected&&
+     !hardwareTest&&!syntheticOnly&&!meter&&!requestRelay&&doc.hidden!==true&&$('consent').checked===true&&
+     media.stream.getTracks().length>0&&media.stream.getTracks().every(track=>track.readyState!=='ended');
+  }
+  function recoveryMessage(){status('Conexão temporariamente interrompida. Câmera e microfone pausados; verificando a mesma chamada…');}
+  function beginRecovery(t,id,p){
+   if(recovery){if(recovery.reconnected){recovery.reconnected=false;recovery.round++;}return;}
+   if(!freeRecoveryAllowed(id,p)){fail(t,id,'A conexão direta terminou. Faça um novo teste na mesma rede ou em outro navegador.');return;}
+   const previous=media.stream.getTracks().map(track=>[track,track.enabled===true]);
+   // Stop outgoing media immediately. Only exact tracks already explicitly
+   // enabled can be restored, after a fresh successful server state check.
+   for(const [track] of previous)track.enabled=false;
+   const attempt={id,p,previous,timer:null,round:0,reconnected:false};
+   recovery=attempt;setCollab(false);$('mute').hidden=true;$('pause').hidden=true;$('listen').hidden=true;
+   recoveryMessage();
+   attempt.timer=sched.set(()=>{
+    if(recovery===attempt&&valid(t,id))fail(t,id,'Não foi possível recuperar a chamada com segurança. Inicie um novo teste.');
+   },RECOVERY_GRACE_MS);
+  }
+  function finishRecovery(snapshot,t){
+   const attempt=snapshot?.attempt;
+   if(!attempt||recovery!==attempt||attempt.round!==snapshot.round||!attempt.reconnected||!valid(t,attempt.id)||transportState(attempt.p)!=='connected')return;
+   if(!freeRecoveryAllowed(attempt.id,attempt.p)){fail(t,attempt.id,'A autorização da chamada mudou. Inicie um novo teste.');return;}
+   abandonRecovery();
+   for(const [track,enabled] of attempt.previous)if(track.readyState!=='ended')track.enabled=enabled;
+   render({call,meter,meter_enabled:meterGate,meter_balance:meterBalance});
+  }
   function collabReady(){
    const tracks=remoteStream?.getTracks?.()||[];
-   return !!collabButton&&!!media&&!meter&&!doc.hidden&&$('consent').checked&&call?.state==='accepted'&&call.my_connected&&call.peer_connected&&tracks.some(t=>t.kind==='audio'&&t.readyState!=='ended')&&tracks.some(t=>t.kind==='video'&&t.readyState!=='ended');
+   return !!collabButton&&!!media&&!meter&&!recovery&&!doc.hidden&&$('consent').checked&&call?.state==='accepted'&&call.my_connected&&call.peer_connected&&tracks.some(t=>t.kind==='audio'&&t.readyState!=='ended')&&tracks.some(t=>t.kind==='video'&&t.readyState!=='ended');
   }
   function setCollab(active){
    collaborative=active===true&&collabReady();
@@ -111,7 +153,7 @@
   const disable=x=>{for(const id of actions)$(id).disabled=x||(syntheticOnly&&id==='camera')||(cameraOnly&&id==='sample')||(id==='request-paid'&&(!meterGate||meterBalance<60)); $('consent').disabled=x;};
   const bestEnd=(tid,id)=>{if(tid&&id)rpc('end',id,null,tid).catch(()=>{});};
   function stopLocal(){
-   cancelNegotiation?.();cancelNegotiation=null;
+   abandonRecovery();cancelNegotiation?.();cancelNegotiation=null;
    const p=pc,m=media;pc=null;media=null;mode=null;negotiatedAt=0;appliedAnswer=false;appliedOffer=false;lastBytes={audio:0,video:0};
    if(p){p.ontrack=null;p.onconnectionstatechange=null;p.oniceconnectionstatechange=null;try{p.close();}catch{}}
    try{m?.cleanup?.();}catch{}stopStream(m?.stream);stopStream(remoteStream);remoteStream=null;
@@ -164,6 +206,10 @@
    }
    $('stage').hidden=false;local.hidden=false;remote.hidden=!remoteStream?.getTracks?.().length;
    $('mute').hidden=false;$('pause').hidden=false;$('listen').hidden=remote.hidden;
+   if(recovery){
+    if(!freeRecoveryAllowed(c.id,recovery.p)){fail(generation,c.id,'A autorização da chamada mudou. Inicie um novo teste.');return;}
+    $('mute').hidden=true;$('pause').hidden=true;$('listen').hidden=true;recoveryMessage();return;
+   }
    if(c.my_connected&&c.peer_connected)status(requestRelay?'Transmissão por relay confirmada nos dois perfis (relato dos navegadores).':'Transmissão confirmada nos dois perfis (relato dos navegadores).');
    else if(c.my_connected)status('Recebendo áudio e vídeo. Aguardando confirmação do outro perfil.');
    else if(c.peer_ready)status(requestRelay?'Conectando áudio e vídeo pelo relay de teste…':'Conectando áudio e vídeo diretamente…');
@@ -175,12 +221,23 @@
   }
   function fail(t,id,message){
    if(!valid(t,id))return;
-   const tid=thread;lastFailure={id,message};stopLocal();call=null;hideAll();status(message);bestEnd(tid,id);
+   const tid=thread;lastFailure={id,message};generation++;clearTimer();busy=false;gettingMedia=false;stopLocal();call=null;hideAll();disable(false);$('consent').checked=false;status(message);bestEnd(tid,id);schedule(generation);
   }
   function attachPeer(t,id,config=CONFIG){
    const p=makePeer(config);pc=p;remoteStream=makeRemote();for(const track of media.stream.getTracks())p.addTrack(track,media.stream);
-   p.ontrack=e=>{if(!valid(t,id)||pc!==p)return;const track=e.track;if(!remoteStream.getTracks().some(x=>x.id===track.id))remoteStream.addTrack(track);remote.srcObject=remoteStream;remote.hidden=false;$('listen').hidden=false;syncCollab();try{remote.play()?.catch(()=>{});}catch{}};
-   const changed=()=>{if(!valid(t,id)||pc!==p)return;const state=p.connectionState||p.iceConnectionState;if(state==='failed'||state==='disconnected'||state==='closed')fail(t,id,requestRelay?'A conexão por relay terminou. Faça um novo teste.':'A conexão direta terminou. Faça um novo teste na mesma rede ou em outro navegador.');};
+   p.ontrack=e=>{if(!valid(t,id)||pc!==p)return;const track=e.track;if(!remoteStream.getTracks().some(x=>x.id===track.id))remoteStream.addTrack(track);remote.srcObject=remoteStream;remote.hidden=false;$('listen').hidden=!!recovery;syncCollab();try{remote.play()?.catch(()=>{});}catch{}};
+   const changed=()=>{
+    if(!valid(t,id)||pc!==p)return;
+    const state=transportState(p);
+    if(state==='dead'||(state==='interrupted'&&!freeRecoveryAllowed(id,p))){fail(t,id,requestRelay?'A conexão por relay terminou. Faça um novo teste.':'A conexão direta terminou. Faça um novo teste na mesma rede ou em outro navegador.');return;}
+    if(state==='interrupted'){beginRecovery(t,id,p);return;}
+    // Only a state RPC initiated AFTER recovery of the transport may restore
+    // the former track flags. A pre-interruption reply may never do so.
+    if(recovery){
+     if(state!=='connected'){if(recovery.reconnected){recovery.reconnected=false;recovery.round++;}return;}
+     recovery.reconnected=true;if(!busy)return perform('state');
+    }
+   };
    p.onconnectionstatechange=changed;p.oniceconnectionstatechange=changed;
    return p;
   }
@@ -213,7 +270,7 @@
     await p.setRemoteDescription({type:'answer',sdp:c.remote_sdp});if(!valid(t,id)||pc!==p)return;appliedAnswer=true;
     const next=await rpc('ack',id);if(valid(t,id)&&pc===p)render(next);
    }
-   if(!valid(t,id)||pc!==p||call?.state!=='accepted')return;
+   if(!valid(t,id)||pc!==p||call?.state!=='accepted'||recovery)return;
    if(negotiatedAt&&now()-negotiatedAt>30000&&!call.my_connected){fail(t,id,'A rede não completou a transmissão de áudio e vídeo. Tente outra rede ou use a mídia sintética.');return;}
    const connected=p.connectionState==='connected'||['connected','completed'].includes(p.iceConnectionState);
    if(call.ack&&connected&&typeof p.getStats==='function'&&(!call.my_connected||(meterUI&&meter?.started&&call.peer_connected))){
@@ -251,13 +308,17 @@
    if(action==='request_paid'&&(!meterUI||!meterGate||meterBalance<60)){status('São necessárias 60 moedas fictícias disponíveis para reservar o teste.');return;}
    if(action==='accept_paid'&&(!meterUI||!meter))return;
    if(['request','request_paid'].includes(action))lastFailure=null;
-   const t=generation,id=call?.id||null;clearTimer();busy=true;disable(true);
+   const t=generation,id=call?.id||null;
+   const resume=action==='state'&&recovery?.reconnected&&transportState(recovery.p)==='connected'?{attempt:recovery,round:recovery.round}:null;
+   clearTimer();busy=true;disable(true);
    // On end, stop capture immediately, even if the network request fails.
    if(action==='end')stopLocal();
    try{
     const result=await rpc(action,['state','request','request_paid'].includes(action)?null:id);if(!valid(t))return;
-    render(result);await advanceWithDeadline(t);
-   }catch{if(valid(t)){const had=!!media||!!pc;stopLocal();call=null;hideAll();status('Conexão ou convite indisponível. Atualize e tente novamente.');if(had)bestEnd(thread,id);}}
+    render(result);
+    if(valid(t)&&resume)finishRecovery(resume,t);
+    if(valid(t))await advanceWithDeadline(t);
+   }catch{if(valid(t)){const had=!!media||!!pc;if(had&&id)fail(t,id,'Conexão ou convite indisponível. Atualize e tente novamente.');else{stopLocal();call=null;hideAll();status('Conexão ou convite indisponível. Atualize e tente novamente.');}}}
    finally{if(valid(t)){busy=false;disable(false);schedule(t);}}
   }
   async function start(which){
@@ -288,10 +349,11 @@
   if(meterUI)$('request-paid').addEventListener('click',()=>{if(!$('request-paid').hidden&&!$('request-paid').disabled)return perform('request_paid');});
   $('refresh').addEventListener('click',()=>perform('state'));
   for(const name of ['camera','sample'])$(name).addEventListener('click',()=>{if(!$(name).hidden)return start(name);});
-  $('mute').addEventListener('click',()=>{if(!media)return;const tracks=media.stream.getAudioTracks();const enable=tracks.every(x=>!x.enabled);for(const x of tracks)x.enabled=enable;$('mute').textContent=enable?'Silenciar mic/áudio':'Ativar mic/áudio';});
-  $('pause').addEventListener('click',()=>{if(!media)return;const tracks=media.stream.getVideoTracks();const enable=tracks.every(x=>!x.enabled);for(const x of tracks)x.enabled=enable;$('pause').textContent=enable?'Pausar vídeo':'Retomar vídeo';});
-  if(collabButton){collabButton.addEventListener('click',()=>{if(collabReady())setCollab(!collaborative);else setCollab(false);});$('consent').addEventListener('change',syncCollab);}
-  $('listen').addEventListener('click',async()=>{if(!remote.srcObject)return;remote.muted=false;try{await remote.play();}catch{status('Toque novamente para iniciar a reprodução.');}});
+  $('mute').addEventListener('click',()=>{if(!media||recovery)return;const tracks=media.stream.getAudioTracks();const enable=tracks.every(x=>!x.enabled);for(const x of tracks)x.enabled=enable;$('mute').textContent=enable?'Silenciar mic/áudio':'Ativar mic/áudio';});
+  $('pause').addEventListener('click',()=>{if(!media||recovery)return;const tracks=media.stream.getVideoTracks();const enable=tracks.every(x=>!x.enabled);for(const x of tracks)x.enabled=enable;$('pause').textContent=enable?'Pausar vídeo':'Retomar vídeo';});
+  if(collabButton)collabButton.addEventListener('click',()=>{if(collabReady())setCollab(!collaborative);else setCollab(false);});
+  $('consent').addEventListener('change',()=>{if(recovery&&!$('consent').checked)fail(generation,recovery.id,'Consentimento retirado. A chamada foi encerrada.');else syncCollab();});
+  $('listen').addEventListener('click',async()=>{if(recovery||!remote.srcObject)return;remote.muted=false;try{await remote.play();}catch{status('Toque novamente para iniciar a reprodução.');}});
   function background(){
    clearTimer();if(media||pc||gettingMedia){const oldThread=thread,oldId=call?.id;generation++;busy=false;gettingMedia=false;stopLocal();call=null;hideAll();disable(false);status('A transmissão foi interrompida ao sair da tela. Atualize para começar de novo.');bestEnd(oldThread,oldId);}
   }
@@ -299,5 +361,5 @@
   root.addEventListener?.('pagehide',background);
   reset();return {reset,load};
  }
- if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig,relayRoute,cameraConstraints};else root.BaboBetaRTC={mount:createRTC};
+ if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig,relayRoute,cameraConstraints,RECOVERY_GRACE_MS};else root.BaboBetaRTC={mount:createRTC};
 })(typeof window==='object'?window:globalThis);
