@@ -1,0 +1,48 @@
+name: Beta Xirsys relay safety
+on:
+  pull_request:
+    branches: [beta-fechado]
+    paths:
+      - relay/**
+      - beta-public/beta-rtc.js
+      - beta-public/beta-device-rtc.js
+      - tests/beta-xirsys*
+      - tests/beta-rtc.test.cjs
+      - .github/workflows/beta-relay-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  relay-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/beta-xirsys-endpoint.test.mjs tests/beta-rtc.test.cjs tests/beta-device-rtc.test.cjs
+  relay-database-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable_relay_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/beta-xirsys-reservation-pg.sql
+        env:
+          PGPASSWORD: disposable_relay_test

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100b17"><meta name="robots" content="noindex,nofollow,noarchive">
+<title>69 BABO · Teste em dois aparelhos</title>
+<link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/beta.css"><link rel="stylesheet" href="/beta-dual-rtc.css">
+<script src="/supabase.js" defer></script><script src="/beta-rtc.js" defer></script><script src="/beta-device-rtc.js" defer></script>
+</head>
+<body class="dual-page">
+<header class="dual-top"><a class="brand" href="/" id="device-home">69 <strong>BABO</strong></a><a href="/homologar-camera">Teste em um aparelho</a></header>
+<main class="dual-main">
+<h1>Videochamada entre dois aparelhos</h1>
+<p class="dual-intro">Teste gratuito com câmera e microfone nos dois celulares. Use apenas as contas autorizadas e mantenha esta tela aberta durante a chamada.</p>
+<div class="dual-setup card">
+ <p id="device-status" role="status" aria-live="polite">Verificando a conta…</p>
+ <div class="dual-session-links"><a id="device-login" href="/?sessao=1">Entrar na conta de teste</a><a id="device-other" href="/homologar-aparelhos?sessao=2">Link do outro aparelho</a></div>
+ <button type="button" id="device-refresh" class="secondary">Verificar conta novamente</button>
+</div>
+<ol class="dual-steps"><li>Use um perfil em cada aparelho. Confirme a declaração nos dois.</li><li>Convide em um aparelho e aceite no outro.</li><li>Ative câmera e microfone nos dois. Aponte para objetos e confira se cada tela recebe a imagem do outro aparelho. Toque em <strong>Ouvir áudio</strong> para conferir o som.</li></ol>
+<p class="tip">Use fones ou volume baixo. Faça primeiro o teste na mesma rede Wi-Fi e depois em redes diferentes. Não mostre pessoas nem dados pessoais. Não há gravação nem cobrança; a conexão direta pode revelar o endereço de rede ao outro perfil e ao servidor de conexão. Até 3 minutos.</p>
+<article class="dual-card card" id="device-card" hidden>
+<h2 id="device-name"></h2>
+<section id="rtc-panel" hidden>
+<p id="rtc-status" class="dual-call-status" role="status" aria-live="polite"></p>
+<label class="check dual-check"><input id="rtc-consent" type="checkbox"> Aceito este teste gratuito e privado, sem gravação, conteúdo explícito ou informações identificáveis.</label>
+<div id="rtc-stage" class="dual-stage" hidden>
+<div><video id="rtc-remote" autoplay muted playsinline hidden></video><span>Recebendo</span></div>
+<div><video id="rtc-local" autoplay muted playsinline hidden></video><span>Enviando</span></div>
+</div>
+<div class="dual-action-grid">
+<button id="rtc-request" type="button" hidden>Convidar gratuito</button>
+<button id="rtc-accept" type="button" hidden>Aceitar</button>
+<button id="rtc-decline" type="button" class="secondary" hidden>Recusar</button>
+<button id="rtc-cancel" type="button" class="secondary" hidden>Cancelar</button>
+<button id="rtc-camera" type="button" hidden>Ativar câmera e microfone</button>
+<button id="rtc-sample" type="button" hidden disabled>Iniciar mídia sintética</button>
+<button id="rtc-listen" type="button" class="secondary" hidden>Ouvir áudio</button>
+<button id="rtc-mute" type="button" class="secondary" hidden>Silenciar áudio</button>
+<button id="rtc-pause" type="button" class="secondary" hidden>Pausar vídeo</button>
+<button id="rtc-end" type="button" class="call-lab-end" hidden>Encerrar</button>
+<button id="rtc-refresh" type="button" class="secondary">Atualizar chamada</button>
+</div>
+</section></article>
+<noscript>Ative o JavaScript para testar.</noscript>
+</main></body></html>

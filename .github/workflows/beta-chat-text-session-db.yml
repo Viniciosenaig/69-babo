@@ -1,0 +1,41 @@
+name: Beta text chat authorization under contention
+'on':
+  pull_request:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-chat-text-session-guard.sql','tests/beta-chat-text-*','tests/beta-chat-tester-guard-integration.sql','.github/workflows/beta-chat-text-session-db.yml']
+  push:
+    branches: [beta-fechado]
+    paths: ['supabase-beta-chat-text-session-guard.sql','tests/beta-chat-text-*','tests/beta-chat-tester-guard-integration.sql','.github/workflows/beta-chat-text-session-db.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-text-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: qa-chat-text-disposable-only
+          POSTGRES_DB: babo_chat_text_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d babo_chat_text_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Chat, attachments and call interface regressions
+        run: node --test tests/beta-chat.test.cjs tests/beta-chat-media.test.cjs tests/beta-call-lab.test.cjs tests/beta-rtc.test.cjs
+      - name: PostgreSQL text chat and cross-module regression
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGDATABASE: babo_chat_text_qa
+          PGPASSWORD: qa-chat-text-disposable-only
+        run: bash tests/beta-chat-text-session-concurrency.sh

@@ -1,0 +1,32 @@
+name: Beta PostgreSQL concurrency tests
+on:
+  push:
+    branches: [beta-fechado]
+    paths:
+      - 'tests/beta-live-gift-concurrency.sh'
+      - 'tests/live-gift-atomic-pg-temp.sql'
+      - '.github/workflows/beta-concurrency-tests.yml'
+permissions:
+  contents: read
+jobs:
+  concurrent-gifts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: babo_qa
+          POSTGRES_PASSWORD: fixture-only-local-postgres
+          POSTGRES_DB: babo_qa
+        options: >-
+          --health-cmd "pg_isready -U babo_qa -d babo_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assert overlapping wallet and room transactions
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash tests/beta-live-gift-concurrency.sh "$QA_CONTAINER"
