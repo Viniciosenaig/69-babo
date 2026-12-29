@@ -1,0 +1,80 @@
+import { Buffer } from 'node:buffer';
+import { timingSafeEqual } from 'node:crypto';
+import { wooviLab } from './charge.mjs';
+const BETA='https://qbqwppcpihcunmdbcodv.supabase.co';
+const SANDBOX='https://api.woovi-sandbox.com';
+const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const response=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+async function bounded(req,limit){
+  const reader=req.body?.getReader();
+  if(!reader) return new Uint8Array();
+  const chunks=[];let n=0;
+  for(;;){
+    const {value,done}=await reader.read();
+    if(done)break;
+    n+=value.length;
+    if(n>limit){await reader.cancel();throw new Error('oversize');}
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks,n);
+}
+const same=(x,y)=>{
+  if(typeof x!=='string'||!y||x.length!==y.length)return false;
+  const a=Buffer.from(x),b=Buffer.from(y);
+  return a.length===b.length&&timingSafeEqual(a,b);
+};
+export function handler({env,transport=fetch}){
+  return async req=>{
+    const path=new URL(req.url).pathname.replace(/^\/(functions\/v1\/)?beta-woovi-pix(?=\/|$)/,'');
+    if(!['/webhook/woovi','/pix/woovi'].includes(path))return response(404,{error:'not_found'});
+    if(req.method!=='POST')return response(405,{error:'method'});
+    const appId=env('WOOVI_SANDBOX_APP_ID'), publicKey=env('WOOVI_SANDBOX_PUBLIC_KEY'), recipientPixKey=env('WOOVI_SANDBOX_RECIPIENT_PIX_KEY');
+    const service=env('SUPABASE_SERVICE_ROLE_KEY'), operator=env('WOOVI_BETA_OPERATOR_KEY');
+    if(env('SUPABASE_URL')!==BETA||env('WOOVI_BETA_ENABLED')!=='true'||![appId,publicKey,recipientPixKey,service].every(Boolean))
+      return response(503,{error:'beta_disabled'});
+    const rpc=async(name,data)=>{
+      const res=await transport(BETA+'/rest/v1/rpc/'+name,{method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),
+        headers:{'Content-Type':'application/json',apikey:service,Authorization:'Bearer '+service},body:JSON.stringify(data)});
+      if(!res.ok)throw new Error('database_unavailable');
+      return res.json();
+    };
+    const lookup=id=>rpc('beta_woovi_order',{p_order:id});
+    const settle=p=>rpc('beta_woovi_credit',{p_order:p.orderId,p_amount:p.amount,p_transaction:p.transactionId,p_payment:p.endToEndId});
+    const readPayment=async(c,id)=>{
+      const get=async pathname=>{
+        const res=await transport(SANDBOX+pathname,{method:'GET',headers:{Authorization:appId},redirect:'error',signal:AbortSignal.timeout(4000)});
+        if(!res.ok)throw new Error('provider_unavailable');
+        return res.json();
+      };
+      const d=await get('/api/v1/transaction/'+id);
+      const tx=d?.transaction;
+      if(tx?.type!=='PAYMENT'||tx?.charge?.correlationID!==c.correlationID||tx?.endToEndId!==id)return null;
+      const r=await get('/api/v1/transaction/'+id+'/refund');
+      // Woovi Pix operates in BRL. Reject an explicit different currency.
+      return {endToEndId:tx.endToEndId,transactionId:c.transactionID,value:tx.value,currency:tx.currency??'BRL',refunds:r?.refunds};
+    };
+    try {
+      const client=wooviLab({appId,publicKey,recipientPixKey,transport,lookup,settle,readPayment});
+      if(path==='/webhook/woovi'){
+        const sig=req.headers.get('x-webhook-signature');
+        if(!sig)return response(401,{error:'unauthorized'});
+        const result=await client.webhook(await bounded(req,65536),sig);
+        return response(200,{result});
+      }
+      if(!operator||operator.length<32||!same(req.headers.get('authorization'),'Bearer '+operator))
+        return response(401,{error:'unauthorized'});
+      const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(req,1024)));
+      if(!body||Object.keys(body).length!==1||!UUID.test(body.orderId))return response(400,{error:'invalid_order'});
+      const order=await lookup(body.orderId);
+      if(!order||order.id!==body.orderId)return response(404,{error:'unknown_order'});
+      const qr=await client.create(order);
+      await rpc('beta_woovi_bind',{p_order:body.orderId,p_transaction:qr.transactionId});
+      return response(200,{...qr,testOnly:true});
+    }catch(e){
+      if(e?.code==='invalid_signature')return response(401,{error:'unauthorized'});
+      if(path==='/webhook/woovi'&&e?.code==='order')return response(200,{result:'ignored'});
+      if(e?.message==='oversize')return response(413,{error:'too_large'});
+      return response(503,{error:'reconciliation_pending'});
+    }
+  };
+}
