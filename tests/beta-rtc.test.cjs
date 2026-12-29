@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig,relayRoute}=require('../beta-public/beta-rtc');
+const {createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig,relayRoute,RECOVERY_GRACE_MS}=require('../beta-public/beta-rtc');
 class El{constructor(){this.hidden=false;this.disabled=false;this.checked=false;this.textContent='';this.events={};this.srcObject=null;this.attributes={};}setAttribute(k,v){this.attributes[k]=v;}addEventListener(n,f){this.events[n]=f;}click(){return this.events.click?.();}play(){return Promise.resolve();}}
 const call=(state,is_caller,overrides={})=>({id:'rtc-1',state,is_caller,my_ready:false,peer_ready:false,offer_sent:false,answer_sent:false,ack:false,my_connected:false,peer_connected:false,remote_sdp:null,...overrides});
 const res=call=>({call});
@@ -234,4 +234,50 @@ test('initial camera constraints reduce only on reported slow data; hardware tes
   assert.deepEqual(cameraConstraints(network,true).video,{...ordinary.video,facingMode:{ideal:'environment'}});
  }
  assert.deepEqual(cameraConstraints({effectiveType:'4g',saveData:false}),ordinary);
+});
+
+
+const connectedFree=()=>call('accepted',true,{my_ready:true,peer_ready:true,offer_sent:true,answer_sent:true,ack:true,my_connected:true,peer_connected:true});
+async function startFree(f){await f.lab.load('thread');f.$('consent').checked=true;await f.$('sample').click();const p=f.peers[0];p.connectionState='connected';p.onconnectionstatechange();return p;}
+function interrupt(p){p.connectionState='disconnected';return p.onconnectionstatechange();}
+function reconnect(p){p.connectionState='connected';return p.onconnectionstatechange();}
+test('short interruption pauses outgoing tracks, verifies the same call and preserves the user mute',async()=>{
+ const f=setup({results:[res(call('accepted',true)),res(connectedFree())]});const p=await startFree(f);
+ await f.$('mute').click();assert.equal(f.tracks[0].enabled,false);
+ interrupt(p);assert.ok(f.tracks.every(t=>!t.enabled&&!t.stopped));assert.equal(f.$('mute').hidden,true);
+ assert.ok([...f.timers.values()].some(t=>t.ms===RECOVERY_GRACE_MS));
+ await reconnect(p);assert.equal(f.calls.at(-1)[1].p_action,'state');assert.equal(f.tracks[0].enabled,false);assert.equal(f.tracks[1].enabled,true);
+ assert.equal(f.mediaRequests.length,1);assert.equal(f.peers.length,1);assert.ok(![...f.timers.values()].some(t=>t.ms===RECOVERY_GRACE_MS));
+});
+test('unconfirmed call and paid or hardware modes still stop immediately',async()=>{
+ const f=setup({results:[res(call('accepted',true)),res({...connectedFree(),peer_connected:false})]});const p=await startFree(f);interrupt(p);
+ assert.ok(f.tracks.every(t=>t.stopped));assert.equal(f.calls.at(-1)[1].p_action,'end');
+ const paidF=setup({syntheticOnly:true,meterEnabled:true,results:[paid(call('accepted',true)),paid(connectedFree())]});
+ const paidP=await startFree(paidF);interrupt(paidP);assert.ok(paidF.tracks.every(t=>t.stopped));
+ const hw=setup({hardwarePair:true,results:[res(call('accepted',true)),res(connectedFree())]});await hw.lab.load('thread');hw.$('consent').checked=true;await hw.$('camera').click();interrupt(hw.peers[0]);assert.ok(hw.tracks.every(t=>t.stopped));
+});
+test('recovery timeout stops tracks and late transport events cannot reopen them',async()=>{
+ const f=setup({results:[res(call('accepted',true)),res(connectedFree())]});const p=await startFree(f);interrupt(p);
+ const watchdog=[...f.timers.values()].find(t=>t.ms===RECOVERY_GRACE_MS);watchdog.fn();assert.ok(f.tracks.every(t=>t.stopped));assert.equal(p.closed,true);assert.equal(p.onconnectionstatechange,null);assert.equal(f.calls.at(-1)[1].p_action,'end');
+ assert.equal(f.mediaRequests.length,1);
+});
+test('server end, hidden page and withdrawn consent never restore outgoing tracks',async()=>{
+ const ended=setup({results:[res(call('accepted',true)),res(connectedFree()),res(call('ended',true))]});const p=await startFree(ended);interrupt(p);await reconnect(p);assert.ok(ended.tracks.every(t=>t.stopped));
+ for(const reason of ['hidden','consent']){
+  const f=setup({results:[res(call('accepted',true)),res(connectedFree())]});const p=await startFree(f);interrupt(p);
+  if(reason==='hidden'){f.doc.hidden=true;f.events.visibilitychange();}else{f.$('consent').checked=false;f.$('consent').events.change();}
+  assert.ok(f.tracks.every(t=>t.stopped));assert.equal(p.closed,true);assert.equal(f.calls.at(-1)[1].p_action,'end');
+ }
+});
+test('state responses started before the latest interruption cannot resume tracks',async()=>{
+ let resolve,next=0;
+ const f=setup({rpc:(name,args)=>{if(name==='beta_rtc_ready')return {data:true};if(args.p_action==='ready')return {data:res(connectedFree())};if(args.p_action==='end')return {data:res(call('ended',true))};if(args.p_action==='state'&&next++===0)return {data:res(call('accepted',true))};return new Promise(r=>{resolve=r;});}});
+ const p=await startFree(f);interrupt(p);const pending=reconnect(p);assert.ok(resolve);
+ interrupt(p);reconnect(p);resolve({data:res(connectedFree())});await pending;assert.ok(f.tracks.every(t=>!t.enabled));
+ const verify=f.$('refresh').click();resolve({data:res(connectedFree())});await verify;assert.ok(f.tracks.every(t=>t.enabled));assert.equal(f.mediaRequests.length,1);
+});
+test('cancelled async recovery cannot restore ended tracks after leaving the page',async()=>{
+ let resolve,next=0;
+ const f=setup({rpc:(name,args)=>{if(name==='beta_rtc_ready')return {data:true};if(args.p_action==='ready')return {data:res(connectedFree())};if(args.p_action==='end')return {data:res(call('ended',true))};if(args.p_action==='state'&&next++===0)return {data:res(call('accepted',true))};return new Promise(r=>{resolve=r;});}});
+ const p=await startFree(f);interrupt(p);const pending=reconnect(p);f.doc.hidden=true;f.events.visibilitychange();resolve({data:res(connectedFree())});await pending;assert.ok(f.tracks.every(t=>t.stopped&&!t.enabled));assert.equal(p.closed,true);
 });
