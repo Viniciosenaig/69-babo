@@ -222,3 +222,16 @@ test('camera pair reports connected only after selected relay evidence; direct r
   if(type==='unknown')assert.match(f.$('status').textContent,/confirmação da rota/);
  }
 });
+
+test('initial camera constraints reduce only on reported slow data; hardware tests stay fixed',()=>{
+ const {cameraConstraints}=require('../beta-public/beta-rtc');
+ const ordinary=cameraConstraints(undefined);
+ assert.deepEqual(ordinary.video,{width:{ideal:480},height:{ideal:360},frameRate:{ideal:15,max:24},facingMode:'user'});
+ for(const network of [{saveData:true},{effectiveType:'2g'},{effectiveType:'3g'},{effectiveType:'slow-2g'}]){
+  const low=cameraConstraints(network);
+  assert.deepEqual(low.video,{width:{ideal:320},height:{ideal:240},frameRate:{ideal:10,max:15},facingMode:'user'});
+  assert.deepEqual(low.audio,ordinary.audio);
+  assert.deepEqual(cameraConstraints(network,true).video,{...ordinary.video,facingMode:{ideal:'environment'}});
+ }
+ assert.deepEqual(cameraConstraints({effectiveType:'4g',saveData:false}),ordinary);
+});

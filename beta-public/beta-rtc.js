@@ -4,11 +4,18 @@
  // The server closes an inactive ready participant after 20s; keep any single negotiation cycle bounded below it.
  const NEGOTIATION_DEADLINE_MS=14000;
  const CONFIG={iceServers:[{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'};
+ // Only lower initial camera constraints when the browser itself reports slow
+ // connectivity or data saving. Hardware homologation retains the original
+ // settings; no camera opens automatically and the network/consent gates stay unchanged.
+ function cameraConstraints(connection,hardwareTest=false){
+  const save=!hardwareTest&&(connection?.saveData===true||['slow-2g','2g','3g'].includes(connection?.effectiveType));
+  return {video:{width:{ideal:save?320:480},height:{ideal:save?240:360},frameRate:{ideal:save?10:15,max:save?15:24},facingMode:hardwareTest?{ideal:'environment'}:'user'},audio:{echoCancellation:true,noiseSuppression:true}};
+ }
  function stopStream(stream){for(const track of stream?.getTracks?.()||[])try{track.stop();}catch{}}
  async function browserMedia(mode,doc,sampleLabel,hardwareMixed=false){
   if(mode==='camera'){
    if(!root.navigator?.mediaDevices?.getUserMedia)throw Error('media unavailable');
-   const stream=await root.navigator.mediaDevices.getUserMedia({video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:15,max:24},facingMode:hardwareMixed?{ideal:'environment'}:'user'},audio:{echoCancellation:true,noiseSuppression:true}});
+   const stream=await root.navigator.mediaDevices.getUserMedia(cameraConstraints(root.navigator.connection,hardwareMixed));
    return {stream,cleanup:()=>stopStream(stream)};
   }
   // Real WebRTC test tracks generated locally, no camera or microphone access.
@@ -292,5 +299,5 @@
   root.addEventListener?.('pagehide',background);
   reset();return {reset,load};
  }
- if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig,relayRoute};else root.BaboBetaRTC={mount:createRTC};
+ if(typeof module==='object'&&module.exports)module.exports={createRTC,receivedBoth,mediaBytes,freshBoth,CONFIG,NEGOTIATION_DEADLINE_MS,relayConfig,relayRoute,cameraConstraints};else root.BaboBetaRTC={mount:createRTC};
 })(typeof window==='object'?window:globalThis);

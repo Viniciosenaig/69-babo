@@ -66,3 +66,8 @@ body{margin:0;font-size:1rem;line-height:1.55}
 .mon-main button:disabled{opacity:.6;cursor:not-allowed}
 .mon-price{font-variant-numeric:tabular-nums}
 @media(max-width:420px){.mon-main,.mon-header-inner{width:calc(100% - 1.3rem)}.mon-hero{padding:1.1rem}.mon-main h1{font-size:clamp(1.9rem,8vw,2.8rem)}.mon-jumps{gap:.4rem}.mon-jumps a{font-size:.85rem}}
+/* Preserve the approved Aurora palette and accessibility on Android. */
+.mon-order{padding-block:1rem;min-width:0}
+.mon-order h3{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+.mon-order .mon-status-chip{margin-left:0}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
