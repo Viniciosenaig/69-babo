@@ -89,3 +89,19 @@ test('HTTP integration: recovery without duplicate order or coin credit',async()
   assert.deepEqual((await db.query('select count(*)::int n,sum(coins)::int coins from beta_internal.woovi_credits c join beta_internal.woovi_orders o on o.id=c.order_id')).rows[0],{n:1,coins:100});
  }finally{await db.close();}
 });
+
+test('signed, exact Sandbox registration probe returns empty 200 without any provider or ledger calls',async()=>{
+  const vars={SUPABASE_URL:root,WOOVI_SANDBOX_PUBLIC_KEY:envs.WOOVI_SANDBOX_PUBLIC_KEY,WOOVI_BETA_REGISTRATION_PROBE:'true'};
+  const fn=handler({env:k=>vars[k],transport:async()=>assert.fail('probe made external call')});
+  const pulse={event:eventType,data_criacao:'2026-12-29T18:20:00.000Z'};
+  const ack=await fn(signed(pulse));
+  assert.equal(ack.status,200);
+  assert.equal(await ack.text(),'');
+  assert.equal((await fn(post('/webhook/woovi',JSON.stringify(pulse)))).status,401);
+  assert.equal((await fn(signed({...pulse,charge:{}}))).status,503);
+  assert.equal((await fn(signed({...pulse,data_criacao:'not-a-date'}))).status,503);
+  assert.equal((await fn(signed({...pulse,event:'OPENPIX:TRANSACTION_RECEIVED'}))).status,503);
+  assert.equal((await fn(post('/pix/woovi','{}'))).status,503);
+  vars.SUPABASE_URL='https://production.example';
+  assert.equal((await fn(signed(pulse))).status,503);
+});

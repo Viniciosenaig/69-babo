@@ -8,6 +8,12 @@ const COMPLETE = 'OPENPIX:CHARGE_COMPLETED';
 const cents = n => Number.isSafeInteger(n) && n > 0 && n <= 2147483647;
 const failure = code => Object.assign(new Error(code), { code });
 
+export function signedEvent(raw, signature, key) {
+      if (!(raw instanceof Uint8Array) || raw.byteLength > 65536 ||
+          typeof signature !== 'string' || !/^[A-Za-z0-9+/]{64,1024}={0,2}$/.test(signature) ||
+          !verify('sha256',raw,key,Buffer.from(signature,'base64'))) throw failure('invalid_signature');
+      return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+}
 export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, readPayment, settle}) {
   if (!appId || !recipientPixKey || ![transport,lookup,readPayment,settle].every(x => typeof x === 'function')) throw failure('configuration');
   const key = createPublicKey(publicKey);
@@ -48,10 +54,7 @@ export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, 
       return qr(await api('POST','/api/v1/charge',{correlationID:o.id,value:o.amount}),o);
     },
     async webhook(raw, signature) {
-      if (!(raw instanceof Uint8Array) || raw.byteLength > 65536 ||
-          typeof signature !== 'string' || !/^[A-Za-z0-9+/]{64,1024}={0,2}$/.test(signature) ||
-          !verify('sha256',raw,key,Buffer.from(signature,'base64'))) throw failure('invalid_signature');
-      const event = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+      const event = signedEvent(raw,signature,key);
       if (event?.event !== COMPLETE) return 'ignored';
       const id = event.charge?.correlationID;
       if (!UUID.test(id)) throw failure('order');

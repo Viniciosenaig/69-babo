@@ -13,3 +13,7 @@ A função independente beta-woovi-pix protege /webhook/woovi pela assinatura of
 A requisição de criação leva referência e centavos, sem objeto de pagador. Em caso de emissão com resposta perdida, consulta-se a mesma referência antes de tentar criar de novo. Uma falha transitória na conciliação devolve 503 para reentrega, sem crédito parcial. Ainda não há fila autônoma de retentativa ou reversão após crédito; essas são condições prévias para lançamento. Sem chave do recebedor ou evidência compatível de transação e ausência de estorno, não credita.
 
 Fontes: https://developers.woovi.com/docs/charge/how-to-create-charge-using-api ; https://developers.woovi.com/docs/webhook/seguranca/webhook-signature-validation ; https://developers.woovi.com/api-redoc
+
+### Sonda de cadastro
+
+A sonda documentada em https://developers.woovi.com/docs/webhook/webhook-test pode receber HTTP 200 vazio sem habilitar emissão, com a chave pública oficial Sandbox e a flag independente WOOVI_BETA_REGISTRATION_PROBE. A rota aceita nesse modo apenas o evento de conclusão com data e sem dados de pedido ou transação, após validação criptográfica do corpo. Não chama a API nem o ledger. A compatibilidade da assinatura da sonda genuína ainda precisa ser verificada no Sandbox. Não enfraquecer a verificação de pagamentos para contornar falhas de cadastro.

@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
-import { timingSafeEqual } from 'node:crypto';
-import { wooviLab } from './charge.mjs';
+import { createPublicKey, timingSafeEqual } from 'node:crypto';
+import { signedEvent, wooviLab } from './charge.mjs';
 const BETA='https://qbqwppcpihcunmdbcodv.supabase.co';
 const SANDBOX='https://api.woovi-sandbox.com';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -30,8 +30,31 @@ export function handler({env,transport=fetch}){
     if(req.method!=='POST')return response(405,{error:'method'});
     const appId=env('WOOVI_SANDBOX_APP_ID'), publicKey=env('WOOVI_SANDBOX_PUBLIC_KEY'), recipientPixKey=env('WOOVI_SANDBOX_RECIPIENT_PIX_KEY');
     const service=env('SUPABASE_SERVICE_ROLE_KEY'), operator=env('WOOVI_BETA_OPERATOR_KEY');
-    if(env('SUPABASE_URL')!==BETA||env('WOOVI_BETA_ENABLED')!=='true'||![appId,publicKey,recipientPixKey,service].every(Boolean))
-      return response(503,{error:'beta_disabled'});
+    if(env('SUPABASE_URL')!==BETA) return response(503,{error:'beta_disabled'});
+    const enabled=env('WOOVI_BETA_ENABLED')==='true'&&[appId,publicKey,recipientPixKey,service].every(Boolean);
+    const probe=path==='/webhook/woovi'&&Boolean(publicKey)&&(enabled||env('WOOVI_BETA_REGISTRATION_PROBE')==='true');
+    if(!enabled&&!probe)return response(503,{error:'beta_disabled'});
+    let raw,sig;
+    if(probe){
+      sig=req.headers.get('x-webhook-signature');
+      if(!sig)return response(401,{error:'unauthorized'});
+      try{
+        raw=await bounded(req,65536);
+        const key=createPublicKey(publicKey);
+        if(key.asymmetricKeyType!=='rsa')return response(503,{error:'beta_disabled'});
+        const event=signedEvent(raw,sig,key);
+        if(event?.event==='OPENPIX:CHARGE_COMPLETED'&&typeof event.data_criacao==='string'&&
+           /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(event.data_criacao)&&
+           Number.isFinite(Date.parse(event.data_criacao))&&Object.keys(event).sort().join(',')==='data_criacao,event'){
+          return new Response(null,{status:200,headers:{'Cache-Control':'no-store'}});
+        }
+      }catch(e){
+        if(e?.code==='invalid_signature')return response(401,{error:'unauthorized'});
+        if(e?.message==='oversize')return response(413,{error:'too_large'});
+        return response(503,{error:'reconciliation_pending'});
+      }
+      if(!enabled)return response(503,{error:'beta_disabled'});
+    }
     const rpc=async(name,data)=>{
       const res=await transport(BETA+'/rest/v1/rpc/'+name,{method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),
         headers:{'Content-Type':'application/json',apikey:service,Authorization:'Bearer '+service},body:JSON.stringify(data)});
@@ -56,9 +79,7 @@ export function handler({env,transport=fetch}){
     try {
       const client=wooviLab({appId,publicKey,recipientPixKey,transport,lookup,settle,readPayment});
       if(path==='/webhook/woovi'){
-        const sig=req.headers.get('x-webhook-signature');
-        if(!sig)return response(401,{error:'unauthorized'});
-        const result=await client.webhook(await bounded(req,65536),sig);
+        const result=await client.webhook(raw,sig);
         return response(200,{result});
       }
       if(!operator||operator.length<32||!same(req.headers.get('authorization'),'Bearer '+operator))
