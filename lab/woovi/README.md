@@ -1,0 +1,10 @@
+# Woovi no Aurora: laboratório sem cobrança real
+
+Candidata isolada: nenhuma rota, função remota, migration conectada, checkout público ou flag. Não altera o Mercado Pago, o catálogo, a carteira nem o visual. Não use a chave de produção neste laboratório. A fixture de créditos não é uma migração da carteira.
+
+- A API documenta a criação da cobrança Pix com valor em centavos e correlationID, sem objeto customer: https://developers.woovi.com/docs/charge/how-to-create-charge-using-api
+- Verifique a assinatura de callback no corpo bruto antes de decodificar, usando a chave pública oficial do ambiente, provisionada por um canal confiável e com rotação controlada: https://developers.woovi.com/docs/webhook/seguranca/webhook-signature-validation
+- O laboratório fixa o host de API Sandbox. Usa a mesma referência de pedido em cada consulta e nunca repete emissão automaticamente após um erro incerto. Só retorna os campos necessários ao QR e copia e cola; testa os campos com dados sintéticos.
+- O backend futuro precisa reservar um pedido autenticado, congelar preço/moedas do catálogo, vincular a transação da Woovi e verificar que a chave recebedora pertence à conta cadastrada. Não confie em preço, recebedor, header ou saldo fornecidos pelo frontend.
+- O callback readPayment é um contrato interno para a próxima etapa, não uma alegação sobre o JSON da Woovi: conectá-lo à consulta autenticada oficial e confirmar o formato com uma transação Sandbox. Precisa devolver vínculo da transação, E2E, BRL, valor e estornos verificados. Dados ausentes devem bloquear o crédito. Replay é sucesso sem novo crédito; crédito e idempotência ficam na mesma transação e nenhum E2E pode pagar dois pedidos.
+- Antes de qualquer ativação: verificar conta e permissões no painel, condições e taxas sem contratar nada, configurar AppID nos segredos de backend, URL HTTPS própria e chave pública correta, validar webhook genuíno e conferir reconciliação e estornos na carteira Beta. Não use CPF/e-mail inventado, serviço de QR externo ou pagamento real para comprovar o Sandbox. Deixar emissão e crédito reais desligados.
