@@ -30,3 +30,18 @@ Este candidato **não é uma integração em produção**. O transporte nos test
 - https://docs.asaas.com/reference/recuperar-uma-unica-cobranca
 - https://docs.asaas.com/reference/recuperar-extrato
 - https://docs.asaas.com/docs/webhook-para-cobrancas
+
+
+## Evidência de execução no Sandbox em 28/12/2026 (22h20, Brasília)
+- Painel Asaas: chave de produção 69 BABO - Integracao PIX habilitada, chave 69 BABO - Sandbox habilitada; cadastro de chave Pix recebedora de Sandbox existente. Isso não prova aprovação comercial ou pagamento em produção.
+- Função existente beta-asaas-health: consulta direta retornou HTTP 200 com a credencial de Sandbox já armazenada no servidor. Nenhuma nova chave Asaas criada.
+- Função isolada beta-asaas-static-qr-qa (Beta, acesso administrativo) executou **uma** criação de QR estático de R$ 1,00, com expiração 900 s, uso único solicitado, sem cadastro prévio de pagador.
+- Criação HTTP 200, id `5263215400000002807794ASA`; payload EMV validado quanto a CRC, valor, moeda BRL, país e chave recebedora; imagem retornada (não houve verificação da imagem decodificada).
+- GET /payments filtrado pelo identificador QR: HTTP 200, zero cobranças antes do pagamento. Pagamento ainda não simulado; nenhuma moeda real ou dinheiro movimentado.
+- Segunda invocação: HTTP 409, already_attempted; uma só reserva no banco, concluída. SQL: anon/authenticated sem permissão de executar claim, service_role com permissão.
+- Evidência administrativa do diagnóstico: https://supabase.com/dashboard/project/qbqwppcpihcunmdbcodv/functions/beta-asaas-static-qr-qa
+- Código e SQL de referência em finance/qa. O artefato do repositório exige configurar ASAAS_SANDBOX_PIX_ADDRESS_KEY; a função executada fixou a chave recebedora de Sandbox conferida no painel. Nenhuma chave de API ou payload Pix foi colocado no repositório.
+- Para concluir o teste de recebimento por QR estático, a documentação Asaas exige uma segunda conta Sandbox pagadora e sua credencial. O QR deste teste expira; a próxima tentativa precisa de uma nova reserva explícita (não reusar nem remover a evidência da anterior).
+- Pendente: aprovação comercial, validação do recebimento/estorno e do extrato real de Sandbox, carteira durável e lançamento público. Sem mudança na produção.
+
+Referência da homologação com duas contas: https://docs.asaas.com/docs/testar-pagamento-de-qrcodes-pix
