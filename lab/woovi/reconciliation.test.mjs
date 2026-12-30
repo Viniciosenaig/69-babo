@@ -12,7 +12,7 @@ const post=(route,body,headers={})=>new Request(base+route,{method:'POST',body:J
 const signed=(event)=>{const body=JSON.stringify(event);return new Request(base+'/webhook/woovi',{method:'POST',body,headers:{'x-webhook-signature':sign('sha256',Buffer.from(body),keys.privateKey).toString('base64')}})};
 const done={event:'OPENPIX:CHARGE_COMPLETED',charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
 const pulse={event:'OPENPIX:CHARGE_COMPLETED',data_criacao:'2026-12-30T16:53:15.399Z',evento:'teste_webhook'};
-function lab({refunds=[],refundStatus=200,txMatch=true}={}){
+function lab({refunds=[],refundStatus=200,txMatch=true,paymentId=e2e}={}){
  let credits=0, refundsReads=0, created=0;
  const fn=handler({env:k=>envs[k],transport:async(url,opt)=>{
   if(url===root+'/rest/v1/rpc/beta_woovi_order')return Response.json({id,coins:100,amount:599,provider:'woovi-sandbox',transactionId:tx});
@@ -20,7 +20,7 @@ function lab({refunds=[],refundStatus=200,txMatch=true}={}){
   if(url===root+'/rest/v1/rpc/beta_woovi_credit'){credits++;return Response.json('credited')}
   assert.equal(opt.redirect,'error');assert.equal(opt.headers.Authorization,envs.WOOVI_SANDBOX_APP_ID);
   if(url===vendor+'/api/v1/charge/'+id)return Response.json({charge:{correlationID:id,value:599,pixKey:'fixture-key',transactionID:tx,status:'COMPLETED'}});
-  if(url===vendor+'/api/v1/transaction/'+e2e)return Response.json({transaction:{type:'PAYMENT',endToEndId:e2e,value:599,charge:{correlationID:txMatch?id:randomUUID()}}});
+  if(url===vendor+'/api/v1/transaction/'+paymentId)return Response.json({transaction:{type:'PAYMENT',endToEndId:paymentId,value:599,charge:{correlationID:txMatch?id:randomUUID()}}});
   if(url===vendor+'/api/v1/charge/'+id+'/refund'){refundsReads++;assert.equal(opt.method,'GET');return Response.json({refunds},{status:refundStatus});}
   if(opt.method==='POST')created++;
   assert.fail('unexpected '+url);
@@ -45,3 +45,22 @@ test('verified payment queries charge refund list before settlement',async()=>{
 for(const [label,options] of [['pending refund',{refunds:[{status:'IN_PROCESSING',value:1}]}],['confirmed refund',{refunds:[{status:'CONFIRMED',value:599}]}],['unavailable refund list',{refundStatus:403}],['malformed refund list',{refunds:null}],['mismatched transaction',{txMatch:false}]]){
  test(label+' never settles',async()=>{const l=lab(options);assert.equal((await l.fn(signed(done))).status,503);assert.equal(l.stats().credits,0)});
 }
+
+const shortId='E555202612301721AbCdEf12345';
+const shortEvent={...done,pix:{...done.pix,endToEndId:shortId}};
+test('signed short Sandbox payment ID is independently verified',async()=>{
+ const l=lab({paymentId:shortId});assert.equal((await l.fn(signed(shortEvent))).status,200);
+ assert.deepEqual(l.stats(),{credits:1,refundsReads:1,created:0});
+});
+test('invalid short ID never reaches settlement',async()=>{
+ const l=lab();assert.equal((await l.fn(signed({...shortEvent,pix:{...shortEvent.pix,endToEndId:'E556202612301721AbCdEf12345'}}))).status,503);assert.equal(l.stats().credits,0);
+});
+test('privileged recovery shares the same refund and provider checks',async()=>{
+ const l=lab({paymentId:shortId});const body={action:'reconcile',orderId:id,endToEndId:shortId};
+ assert.equal((await l.fn(post('',body))).status,401);
+ const auth={authorization:'Bearer '+envs.SUPABASE_SERVICE_ROLE_KEY};
+ assert.equal((await l.fn(post('',body,auth))).status,200);
+ assert.equal(l.stats().credits,1);assert.equal(l.stats().refundsReads,1);
+ const blocked=lab({paymentId:shortId,refunds:[{status:'CONFIRMED',value:599}]});
+ assert.equal((await blocked.fn(post('',body,auth))).status,503);assert.equal(blocked.stats().credits,0);
+});
