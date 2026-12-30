@@ -16,7 +16,7 @@ create table beta_internal.woovi_orders(
 );
 create table beta_internal.woovi_credits(
  order_id uuid primary key references beta_internal.woovi_orders(id),
- end_to_end_id text not null unique check(end_to_end_id ~ '^E[0-9]{8}[0-9A-Za-z]{23}$'),
+ end_to_end_id text not null unique check(end_to_end_id ~ '^(E[0-9]{8}[0-9A-Za-z]{23}|E555[0-9]{12}[0-9A-Za-z]{11})$'),
  credited_at timestamptz not null default clock_timestamp()
 );
 do $$declare t text; begin
@@ -56,7 +56,7 @@ begin
  select * into strict o from beta_internal.woovi_orders where id=p_order for update;
  if not beta_internal.recharge_lab_eligible(o.buyer) or p_amount is distinct from o.amount
  or o.transaction_id is null or p_transaction is distinct from o.transaction_id
- or p_payment is null or p_payment !~ '^E[0-9]{8}[0-9A-Za-z]{23}$' then raise exception 'invalid settlement';end if;
+ or p_payment is null or p_payment !~ '^(E[0-9]{8}[0-9A-Za-z]{23}|E555[0-9]{12}[0-9A-Za-z]{11})$' then raise exception 'invalid settlement';end if;
  insert into beta_internal.woovi_credits(order_id,end_to_end_id) values(o.id,p_payment) on conflict do nothing;
  if found then return 'credited';end if;
  select * into credited from beta_internal.woovi_credits where order_id=o.id;
