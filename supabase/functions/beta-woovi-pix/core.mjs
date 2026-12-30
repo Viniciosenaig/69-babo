@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createPublicKey, timingSafeEqual } from 'node:crypto';
-import { signedEvent, wooviLab } from './charge.mjs';
+import { E2E, signedEvent, wooviLab } from './charge.mjs';
 const BETA='https://qbqwppcpihcunmdbcodv.supabase.co';
 const SANDBOX='https://api.woovi-sandbox.com';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -51,6 +51,7 @@ export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('wo
            /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(event.data_criacao)&&
            Number.isFinite(Date.parse(event.data_criacao))&&(Object.keys(event).sort().join(',')==='data_criacao,event'||
             (Object.keys(event).sort().join(',')==='data_criacao,event,evento'&&event.evento==='teste_webhook'))){
+          diagnostic('registration_probe');
           return new Response(null,{status:200,headers:{'Cache-Control':'no-store'}});
         }
       }catch(e){
@@ -88,7 +89,19 @@ export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('wo
       const client=wooviLab({appId,publicKey,recipientPixKey,transport,lookup,settle,readPayment});
       if(path==='/webhook/woovi'){
         const result=await client.webhook(raw,sig);
+        diagnostic(result==='credited'?'credited':result==='already_credited'?'already_credited':'ignored_event');
         return response(200,{result});
+      }
+      // Recovery is available only to the already privileged backend (service role),
+      // on the function root. It cannot create charges or bypass provider verification.
+      if((relative===''||relative==='/') && service && same(req.headers.get('authorization'),'Bearer '+service)){
+        const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(req,1024)));
+        if(!body||Object.keys(body).sort().join(',')!=='action,endToEndId,orderId'||body.action!=='reconcile'||!UUID.test(body.orderId)||!E2E.test(body.endToEndId))
+          return response(400,{error:'invalid_order'});
+        const order=await lookup(body.orderId);
+        if(!order||order.id!==body.orderId)return response(404,{error:'unknown_order'});
+        const result=await client.reconcile(order,body.endToEndId);
+        return response(200,{result,testOnly:true});
       }
       if(!operator||operator.length<32||!same(req.headers.get('authorization'),'Bearer '+operator))
         return response(401,{error:'unauthorized'});
@@ -101,7 +114,7 @@ export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('wo
       return response(200,{...qr,testOnly:true});
     }catch(e){
       if(e?.code==='invalid_signature')return response(401,{error:'unauthorized'});
-      if(path==='/webhook/woovi'&&e?.code==='order')return response(200,{result:'ignored'});
+      if(path==='/webhook/woovi'&&e?.code==='order'){diagnostic('unknown_order');return response(200,{result:'ignored'});}
       if(e?.message==='oversize')return response(413,{error:'too_large'});
       diagnostic(diagnosticCodes.has(e?.code)?e.code:(e?.message==='database_unavailable'?'database_unavailable':'unexpected'));
       return response(503,{error:'reconciliation_pending'});
