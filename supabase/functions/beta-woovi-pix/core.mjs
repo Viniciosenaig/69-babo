@@ -23,7 +23,9 @@ const same=(x,y)=>{
   const a=Buffer.from(x),b=Buffer.from(y);
   return a.length===b.length&&timingSafeEqual(a,b);
 };
-export function handler({env,transport=fetch}){
+// Never log provider payloads, IDs, credentials, or raw exception text.
+const diagnosticCodes = new Set(['invalid_signature','configuration','order','charge_mismatch','event_mismatch','event_payment_id_format','not_confirmed','provider_unavailable','database_unavailable','invalid_qr','transaction_mismatch','refund_unavailable','transaction_unavailable']);
+export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('woovi_beta_reconciliation:'+code)}){
   return async req=>{
     const relative=new URL(req.url).pathname.replace(/^\/(functions\/v1\/)?beta-woovi-pix(?=\/|$)/,'');
     // Dashboard test calls the function root; this alias has the same operator gate.
@@ -67,18 +69,18 @@ export function handler({env,transport=fetch}){
     const lookup=id=>rpc('beta_woovi_order',{p_order:id});
     const settle=p=>rpc('beta_woovi_credit',{p_order:p.orderId,p_amount:p.amount,p_transaction:p.transactionId,p_payment:p.endToEndId});
     const readPayment=async(c,id)=>{
-      const get=async pathname=>{
+      const get=async (pathname,stage)=>{
         const res=await transport(SANDBOX+pathname,{method:'GET',headers:{Authorization:appId},redirect:'error',signal:AbortSignal.timeout(4000)});
-        if(!res.ok)throw new Error('provider_unavailable');
+        if(!res.ok)throw Object.assign(new Error('provider_unavailable'),{code:stage+'_unavailable'});
         return res.json();
       };
-      const d=await get('/api/v1/transaction/'+id);
+      const d=await get('/api/v1/transaction/'+id,'transaction');
       const tx=d?.transaction;
-      if(tx?.type!=='PAYMENT'||tx?.charge?.correlationID!==c.correlationID||tx?.endToEndId!==id)return null;
+      if(tx?.type!=='PAYMENT'||tx?.charge?.correlationID!==c.correlationID||tx?.endToEndId!==id)throw Object.assign(new Error('transaction_mismatch'),{code:'transaction_mismatch'});
       // The charge refund list is anchored to our stable charge correlation ID.
       // Do not confuse it with an individual refund identified by endToEndId.
       if(!UUID.test(c.correlationID))return null;
-      const r=await get('/api/v1/charge/'+c.correlationID+'/refund');
+      const r=await get('/api/v1/charge/'+c.correlationID+'/refund','refund');
       // Woovi Pix operates in BRL. Reject an explicit different currency.
       return {endToEndId:tx.endToEndId,transactionId:c.transactionID,value:tx.value,currency:tx.currency??'BRL',refunds:r?.refunds};
     };
@@ -101,6 +103,7 @@ export function handler({env,transport=fetch}){
       if(e?.code==='invalid_signature')return response(401,{error:'unauthorized'});
       if(path==='/webhook/woovi'&&e?.code==='order')return response(200,{result:'ignored'});
       if(e?.message==='oversize')return response(413,{error:'too_large'});
+      diagnostic(diagnosticCodes.has(e?.code)?e.code:(e?.message==='database_unavailable'?'database_unavailable':'unexpected'));
       return response(503,{error:'reconciliation_pending'});
     }
   };
