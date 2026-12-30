@@ -60,14 +60,15 @@ test('HTTP integration: recovery without duplicate order or coin credit',async()
     }
     if(url===vendor+'/api/v1/charge/'+id)return created?Response.json({charge:c()}):new Response(null,{status:404});
     if(url===vendor+'/api/v1/transaction/'+e2e)return Response.json({transaction:{type:'PAYMENT',endToEndId:e2e,value:599,charge:{correlationID:badTx?randomUUID():id}}});
-    if(url===vendor+'/api/v1/transaction/'+e2e+'/refund')return Response.json({refunds});
+    if(url===vendor+'/api/v1/charge/'+id+'/refund')return Response.json({refunds});
     assert.fail(url);
   }});
   const issue=()=>post('/pix/woovi',JSON.stringify({orderId:id}),{Authorization:'Bearer '+envs.WOOVI_BETA_OPERATOR_KEY});
   const evt={event:eventType,charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
   assert.equal((await fn(post('/pix/woovi','{}'))).status,401);
+  assert.equal((await fn(post('','{}'))).status,401);
   assert.equal((await fn(issue())).status,503);
-  const issued=await fn(issue());
+  const issued=await fn(post('',JSON.stringify({orderId:id}),{Authorization:'Bearer '+envs.WOOVI_BETA_OPERATOR_KEY}));
   assert.equal(issued.status,200);
   assert.match((await issued.json()).brCode,/^000201/);
   assert.equal(creates,1);
@@ -97,6 +98,8 @@ test('signed, exact Sandbox registration probe returns empty 200 without any pro
   const ack=await fn(signed(pulse));
   assert.equal(ack.status,200);
   assert.equal(await ack.text(),'');
+  assert.equal((await fn(signed({...pulse,evento:'teste_webhook'}))).status,200);
+  assert.equal((await fn(signed({...pulse,evento:'outro'}))).status,503);
   assert.equal((await fn(post('/webhook/woovi',JSON.stringify(pulse)))).status,401);
   assert.equal((await fn(signed({...pulse,charge:{}}))).status,503);
   assert.equal((await fn(signed({...pulse,data_criacao:'not-a-date'}))).status,503);
