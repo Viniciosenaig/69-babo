@@ -34,7 +34,7 @@ export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, 
   function assertMatch(c,o) {
     if (c?.correlationID !== o.id || c?.value !== o.amount || c?.pixKey !== recipientPixKey ||
         typeof c?.transactionID !== 'string' || !/^[0-9a-zA-Z-]{12,100}$/.test(c.transactionID) ||
-        (o.transactionId && c.transactionID !== o.transactionId)) throw failure('mismatch');
+        (o.transactionId && c.transactionID !== o.transactionId)) throw failure('charge_mismatch');
   }
   function qr(c,o) {
     assertMatch(c,o);
@@ -62,7 +62,8 @@ export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, 
       validate(o);
       if (o.id !== id || !o.transactionId || (event.charge.transactionID != null && event.charge.transactionID !== o.transactionId) ||
           event.charge.status !== 'COMPLETED' || event.charge.value !== o.amount ||
-          !E2E.test(event.pix?.endToEndId) || event.pix.value !== o.amount) throw failure('mismatch');
+          event.pix?.value !== o.amount) throw failure('event_mismatch');
+      if (!E2E.test(event.pix?.endToEndId)) throw failure('event_payment_id_format');
       const c = await api('GET','/api/v1/charge/'+id);
       assertMatch(c,o);
       // A struct with incomplete provider data stays uncredited; no fallbacks to the event alone.
