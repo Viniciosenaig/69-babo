@@ -1,0 +1,86 @@
+name: Aurora Beta quality gate
+'on':
+  push:
+    branches: [beta-fechado, qa/aurora-rc2-ci-20261228]
+  pull_request:
+    branches: [beta-fechado, beta-monetizacao-relay-20261227]
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+concurrency:
+  group: aurora-beta-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Beta module syntax
+        run: |
+          for file in beta-public/beta-*.js beta-public/beta.js beta-public/monetizacao.js supabase/functions/beta-monetization-simulate/core.mjs; do
+            node --check "$file" || exit 1
+          done
+      - name: Test Events, VIP, Ads, Boost, MFA and relay using mocked APIs only
+        run: |
+          node --test --test-reporter=tap \
+            tests/aurora-events-ui.test.cjs \
+            tests/aurora-vip-preview.test.cjs \
+            tests/beta-monetization-placement.test.cjs \
+            tests/beta-monetization-edge.test.mjs \
+            tests/beta-mfa-refresh.test.mjs \
+            tests/beta-xirsys-endpoint.test.mjs | tee unit-results.tap
+          grep -qx '# skipped 0' unit-results.tap
+  disposable-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned PGlite test dependency
+        run: npm install --prefix "$RUNNER_TEMP/aurora-db" --no-audit --no-fund --ignore-scripts --save-exact @electric-sql/pglite@0.6.4
+      - name: Check monetization and Events in disposable embedded PostgreSQL
+        run: |
+          export PGLITE_MODULE="$RUNNER_TEMP/aurora-db/node_modules/@electric-sql/pglite/dist/index.js"
+          test -f "$PGLITE_MODULE"
+          node --test --test-reporter=tap \
+            tests/beta-monetizacao-db.test.mjs \
+            tests/aurora-events-db.test.mjs | tee db-results.tap
+          grep -qx '# skipped 0' db-results.tap
+  browser-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aurora-browser" --no-audit --no-fund --ignore-scripts --save-exact playwright@1.62.1
+          "$RUNNER_TEMP/aurora-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise mobile and desktop layouts with fictional accounts
+        env:
+          AURORA_PLAYWRIGHT: '1'
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/aurora-browser/node_modules"
+          export CHROMIUM_BIN="$(node -p "require('playwright').chromium.executablePath()")"
+          test -x "$CHROMIUM_BIN"
+          "$CHROMIUM_BIN" --version
+          node --test --test-reporter=tap \
+            tests/aurora-layout-browser.test.cjs \
+            tests/monetizacao-ui-browser.test.cjs | tee browser-results.tap
+          grep -qx '# skipped 0' browser-results.tap
