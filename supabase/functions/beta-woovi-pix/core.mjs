@@ -25,7 +25,9 @@ const same=(x,y)=>{
 };
 export function handler({env,transport=fetch}){
   return async req=>{
-    const path=new URL(req.url).pathname.replace(/^\/(functions\/v1\/)?beta-woovi-pix(?=\/|$)/,'');
+    const relative=new URL(req.url).pathname.replace(/^\/(functions\/v1\/)?beta-woovi-pix(?=\/|$)/,'');
+    // Dashboard test calls the function root; this alias has the same operator gate.
+    const path=relative===''||relative==='/'?'/pix/woovi':relative;
     if(!['/webhook/woovi','/pix/woovi'].includes(path))return response(404,{error:'not_found'});
     if(req.method!=='POST')return response(405,{error:'method'});
     const appId=env('WOOVI_SANDBOX_APP_ID'), publicKey=env('WOOVI_SANDBOX_PUBLIC_KEY'), recipientPixKey=env('WOOVI_SANDBOX_RECIPIENT_PIX_KEY');
@@ -45,7 +47,8 @@ export function handler({env,transport=fetch}){
         const event=signedEvent(raw,sig,key);
         if(event?.event==='OPENPIX:CHARGE_COMPLETED'&&typeof event.data_criacao==='string'&&
            /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(event.data_criacao)&&
-           Number.isFinite(Date.parse(event.data_criacao))&&Object.keys(event).sort().join(',')==='data_criacao,event'){
+           Number.isFinite(Date.parse(event.data_criacao))&&(Object.keys(event).sort().join(',')==='data_criacao,event'||
+            (Object.keys(event).sort().join(',')==='data_criacao,event,evento'&&event.evento==='teste_webhook'))){
           return new Response(null,{status:200,headers:{'Cache-Control':'no-store'}});
         }
       }catch(e){
@@ -72,7 +75,10 @@ export function handler({env,transport=fetch}){
       const d=await get('/api/v1/transaction/'+id);
       const tx=d?.transaction;
       if(tx?.type!=='PAYMENT'||tx?.charge?.correlationID!==c.correlationID||tx?.endToEndId!==id)return null;
-      const r=await get('/api/v1/transaction/'+id+'/refund');
+      // The charge refund list is anchored to our stable charge correlation ID.
+      // Do not confuse it with an individual refund identified by endToEndId.
+      if(!UUID.test(c.correlationID))return null;
+      const r=await get('/api/v1/charge/'+c.correlationID+'/refund');
       // Woovi Pix operates in BRL. Reject an explicit different currency.
       return {endToEndId:tx.endToEndId,transactionId:c.transactionID,value:tx.value,currency:tx.currency??'BRL',refunds:r?.refunds};
     };
