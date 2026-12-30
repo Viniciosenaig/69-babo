@@ -3,7 +3,9 @@ import { createPublicKey, verify } from 'node:crypto';
 
 const SANDBOX = 'https://api.woovi-sandbox.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const E2E = /^E[0-9]{8}[0-9A-Za-z]{23}$/;
+// The Sandbox simulator generates E555 + date/time + 11 alphanumerics.
+// This module is pinned to the Sandbox origin; never use this alternative in production.
+export const E2E = /^(?:E[0-9]{8}[0-9A-Za-z]{23}|E555[0-9]{12}[0-9A-Za-z]{11})$/;
 const COMPLETE = 'OPENPIX:CHARGE_COMPLETED';
 const cents = n => Number.isSafeInteger(n) && n > 0 && n <= 2147483647;
 const failure = code => Object.assign(new Error(code), { code });
@@ -43,7 +45,19 @@ export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, 
     if (image.origin !== SANDBOX || image.username || image.password || !image.pathname.startsWith('/openpix/charge/brcode/image/')) throw failure('invalid_qr');
     return {transactionId:c.transactionID,brCode:c.brCode,qrCodeImage:image.href};
   }
+  async function reconcile(o,id) {
+    validate(o);
+    if (!o.transactionId || !E2E.test(id)) throw failure('event_payment_id_format');
+    const c=await api('GET','/api/v1/charge/'+o.id);
+    assertMatch(c,o);
+    if(c.status!=='COMPLETED') throw failure('not_confirmed');
+    const pay=await readPayment(c,id);
+    if(pay?.endToEndId!==id || pay?.currency!=='BRL' || pay?.transactionId!==o.transactionId ||
+       pay?.value!==o.amount || !Array.isArray(pay?.refunds) || pay.refunds.length!==0) throw failure('not_confirmed');
+    return settle({orderId:o.id,amount:o.amount,transactionId:o.transactionId,endToEndId:pay.endToEndId});
+  }
   return {
+    reconcile,
     async create(o) {
       validate(o);
       const existing = await transport(SANDBOX+'/api/v1/charge/'+o.id,{
@@ -64,13 +78,7 @@ export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, 
           event.charge.status !== 'COMPLETED' || event.charge.value !== o.amount ||
           event.pix?.value !== o.amount) throw failure('event_mismatch');
       if (!E2E.test(event.pix?.endToEndId)) throw failure('event_payment_id_format');
-      const c = await api('GET','/api/v1/charge/'+id);
-      assertMatch(c,o);
-      // A struct with incomplete provider data stays uncredited; no fallbacks to the event alone.
-      const pay = await readPayment(c, event.pix.endToEndId);
-      if (c.status !== 'COMPLETED' || pay?.endToEndId !== event.pix.endToEndId ||
-          pay?.currency !== 'BRL' || pay?.transactionId !== o.transactionId || pay?.value !== o.amount || pay?.refunds?.length !== 0 || !Array.isArray(pay?.refunds)) throw failure('not_confirmed');
-      return settle({orderId:id, amount:o.amount, transactionId:o.transactionId, endToEndId:pay.endToEndId});
+      return reconcile(o,event.pix.endToEndId);
     }
   };
 }
