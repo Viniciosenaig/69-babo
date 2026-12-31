@@ -24,7 +24,7 @@ const same=(x,y)=>{
   return a.length===b.length&&timingSafeEqual(a,b);
 };
 // Never log provider payloads, IDs, credentials, or raw exception text.
-const diagnosticCodes = new Set(['invalid_signature','configuration','order','charge_mismatch','event_mismatch','event_payment_id_format','not_confirmed','provider_unavailable','database_unavailable','invalid_qr','transaction_mismatch','refund_unavailable','transaction_unavailable']);
+const diagnosticCodes = new Set(['invalid_signature','configuration','order','charge_mismatch','event_mismatch','event_environment_mismatch','event_payment_id_format','not_confirmed','provider_unavailable','database_unavailable','invalid_qr','transaction_mismatch','refund_unavailable','transaction_unavailable']);
 export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('woovi_beta_reconciliation:'+code)}){
   return async req=>{
     const relative=new URL(req.url).pathname.replace(/^\/(functions\/v1\/)?beta-woovi-pix(?=\/|$)/,'');
