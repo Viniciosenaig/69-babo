@@ -12,9 +12,10 @@ const post=(route,body,headers={})=>new Request(base+route,{method:'POST',body:J
 const signed=(event)=>{const body=JSON.stringify(event);return new Request(base+'/webhook/woovi',{method:'POST',body,headers:{'x-webhook-signature':sign('sha256',Buffer.from(body),keys.privateKey).toString('base64')}})};
 const done={event:'OPENPIX:CHARGE_COMPLETED',charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
 const pulse={event:'OPENPIX:CHARGE_COMPLETED',data_criacao:'2026-12-30T16:53:15.399Z',evento:'teste_webhook'};
-function lab({refunds=[],refundStatus=200,txMatch=true,paymentId=e2e}={}){
+function lab({refunds=[],refundStatus=200,txMatch=true,paymentId=e2e,namedService=false}={}){
  let credits=0, refundsReads=0, created=0;
- const fn=handler({env:k=>envs[k],transport:async(url,opt)=>{
+ const fn=handler({env:k=>k==='SUPABASE_SECRET_KEYS'&&namedService?JSON.stringify({beta_backend_20261230:'sb_secret_'+'a'.repeat(32),default:'sb_secret_'+'b'.repeat(32)}):envs[k],transport:async(url,opt)=>{
+  if(namedService&&url.startsWith(root)){assert.equal(opt.headers.apikey,'sb_secret_'+'a'.repeat(32));assert.equal(opt.headers.Authorization,undefined);}
   if(url===root+'/rest/v1/rpc/beta_woovi_order')return Response.json({id,coins:100,amount:599,provider:'woovi-sandbox',transactionId:tx});
   if(url===root+'/rest/v1/rpc/beta_woovi_bind')return Response.json(true);
   if(url===root+'/rest/v1/rpc/beta_woovi_credit'){credits++;return Response.json('credited')}
@@ -77,4 +78,10 @@ test('dedicated recovery key cannot create charges or bypass provider checks',as
  assert.deepEqual(l.stats(),{credits:1,refundsReads:1,created:0});
  const blocked=lab({paymentId:shortId,refunds:[{status:'CONFIRMED',value:599}]});
  assert.equal((await blocked.fn(post('',body,auth))).status,503);assert.equal(blocked.stats().credits,0);
+});
+
+test('named backend credential is preferred and legacy/default is not transmitted',async()=>{
+ const l=lab({paymentId:shortId,namedService:true});
+ const r=await l.fn(post('',{action:'reconcile',orderId:id,endToEndId:shortId},{'x-woovi-recovery':envs.WOOVI_BETA_RECOVERY_KEY}));
+ assert.equal(r.status,200);assert.equal((await r.json()).backendKey,'named');assert.equal(l.stats().credits,1);
 });
