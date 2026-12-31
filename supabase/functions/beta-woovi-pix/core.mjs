@@ -92,15 +92,19 @@ export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('wo
         diagnostic(result==='credited'?'credited':result==='already_credited'?'already_credited':'ignored_event');
         return response(200,{result});
       }
-      // Recovery is available only to the already privileged backend (service role),
-      // on the function root. It cannot create charges or bypass provider verification.
-      if((relative===''||relative==='/') && service && same(req.headers.get('authorization'),'Bearer '+service)){
+      // Recovery accepts the privileged backend or a separate random, least-privilege
+      // Beta recovery credential. A custom header avoids gateway JWT rewriting.
+      // Neither credential grants charge creation through this branch.
+      const recovery=env('WOOVI_BETA_RECOVERY_KEY');
+      const recoveryAuth=typeof recovery==='string'&&/^[a-f0-9]{64}$/.test(recovery)&&same(req.headers.get('x-woovi-recovery'),recovery);
+      if((relative===''||relative==='/') && ((service && same(req.headers.get('authorization'),'Bearer '+service))||recoveryAuth)){
         const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(req,1024)));
         if(!body||Object.keys(body).sort().join(',')!=='action,endToEndId,orderId'||body.action!=='reconcile'||!UUID.test(body.orderId)||!E2E.test(body.endToEndId))
           return response(400,{error:'invalid_order'});
         const order=await lookup(body.orderId);
         if(!order||order.id!==body.orderId)return response(404,{error:'unknown_order'});
         const result=await client.reconcile(order,body.endToEndId);
+        diagnostic(result==='credited'?'credited':result==='already_credited'?'already_credited':'ignored_event');
         return response(200,{result,testOnly:true});
       }
       if(!operator||operator.length<32||!same(req.headers.get('authorization'),'Bearer '+operator))
