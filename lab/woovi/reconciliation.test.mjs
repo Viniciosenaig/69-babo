@@ -7,7 +7,7 @@ const root='https://qbqwppcpihcunmdbcodv.supabase.co';
 const vendor='https://api.woovi-sandbox.com';
 const base=root+'/functions/v1/beta-woovi-pix';
 const id=randomUUID(), tx='transaction-fixture-1', e2e='E12345678'+'x'.repeat(23);
-const envs={SUPABASE_URL:root,WOOVI_BETA_ENABLED:'true',WOOVI_SANDBOX_APP_ID:'fixture-app',WOOVI_SANDBOX_PUBLIC_KEY:keys.publicKey.export({type:'spki',format:'pem'}),WOOVI_SANDBOX_RECIPIENT_PIX_KEY:'fixture-key',SUPABASE_SERVICE_ROLE_KEY:'fixture-service',WOOVI_BETA_OPERATOR_KEY:'fixture-operator-key-not-a-real-key'};
+const envs={SUPABASE_URL:root,WOOVI_BETA_ENABLED:'true',WOOVI_SANDBOX_APP_ID:'fixture-app',WOOVI_SANDBOX_PUBLIC_KEY:keys.publicKey.export({type:'spki',format:'pem'}),WOOVI_SANDBOX_RECIPIENT_PIX_KEY:'fixture-key',SUPABASE_SERVICE_ROLE_KEY:'fixture-service',WOOVI_BETA_OPERATOR_KEY:'fixture-operator-key-not-a-real-key',WOOVI_BETA_RECOVERY_KEY:'a'.repeat(64)};
 const post=(route,body,headers={})=>new Request(base+route,{method:'POST',body:JSON.stringify(body),headers});
 const signed=(event)=>{const body=JSON.stringify(event);return new Request(base+'/webhook/woovi',{method:'POST',body,headers:{'x-webhook-signature':sign('sha256',Buffer.from(body),keys.privateKey).toString('base64')}})};
 const done={event:'OPENPIX:CHARGE_COMPLETED',charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
@@ -61,6 +61,20 @@ test('privileged recovery shares the same refund and provider checks',async()=>{
  const auth={authorization:'Bearer '+envs.SUPABASE_SERVICE_ROLE_KEY};
  assert.equal((await l.fn(post('',body,auth))).status,200);
  assert.equal(l.stats().credits,1);assert.equal(l.stats().refundsReads,1);
+ const blocked=lab({paymentId:shortId,refunds:[{status:'CONFIRMED',value:599}]});
+ assert.equal((await blocked.fn(post('',body,auth))).status,503);assert.equal(blocked.stats().credits,0);
+});
+
+test('dedicated recovery key cannot create charges or bypass provider checks',async()=>{
+ const l=lab({paymentId:shortId}), body={action:'reconcile',orderId:id,endToEndId:shortId};
+ const auth={'x-woovi-recovery':envs.WOOVI_BETA_RECOVERY_KEY};
+ assert.equal((await l.fn(post('',body,{'x-woovi-recovery':'b'.repeat(64)}))).status,401);
+ assert.equal((await l.fn(post('/pix/woovi',{orderId:id},auth))).status,401);
+ assert.equal((await l.fn(post('',{orderId:id},auth))).status,400);
+ assert.equal((await l.fn(post('/webhook/woovi',done,auth))).status,401);
+ assert.equal(l.stats().credits,0);
+ assert.equal((await l.fn(post('',body,auth))).status,200);
+ assert.deepEqual(l.stats(),{credits:1,refundsReads:1,created:0});
  const blocked=lab({paymentId:shortId,refunds:[{status:'CONFIRMED',value:599}]});
  assert.equal((await blocked.fn(post('',body,auth))).status,503);assert.equal(blocked.stats().credits,0);
 });
