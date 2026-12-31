@@ -10,7 +10,7 @@ const id=randomUUID(), tx='transaction-fixture-1', e2e='E12345678'+'x'.repeat(23
 const envs={SUPABASE_URL:root,WOOVI_BETA_ENABLED:'true',WOOVI_SANDBOX_APP_ID:'fixture-app',WOOVI_SANDBOX_PUBLIC_KEY:keys.publicKey.export({type:'spki',format:'pem'}),WOOVI_SANDBOX_RECIPIENT_PIX_KEY:'fixture-key',SUPABASE_SERVICE_ROLE_KEY:'fixture-service',WOOVI_BETA_OPERATOR_KEY:'fixture-operator-key-not-a-real-key',WOOVI_BETA_RECOVERY_KEY:'a'.repeat(64)};
 const post=(route,body,headers={})=>new Request(base+route,{method:'POST',body:JSON.stringify(body),headers});
 const signed=(event)=>{const body=JSON.stringify(event);return new Request(base+'/webhook/woovi',{method:'POST',body,headers:{'x-webhook-signature':sign('sha256',Buffer.from(body),keys.privateKey).toString('base64')}})};
-const done={event:'OPENPIX:CHARGE_COMPLETED',charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
+const done={event:'OPENPIX:CHARGE_COMPLETED',account:{environment:'TESTING'},charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
 const pulse={event:'OPENPIX:CHARGE_COMPLETED',data_criacao:'2026-12-30T16:53:15.399Z',evento:'teste_webhook'};
 function lab({refunds=[],refundStatus=200,txMatch=true,paymentId=e2e,namedService=false}={}){
  let credits=0, refundsReads=0, created=0;
@@ -84,4 +84,14 @@ test('named backend credential is preferred and legacy/default is not transmitte
  const l=lab({paymentId:shortId,namedService:true});
  const r=await l.fn(post('',{action:'reconcile',orderId:id,endToEndId:shortId},{'x-woovi-recovery':envs.WOOVI_BETA_RECOVERY_KEY}));
  assert.equal(r.status,200);assert.equal((await r.json()).backendKey,'named');assert.equal(l.stats().credits,1);
+});
+
+test('signed payment events without the exact testing environment never reach the database or provider',async()=>{
+ let calls=0; const diagnostics=[];
+ const fn=handler({env:k=>envs[k],transport:async()=>{calls++;throw Error('unexpected external call');},diagnostic:code=>diagnostics.push(code)});
+ for(const account of [undefined,{}, {environment:'PRODUCTION'}, {environment:'testing'}]){
+  const r=await fn(signed({...done,account}));
+  assert.equal(r.status,503);
+ }
+ assert.equal(calls,0);
 });
