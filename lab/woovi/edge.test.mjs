@@ -64,7 +64,7 @@ test('HTTP integration: recovery without duplicate order or coin credit',async()
     assert.fail(url);
   }});
   const issue=()=>post('/pix/woovi',JSON.stringify({orderId:id}),{Authorization:'Bearer '+envs.WOOVI_BETA_OPERATOR_KEY});
-  const evt={event:eventType,charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
+  const evt={event:eventType,account:{environment:'TESTING'},charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
   assert.equal((await fn(post('/pix/woovi','{}'))).status,401);
   assert.equal((await fn(post('','{}'))).status,401);
   assert.equal((await fn(issue())).status,503);
