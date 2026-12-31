@@ -34,8 +34,13 @@ export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('wo
     if(req.method!=='POST')return response(405,{error:'method'});
     const appId=env('WOOVI_SANDBOX_APP_ID'), publicKey=env('WOOVI_SANDBOX_PUBLIC_KEY'), recipientPixKey=env('WOOVI_SANDBOX_RECIPIENT_PIX_KEY');
     const service=env('SUPABASE_SERVICE_ROLE_KEY'), operator=env('WOOVI_BETA_OPERATOR_KEY');
+    let namedService='';
+    try {const k=JSON.parse(env('SUPABASE_SECRET_KEYS')??'{}').beta_backend_20261230;
+      if(typeof k==='string'&&/^sb_secret_[A-Za-z0-9_-]{16,512}$/.test(k))namedService=k;
+    } catch {}
+    const backendKey=namedService||service;
     if(env('SUPABASE_URL')!==BETA) return response(503,{error:'beta_disabled'});
-    const enabled=env('WOOVI_BETA_ENABLED')==='true'&&[appId,publicKey,recipientPixKey,service].every(Boolean);
+    const enabled=env('WOOVI_BETA_ENABLED')==='true'&&[appId,publicKey,recipientPixKey,backendKey].every(Boolean);
     const probe=path==='/webhook/woovi'&&Boolean(publicKey)&&(enabled||env('WOOVI_BETA_REGISTRATION_PROBE')==='true');
     if(!enabled&&!probe)return response(503,{error:'beta_disabled'});
     let raw,sig;
@@ -63,7 +68,7 @@ export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('wo
     }
     const rpc=async(name,data)=>{
       const res=await transport(BETA+'/rest/v1/rpc/'+name,{method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),
-        headers:{'Content-Type':'application/json',apikey:service,Authorization:'Bearer '+service},body:JSON.stringify(data)});
+        headers:{'Content-Type':'application/json',apikey:backendKey,...(namedService?{}:{Authorization:'Bearer '+service})},body:JSON.stringify(data)});
       if(!res.ok)throw new Error('database_unavailable');
       return res.json();
     };
@@ -105,7 +110,7 @@ export function handler({env,transport=fetch,diagnostic=(code)=>console.warn('wo
         if(!order||order.id!==body.orderId)return response(404,{error:'unknown_order'});
         const result=await client.reconcile(order,body.endToEndId);
         diagnostic(result==='credited'?'credited':result==='already_credited'?'already_credited':'ignored_event');
-        return response(200,{result,testOnly:true});
+        return response(200,{result,testOnly:true,backendKey:namedService?'named':'legacy'});
       }
       if(!operator||operator.length<32||!same(req.headers.get('authorization'),'Bearer '+operator))
         return response(401,{error:'unauthorized'});
