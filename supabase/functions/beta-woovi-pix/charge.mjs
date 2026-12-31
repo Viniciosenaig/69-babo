@@ -70,6 +70,7 @@ export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, 
     async webhook(raw, signature) {
       const event = signedEvent(raw,signature,key);
       if (event?.event !== COMPLETE) return 'ignored';
+      if (event.account?.environment !== 'TESTING') throw failure('event_environment_mismatch');
       const id = event.charge?.correlationID;
       if (!UUID.test(id)) throw failure('order');
       const o = await lookup(id);
