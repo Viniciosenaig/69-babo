@@ -21,7 +21,7 @@
 - Mercado Pago e Asaas: manter intocados e disponíveis segundo configuração existente; não migrar transações históricas.
 
 ## Evidência e limites
-A integração de cadastro Woovi respondeu HTTP 200 no Sandbox em 30/12; isso não equivale a pagamento homologado. A correção de conciliação nesta branch possui teste local independente (node --test lab/woovi/reconciliation.test.mjs). Os testes usam fixtures e não acessam provedor nem banco real. Não ativar produção antes de emissão, pagamento simulado, reconciliação, crédito único, falhas e devoluções validados em conjunto.
+A integração de cadastro e o webhook de pagamento Woovi responderam HTTP 200 no Sandbox em 30/12. A reconciliação autenticada recuperou o pedido que havia falhado, retornou `credited` e, ao repetir, `already_credited`. SQL confirmou 2 pedidos, 2 créditos e 200 moedas fictícias, com gate desativado. A nova chave nomeada foi verificada com HTTP 200 e `backendKey: named`, sem alteração do total. 13 testes independentes locais passaram. A correção de conciliação nesta branch possui teste local independente (node --test lab/woovi/reconciliation.test.mjs). Os testes usam fixtures e não acessam provedor nem banco real. Não ativar produção antes de emissão, pagamento simulado, reconciliação, crédito único, falhas e devoluções validados em conjunto.
 
 ## Documentação oficial
 - https://developers.woovi.com/docs/refund/charge-refund-get-all-api
@@ -29,3 +29,13 @@ A integração de cadastro Woovi respondeu HTTP 200 no Sandbox em 30/12; isso n�
 - https://developers.woovi.com/en/docs/webhook/seguranca/webhook-sandbox-public-key
 - https://developers.woovi.com/docs/pix-automatic/pix-automatic-what-is-it
 - https://developers.woovi.com/api-redoc
+
+## Rotação de credenciais do Beta
+- Chave administrativa antiga `default` revogada; chave nomeada `beta_backend_20261230` criada e validada. Chave pública e credenciais legadas preservadas. Não registrar valores em logs, frontend ou repositório.
+- As funções implantadas `beta-asaas-health`, `beta-asaas-wallet-lab`, `beta-asaas-static-qr-qa`, `beta-recharge`, `beta-recharge-webhook` e `beta-woovi-pix` agora leem a chave nomeada; preservar essa configuração em implantações futuras. Os Workers financeiro e Beta não apresentaram dependência de chave administrativa Supabase. Uma eventual integração externa não inventariada deve ser revisada.
+- `WOOVI_BETA_RECOVERY_KEY` é um segredo aleatório exclusivo da rota de conciliação Beta, sem capacidade de gerar cobrança. Não reutilizar em produção.
+
+## Bloqueios de produção (30/12/2026)
+- O e-mail automático de ativação da conta não representa aprovação comercial específica do modelo 69 BABO. A política geral da Woovi restringe pornografia e conteúdo adulto: https://developers.woovi.com/docs/faq/faq-general-policies . Solicitar avaliação explícita do escopo +18 sensual não explícito e da monetização por moedas/presentes, sem omitir a atividade.
+- AppID de produção criado em 29/12 foi notificado com escopos de consulta, sem `CHARGE_POST` e `CHARGE_REFUND_GET_LIST`. Confirmar escopos atuais somente após aprovação comercial.
+- Não existe função Woovi no Supabase oficial; o runtime de carteira existente é Mercado Pago. Desenvolver adaptador isolado para produção, com ledger oficial, preços server-side, verificação de titularidade, destinatário, valor, identificadores, devoluções e `account.environment=PRODUCTION`, chave de assinatura de produção, processamento idempotente e revisão de disputas, sem usar IDs ou chaves do Sandbox. Homologar e manter gates de emissão e crédito fechados até aprovação e conclusão dos testes.
