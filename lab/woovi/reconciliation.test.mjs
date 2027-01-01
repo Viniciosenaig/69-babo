@@ -95,3 +95,26 @@ test('signed payment events without the exact testing environment never reach th
  }
  assert.equal(calls,0);
 });
+
+
+test('only an unbound order and an exact Sandbox absence allow a new charge',async()=>{
+ const missing={error:'Cobrança não encontrada'};
+ for(const [status,body,bound,expected] of [
+   [400,missing,false,1],[400,missing,true,0],[404,null,true,0],
+   [400,{...missing,code:'INVALID'},false,0],[400,{error:'invalid'},false,0],
+   [403,missing,false,0],[500,missing,false,0],[400,null,false,0]
+ ]){
+  let creates=0;
+  const fn=handler({env:k=>envs[k],diagnostic:()=>{},transport:async(url,opt)=>{
+   if(url===root+'/rest/v1/rpc/beta_woovi_order')return Response.json({id,coins:100,amount:599,provider:'woovi-sandbox',transactionId:bound?tx:null});
+   if(url===vendor+'/api/v1/charge/'+id)return body?Response.json(body,{status}):new Response('invalid',{status});
+   if(url===vendor+'/api/v1/charge'&&opt.method==='POST'){
+    creates++;return Response.json({charge:{correlationID:id,transactionID:tx,value:599,pixKey:'fixture-key',status:'ACTIVE',brCode:'000201'+'x'.repeat(30),qrCodeImage:vendor+'/openpix/charge/brcode/image/fixture.png'}});
+   }
+   if(url===root+'/rest/v1/rpc/beta_woovi_bind')return Response.json(true);
+   assert.fail('unexpected request');
+  }});
+  const r=await fn(post('/pix/woovi',{orderId:id},{Authorization:'Bearer '+envs.WOOVI_BETA_OPERATOR_KEY}));
+  assert.equal(r.status,expected?200:503);assert.equal(creates,expected);
+ }
+});

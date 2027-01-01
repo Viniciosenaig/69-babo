@@ -27,13 +27,19 @@ do $$declare t text; begin
  end loop;
 end$$;
 -- Orders are provisioned by a trusted Beta database operator only; there is no public minting or reservation RPC.
-create function public.beta_woovi_order(p_order uuid) returns jsonb
-language sql security definer set search_path='' as $$
- select jsonb_build_object('id',o.id,'coins',o.coins,'amount',o.amount,'provider','woovi-sandbox','transactionId',o.transaction_id)
- from beta_internal.woovi_orders o
- where o.id=p_order and beta_internal.recharge_lab_eligible(o.buyer)
- and exists(select 1 from beta_internal.woovi_release where singleton and enabled)
-$$;
+create or replace function public.beta_woovi_order(p_order uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare o beta_internal.woovi_orders;
+begin
+ select * into o from beta_internal.woovi_orders where id=p_order;
+ if not found then return null; end if;
+ -- A known order must remain retryable while the Beta is paused.
+ -- An RPC error maps to 503, never to a successful ignored webhook.
+ if not exists(select 1 from beta_internal.woovi_release where singleton and enabled)
+    or beta_internal.recharge_lab_eligible(o.buyer) is not true
+ then raise exception 'beta order unavailable'; end if;
+ return jsonb_build_object('id',o.id,'coins',o.coins,'amount',o.amount,'provider','woovi-sandbox','transactionId',o.transaction_id);
+end$$;
 create function public.beta_woovi_bind(p_order uuid,p_transaction text) returns boolean
 language plpgsql security definer set search_path='' as $$
 declare o beta_internal.woovi_orders;
@@ -65,3 +71,4 @@ begin
 end$$;
 revoke all on function public.beta_woovi_order(uuid),public.beta_woovi_bind(uuid,text),public.beta_woovi_credit(uuid,int,text,text) from public,anon,authenticated,service_role;
 grant execute on function public.beta_woovi_order(uuid),public.beta_woovi_bind(uuid,text),public.beta_woovi_credit(uuid,int,text,text) to service_role;
+

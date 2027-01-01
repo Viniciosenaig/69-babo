@@ -64,7 +64,14 @@ export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, 
         method:'GET',headers:{Authorization:appId},redirect:'error',signal:AbortSignal.timeout(5000)
       });
       if (existing.ok) return qr((await existing.json())?.charge,o);
-      if (existing.status !== 404 || o.transactionId) throw failure('provider_unavailable');
+      // Sandbox returns 400 for a missing correlationID. Do not treat any
+      // other validation, scope or transport failure as permission to POST.
+      if (o.transactionId) throw failure('provider_unavailable');
+      if (existing.status !== 404) {
+        const body=existing.status===400 ? await existing.json().catch(()=>null) : null;
+        if (body?.error!=='Cobrança não encontrada' || Object.keys(body).length!==1)
+          throw failure('provider_unavailable');
+      }
       return qr(await api('POST','/api/v1/charge',{correlationID:o.id,value:o.amount}),o);
     },
     async webhook(raw, signature) {
@@ -83,3 +90,4 @@ export function wooviLab({appId, publicKey, recipientPixKey, transport, lookup, 
     }
   };
 }
+
