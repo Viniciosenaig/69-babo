@@ -37,7 +37,9 @@ test('HTTP integration: recovery without duplicate order or coin credit',async()
   await db.query('insert into beta_internal.recharge_lab_testers values($1)',[buyer]);
   await db.exec('insert into beta_internal.recharge_lab_packages values(100,599)');
   await db.query('insert into beta_internal.woovi_orders(id,buyer,coins,amount) values($1,$2,100,599)',[id,buyer]);
-  assert.equal((await db.query('select public.beta_woovi_order($1) result',[id])).rows[0].result,null);
+  await db.exec(await readFile(new URL('./beta-retry.sql',import.meta.url),'utf8'));
+  await assert.rejects(db.query('select public.beta_woovi_order($1)',[id]),/beta order unavailable/);
+  assert.equal((await db.query('select public.beta_woovi_order($1) result',[randomUUID()])).rows[0].result,null);
   const roles=await db.query(`select has_function_privilege('anon','public.beta_woovi_credit(uuid,int,text,text)','EXECUTE') guest,has_function_privilege('authenticated','public.beta_woovi_credit(uuid,int,text,text)','EXECUTE') member,has_function_privilege('service_role','public.beta_woovi_credit(uuid,int,text,text)','EXECUTE') backend`);
   assert.deepEqual(roles.rows[0],{guest:false,member:false,backend:true});
   await db.exec('update beta_internal.woovi_release set enabled=true');
@@ -60,14 +62,15 @@ test('HTTP integration: recovery without duplicate order or coin credit',async()
     }
     if(url===vendor+'/api/v1/charge/'+id)return created?Response.json({charge:c()}):new Response(null,{status:404});
     if(url===vendor+'/api/v1/transaction/'+e2e)return Response.json({transaction:{type:'PAYMENT',endToEndId:e2e,value:599,charge:{correlationID:badTx?randomUUID():id}}});
-    if(url===vendor+'/api/v1/transaction/'+e2e+'/refund')return Response.json({refunds});
+    if(url===vendor+'/api/v1/charge/'+id+'/refund')return Response.json({refunds});
     assert.fail(url);
   }});
   const issue=()=>post('/pix/woovi',JSON.stringify({orderId:id}),{Authorization:'Bearer '+envs.WOOVI_BETA_OPERATOR_KEY});
-  const evt={event:eventType,charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
+  const evt={event:eventType,account:{environment:'TESTING'},charge:{correlationID:id,status:'COMPLETED',value:599},pix:{endToEndId:e2e,value:599}};
   assert.equal((await fn(post('/pix/woovi','{}'))).status,401);
+  assert.equal((await fn(post('','{}'))).status,401);
   assert.equal((await fn(issue())).status,503);
-  const issued=await fn(issue());
+  const issued=await fn(post('',JSON.stringify({orderId:id}),{Authorization:'Bearer '+envs.WOOVI_BETA_OPERATOR_KEY}));
   assert.equal(issued.status,200);
   assert.match((await issued.json()).brCode,/^000201/);
   assert.equal(creates,1);
@@ -83,6 +86,15 @@ test('HTTP integration: recovery without duplicate order or coin credit',async()
   assert.equal((await fn(signed(evt))).status,503);
   assert.equal((await db.query('select count(*)::int n from beta_internal.woovi_credits')).rows[0].n,0);
   await db.exec('drop trigger fixture_fail on beta_internal.woovi_credits');
+  await db.exec('update beta_internal.woovi_release set enabled=false');
+  const paused=await fn(signed(evt));
+  assert.equal(paused.status,503);
+  assert.equal((await paused.json()).error,'reconciliation_pending');
+  const unknown=await fn(signed({...evt,charge:{...evt.charge,correlationID:randomUUID()}}));
+  assert.equal(unknown.status,200);
+  assert.equal((await unknown.json()).result,'ignored');
+  assert.equal((await db.query('select count(*)::int n from beta_internal.woovi_credits')).rows[0].n,0);
+  await db.exec('update beta_internal.woovi_release set enabled=true');
   const res=await Promise.all(Array.from({length:8},()=>fn(signed(evt)).then(r=>r.json())));
   assert.equal(res.filter(r=>r.result==='credited').length,1);
   assert.equal(res.filter(r=>r.result==='already_credited').length,7);
@@ -97,6 +109,8 @@ test('signed, exact Sandbox registration probe returns empty 200 without any pro
   const ack=await fn(signed(pulse));
   assert.equal(ack.status,200);
   assert.equal(await ack.text(),'');
+  assert.equal((await fn(signed({...pulse,evento:'teste_webhook'}))).status,200);
+  assert.equal((await fn(signed({...pulse,evento:'outro'}))).status,503);
   assert.equal((await fn(post('/webhook/woovi',JSON.stringify(pulse)))).status,401);
   assert.equal((await fn(signed({...pulse,charge:{}}))).status,503);
   assert.equal((await fn(signed({...pulse,data_criacao:'not-a-date'}))).status,503);
@@ -104,4 +118,33 @@ test('signed, exact Sandbox registration probe returns empty 200 without any pro
   assert.equal((await fn(post('/pix/woovi','{}'))).status,503);
   vars.SUPABASE_URL='https://production.example';
   assert.equal((await fn(signed(pulse))).status,503);
+});
+
+
+test('existing Beta upgrades safely and accepts one short Sandbox ID only once',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`create schema auth;create schema beta_internal;create role anon;create role authenticated;create role service_role;
+  create table auth.users(id uuid primary key);
+  create table beta_internal.recharge_lab_packages(coins int,price_cents int,primary key(coins,price_cents));
+  create table beta_internal.recharge_lab_testers(user_id uuid primary key);
+  create function beta_internal.recharge_lab_eligible(p uuid) returns bool language sql as
+  $$select exists(select 1 from beta_internal.recharge_lab_testers where user_id=p)$$;`);
+  await db.exec(await readFile(new URL('../../supabase-beta-woovi.sql',import.meta.url),'utf8'));
+  const upgrade=await readFile(new URL('./beta-retry.sql',import.meta.url),'utf8');
+  await db.exec(upgrade);
+  const buyer=randomUUID(),a=randomUUID(),b=randomUUID(),short='E555202612301721AbCdEf12345';
+  await db.query('insert into auth.users values($1)',[buyer]);
+  await db.query('insert into beta_internal.recharge_lab_testers values($1)',[buyer]);
+  await db.exec('insert into beta_internal.recharge_lab_packages values(100,599)');
+  await db.query('insert into beta_internal.woovi_orders(id,buyer,coins,amount,transaction_id) values($1,$3,100,599,$1::uuid::text),($2,$3,100,599,$2::uuid::text)',[a,b,buyer]);
+  await db.exec('update beta_internal.woovi_release set enabled=true');
+  await assert.rejects(db.exec(upgrade),/requires paused Woovi Beta/);
+  const settle=async(id,payment)=>(await db.query('select public.beta_woovi_credit($1,599,$2,$3) result',[id,id,payment])).rows[0].result;
+  assert.equal(await settle(a,short),'credited');
+  assert.equal(await settle(a,short),'already_credited');
+  await assert.rejects(settle(b,short),/credit conflict/);
+  await assert.rejects(settle(a,short.slice(0,-1)+'6'),/credit conflict/);
+  assert.equal((await db.query('select count(*)::int n from beta_internal.woovi_credits')).rows[0].n,1);
+ }finally{await db.close();}
 });
